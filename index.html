@@ -181,7 +181,7 @@ async function drain(){if(busy||!Q.size||!ready)return;busy=true;say('Saving to 
   catch(e){if(!Q.has(rel))Q.set(rel,op);lastErr=e&&e.code||'error';const t=BK.errText(e)||('Could not save to OneDrive'+(e&&e.message?': '+e.message:'')+'.');say(t+' Your changes are kept on this device until it works.','Retry',()=>{say('Saving to OneDrive…');busy=false;drain()});busy=false;return}}
   say('');}finally{busy=false}if(Q.size)kick(500)}
 /* background refresh: pick up changes saved on the PC */
-let rT=0,refreshing=false;
+let rT=0,lkT=0,refreshing=false;
 async function refresh(){if(refreshing||!ready||document.hidden)return;refreshing=true;try{
   const root=await BK.listId(ROOT);const mf=root.find(x=>!x.folder&&x.n===MAIN);if(mf){mainId=mf.id;const t=await readId(mf.id);if(t&&t!==mainT&&!Q.has(MAIN)){mainT=t;mainM=now()}}
   for(const f of root)if(f.folder&&SUBS.includes(f.n))F[f.n]=f.id;
@@ -196,7 +196,7 @@ window.trgFS={
  read:()=>mainT,
  write:t=>{mainT=t;mainM=now();enqueue(MAIN,{t});return true},
  readText:rel=>{if(known(rel))return C.t[rel];if(C.id[rel])fetchLater(rel);return''},
- writeText:(rel,t)=>{if(!/^(projects|revs|locks|backups)\/[^\/]+$/.test(rel))return -1;C.t[rel]=t;C.m[rel]=now();enqueue(rel,{t});return C.m[rel]},
+ writeText:(rel,t)=>{if(!/^(projects|revs|locks|backups)\/[^\/]+$/.test(rel))return -1;C.t[rel]=t;C.m[rel]=now();enqueue(rel,{t});if(rel.startsWith('locks/')){clearTimeout(lkT);lkT=setTimeout(refresh,300)}return C.m[rel]},
  list:sub=>{const out=[];const pre=sub+'/';const names=new Set();for(const rel of Object.keys(C.t))if(rel.startsWith(pre)&&rel.indexOf('/',pre.length)<0){names.add(rel);out.push({n:rel.slice(pre.length),m:C.m[rel]||1})}for(const rel of Object.keys(C.id))if(rel.startsWith(pre)&&!names.has(rel)&&rel.indexOf('/',pre.length)<0){out.push({n:rel.slice(pre.length),m:C.m[rel]||1});fetchLater(rel)}return JSON.stringify(out)},
  remove:rel=>{delete C.t[rel];delete C.m[rel];enqueue(rel,{del:1});return true},
  trash:rel=>{if(!known(rel))return'';const d=new Date(),p=n=>String(n).padStart(2,'0'),n=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_`+rel.slice(rel.lastIndexOf('/')+1);C.t['deleted/'+n]=C.t[rel];C.m['deleted/'+n]=now();const txt=C.t[rel];delete C.t[rel];delete C.m[rel];Q.delete(rel);enqueue(rel,{trash:n,t:txt});return n},
@@ -222,7 +222,8 @@ async function boot(){document.getElementById('odRetry').hidden=true;msg('Connec
  catch(e){msg('Couldn’t open your OneDrive data.',BK.errText(e)||((e&&e.message)||'Unknown error')+'. Check your signal and try again.');const b=document.getElementById('odRetry');b.hidden=false;b.onclick=()=>{location.reload()};return false}}
 window.trgReady=new Promise(res=>{const go=()=>boot().then(res,()=>res(false));if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()});
 window.addEventListener('beforeunload',e=>{if(Q.size){drain();e.preventDefault();e.returnValue='Changes are still saving to OneDrive.'}});
-window.trgOD={Q,C,refresh,drain,get BK(){return BK}};
+async function fresh(rel){if(!ready)return;const sl=rel.indexOf('/'),sub=rel.slice(0,sl);if(!F[sub]){const d=(await BK.listId(ROOT)).find(x=>x.folder&&x.n===sub);if(!d)return;F[sub]=d.id}const f=(await BK.listId(F[sub])).find(x=>!x.folder&&x.n===rel.slice(sl+1));if(!f){if(!Q.has(rel)){delete C.t[rel];delete C.id[rel]}return}C.id[rel]=f.id;if(Q.has(rel))return;const t=await BK.readId(f.id);C.t[rel]=t;C.m[rel]=now();C.sz[rel]=f.size}
+window.trgOD={Q,C,refresh,drain,fresh,get BK(){return BK}};
 })();
 </script>
 
@@ -302,6 +303,19 @@ details summary{cursor:pointer;font-weight:600}
  #tchBar button{min-height:42px;padding:0 14px;font-size:16px;font-weight:700;border-radius:10px;white-space:nowrap}
  .hint.tch{display:none!important}
 }
+@media (max-width:760px){
+ header{flex-wrap:nowrap!important;align-items:center}
+ header .brand{gap:8px!important;flex:none}
+ header .brand img{height:36px!important}
+ header .brand small{display:none}
+ header h1{font-size:19px!important;margin:0!important}
+ header .hcur{width:auto!important;flex:1 1 auto;min-width:0;text-align:right!important}
+ header .hcur b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+ header .hcur span{font-size:11.5px}
+ #tabs button{padding-top:10px!important;padding-bottom:10px!important}
+ input:not([type=checkbox]):not([type=radio]),select{min-height:40px}
+}
+@media (max-width:760px){#v-takeoff .tbar #sclLbl,#v-takeoff .tbar #sclAuto,#v-takeoff .tbar #vpClear{order:-1}}
 </style>
 </head>
 <body>
@@ -1973,7 +1987,7 @@ async function save(filename,data){
  if(desk&&desk.fs){try{const dir=(BRAND.folder||'~/Documents/TRG Takeoff').replace(/\/+$/,'')+'/'+fname(P?P.name:'General');await desk.fs.mkdir(dir,{recursive:true});const path=dir+'/'+filename;await desk.fs.writeFile(path,data instanceof Blob?new Uint8Array(await data.arrayBuffer()):data);toast('Saved to '+path,'Show in folder',()=>desk.shell.showItemInFolder(path).catch(()=>{}));return}
   catch(e){const c=String(e&&e.message||e).split(':')[0];if(c!=='EPERM'&&c!=='ENOSYS')toast('Could not save to the bid folder ('+c+'): downloading instead')}}
  if(dl){try{await dl.save({filename,data});return}catch(e){if(e&&e.code==='declined')return}}
- try{const blob=data instanceof Blob?data:new Blob([data],{type:/\.csv$/i.test(filename)?'text/csv':/\.json$/i.test(filename)?'application/json':'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast('Downloaded '+filename);return}catch(e){}
+ try{const blob=data instanceof Blob?data:new Blob([data],{type:/\.csv$/i.test(filename)?'text/csv':/\.json$/i.test(filename)?'application/json':'text/plain'});if(TCH>1&&navigator.canShare){const f=new File([blob],filename,{type:blob.type||'application/octet-stream'});if(navigator.canShare({files:[f]})){const go=()=>navigator.share({files:[f]}).catch(e=>{if(e&&e.name!=='AbortError')toast('Couldn’t open the share sheet')});try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return;toast(filename+' is ready','Save or send',go);return}}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast('Downloaded '+filename);return}catch(e){}
  if(typeof data==='string'){try{await navigator.clipboard.writeText(data);toast('Downloads aren’t available here, so it was copied to your clipboard')}catch(e){toast('Could not download or copy')}}else toast('Saving files isn’t available in this view')}
 $('dlEst').onclick=()=>{if(!P)return;const r=compute(P);const rows=[[BRAND.name+' estimate'],['Project',P.name],['Client',P.client],['Address',P.address],['Net roof area SF',Math.round(r.tA)],[],['Category','Item','Qty','Unit','Unit cost','Total'],...r.rows.map(x=>[x.c,x.n,x.qty,x.u,x.p.toFixed(2),x.t.toFixed(2)]),...r.exs.map(x=>[x.cat,x.d,x.q,x.u,(+x.uc).toFixed(2),x.t.toFixed(2)]),[],['Category','Cost (incl. tax)','Overhead','Profit %','Profit','Sell'],...r.cats.map(c=>[c.l,c.cost.toFixed(2),c.oh.toFixed(2),c.m,c.pr.toFixed(2),c.sell.toFixed(2)]),['Total',r.cost.toFixed(2),r.oh.toFixed(2),'',r.pr.toFixed(2),r.total.toFixed(2)],['Margin %',(r.margin*100).toFixed(1)],[],['Options'],...(P.opts||[]).map(o=>[OKIND[o.kind],o.name,'','','',optDelta(o,r.total).toFixed(2)])];save(fname(P.name)+' estimate.csv',csv(rows))};
 function orderList(){const r=compute(P),out=r.rows.filter(x=>x.c==='Material'&&x.k!=='misc'&&x.k!=='taper_bf'&&x.k!=='fill_bf').map(x=>[x.n+fastNote(x.k),x.qty,x.u,String(item(x.k).code||'').replace(/\s*\(.*\)\s*/,'')]);
@@ -2282,7 +2296,7 @@ $('prCopy').onclick=async()=>{if(!P)return;const pr=ensureProp(),B=BRAND;const t
 async function resolveNames(){if(!userApi)return;const ids=new Set();for(const p of Object.values(projects)){if(p.estimator)ids.add(p.estimator);if(p.lastBy)ids.add(p.lastBy)}if(meId)ids.add(meId);if(!ids.size)return;try{const ps=await userApi.profiles([...ids]);let ch=false;for(const[id,pr]of Object.entries(ps)){const n=pr.isMe?(pr.name?pr.name+' (you)':'You'):(pr.name||'Teammate');if(names[id]!==n){names[id]=n;ch=true}}if(ch){document.querySelectorAll('[data-uid]').forEach(e=>e.textContent=names[e.dataset.uid]||'Teammate')}}catch(e){}}
 let flockT=null,flockId=null;
 function fileLock(id){fileUnlock();flockId=id;const rel='locks/'+fsSafe(id)+'.json';const tick=()=>{if(flockId!==id)return;let o=null;try{o=JSON.parse(window.trgFS.readText(rel)||'null')}catch(e){}
- if(o&&o.who&&o.who!==fsMe&&Date.now()-(+o.at||0)<150000){const b=$('lockBar');b.textContent=`${o.who} has this bid open right now. If you both edit it, the last save wins. Coordinate before changing the takeoff.`;b.hidden=false}else{$('lockBar').hidden=true;window.trgFS.writeText(rel,JSON.stringify({who:fsMe,at:Date.now()}))}};tick();flockT=setInterval(tick,45000)}
+ if(o&&o.who&&o.who!==fsMe&&Date.now()-(+o.at||0)<150000){const b=$('lockBar');b.textContent=`${o.who} has this bid open right now. If you both edit it, the last save wins. Coordinate before changing the takeoff.`;b.hidden=false}else{$('lockBar').hidden=true;window.trgFS.writeText(rel,JSON.stringify({who:fsMe,at:Date.now()}))}};(window.trgOD&&trgOD.fresh?trgOD.fresh(rel).catch(()=>{}):Promise.resolve()).then(tick);flockT=setInterval(tick,45000)}
 function fileUnlock(){clearInterval(flockT);flockT=null;if(!FS2||!flockId)return;const rel='locks/'+fsSafe(flockId)+'.json';try{const o=JSON.parse(window.trgFS.readText(rel)||'null');if(o&&o.who===fsMe)window.trgFS.remove(rel)}catch(e){}flockId=null;$('lockBar').hidden=true}
 function stopLock(){if(typeof fileUnlock==='function'&&FS2)fileUnlock();clearInterval(lockT);lockT=null;lockId=null;$('lockBar').hidden=true}
 async function takeLock(id){stopLock();if(FS2&&mode!=='db'){fileLock(id);return}if(!db||!meId)return;lockId=id;const tick=async()=>{if(lockId!==id)return;try{const r=await db.doc('locks/'+id).acquire({holder:meId,ttlMs:90000,data:{by:meId,at:Date.now()}});if(r.acquired){$('lockBar').hidden=true}else{let by='';try{const s=await db.doc('locks/'+id).get();by=s.exists?s.data().by:''}catch(e){}if(by&&userApi){try{const ps=await userApi.profiles([by]);by=ps[by].name||'A teammate'}catch(e){by='A teammate'}}else by='A teammate';const b=$('lockBar');b.textContent=`${by} has this project open right now. If you both edit, the last save wins. Coordinate before changing the takeoff.`;b.hidden=false}}catch(e){}};await tick();lockT=setInterval(tick,45000)}
