@@ -76,7 +76,7 @@ class En{constructor(e,t,r,n,o,i,a,s){this.canonicalAuthority=e,this._canonicalA
    Microsoft Graph, signed in with each person's Roof Generals Microsoft 365 account (MSAL, no Claude needed).
    Everyone opens the same "TRG Takeoff Data" folder the exe uses; teammates need it shared with them (Can edit). */
 (function(){
-const CFG={clientId:'__CLIENT_ID__',tenant:'netorgft13455791.onmicrosoft.com',drive:'b!mNecpc5E3EiUQ_3ubQ21q-N66xxEl3hImtsXeHTK59irZ3n8GfRaSIkDJ6EPGBeV',root:'01WY4A24GM6PJ5EZFHZZE23CWORTN7XIAL'};
+const CFG={clientId:'b780e83c-c617-4c6f-979d-18244a9a63f9',tenant:'e70d14b4-9d57-49cd-92a0-c9acaaa7adf2',drive:'b!mNecpc5E3EiUQ_3ubQ21q-N66xxEl3hImtsXeHTK59irZ3n8GfRaSIkDJ6EPGBeV',root:'01WY4A24GM6PJ5EZFHZZE23CWORTN7XIAL'};
 const LS='trg-app-',G='https://graph.microsoft.com/v1.0',SC=['Files.ReadWrite.All','User.Read'];
 let pca=null,acct=null,drive='',root='';
 const clientId=()=>(CFG.clientId.startsWith('__')?'':CFG.clientId)||localStorage.getItem(LS+'client')||'';
