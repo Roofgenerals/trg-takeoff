@@ -316,6 +316,40 @@ details summary{cursor:pointer;font-weight:600}
  input:not([type=checkbox]):not([type=radio]),select{min-height:40px}
 }
 @media (max-width:760px){#v-takeoff .tbar #sclLbl,#v-takeoff .tbar #sclAuto,#v-takeoff .tbar #vpClear{order:-1}}
+/* ---- phone overhaul: bottom tab bar, More sheet, full-screen plan, compact estimate ---- */
+#pbar,#pmore,#tkFull{display:none}
+@media (max-width:760px){
+ #tabs{display:none!important}
+ body{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}
+ #pbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;background:#111;border-top:2px solid #c9a227;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ #pbar button{flex:1;background:none;border:0;color:#bbb;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px system-ui,sans-serif;padding:6px 0;min-height:52px;border-radius:8px}
+ #pbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ #pbar button.on{color:#c9a227;background:rgba(201,162,39,.12)}
+ #pmore{display:block;position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45)}
+ #pmore[hidden]{display:none}
+ #pmore .pm-in{position:absolute;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));background:#fff;color:#111;border-radius:14px;padding:8px;display:grid;gap:6px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+ #pmore button{min-height:50px;font-size:17px;font-weight:600;text-align:left;padding:0 16px;border-radius:10px;background:#f2f2ef;border:0;color:#111}
+ #pmore .pm-x{text-align:center;background:#111;color:#c9a227}
+ #odBar{bottom:calc(66px + env(safe-area-inset-bottom))!important}
+ #tchBar{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+ #tkFull{display:flex;flex:0 0 auto;order:-2;width:46px;height:42px;border-radius:8px;border:0;background:#111;align-items:center;justify-content:center;padding:0}
+ #tkFull svg{width:24px;height:24px;fill:none;stroke:#c9a227;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+ body.tkfull header,body.tkfull #lockBar{display:none!important}
+ body.tkfull main{padding:4px 6px 0!important}
+ body.tkfull #v-takeoff .tbar{margin-bottom:4px}
+ body.tkfull #v-takeoff .stage{height:calc(100dvh - 210px - env(safe-area-inset-bottom))!important}
+ body.tkfull #v-takeoff .tk>:not(.stage){display:none}
+ /* estimate lines as compact cards */
+ #estTable .stack tr:not(.grp){grid-template-columns:auto auto auto 1fr;column-gap:6px;align-items:baseline;border-bottom:1px solid var(--line);padding:9px 2px}
+ #estTable .stack td{padding-inline-start:0!important;padding-block:1px!important}
+ #estTable .stack td::before{display:none!important}
+ #estTable .stack tr:not(.grp) td:nth-child(1){grid-column:1/-1;font-weight:600;font-size:14.5px}
+ #estTable .stack tr:not(.grp) td:nth-child(2),#estTable .stack tr:not(.grp) td:nth-child(3),#estTable .stack tr:not(.grp) td:nth-child(4){color:var(--mute);font-size:13.5px}
+ #estTable .stack tr:not(.grp) td:nth-child(4)::before{content:'@ '!important;display:inline!important;float:none!important;width:auto!important;margin:0!important}
+ #estTable .stack tr:not(.grp) td:nth-child(5){text-align:right;font-weight:700;font-size:15px}
+ #plist .pc{cursor:pointer}
+}
+.dlg{max-width:none!important;z-index:90!important}
 </style>
 </head>
 <body>
@@ -385,13 +419,34 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
     <label>Estimator<select id="np-est"></select></label>
     <button class="pri" type="submit">+ New project</button>
   </form>
-  <div class="stats" id="pstats"></div>
+  <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
   <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
   <div id="plist" class="plist"></div>
 </section>
 
 <style>
 .tbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+#dueStrip{border:1px solid var(--line);border-left:4px solid var(--gold);background:var(--panel);border-radius:10px;padding:8px 10px;margin-bottom:12px}
+#dueStrip .dsH{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gold2);margin-bottom:6px}
+#dueStrip .dsL{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+#dueStrip .dsC{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:150px;max-width:240px;text-align:left;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;flex:0 0 auto}
+#dueStrip .dsC:hover{border-color:var(--gold)}
+#dueStrip .dsD{font-size:12px;font-weight:700;color:var(--mute)}
+#dueStrip .dsC.soon .dsD{color:var(--gold2)}
+#dueStrip .dsC.late{border-color:var(--red)}#dueStrip .dsC.late .dsD{color:var(--red)}
+#dueStrip .dsN{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#dueStrip .dsT{font-size:12px;color:var(--mute)}
+@media (min-width:761px){
+ #v-takeoff>.tbar{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;gap:5px;margin-bottom:8px}
+ #v-takeoff>.tbar .sep{align-self:stretch;width:1px;background:var(--line);margin:0 3px}
+ #v-takeoff>.tbar #sclLbl{margin-left:auto}
+ #v-takeoff>.tbar .tbR{margin-left:auto}
+ #v-takeoff>.tbar .tbR+.sep{display:none}
+ #v-takeoff>.tbar button{min-height:34px;padding:5px 10px;font-size:14px}
+ #v-takeoff>.tbar select{min-height:34px;padding:4px 8px;font-size:14px;max-width:210px}
+ #v-takeoff>.tbar #planSel,#v-takeoff>.tbar #pgSel{max-width:260px}
+}
+
 .tbar .sep{width:1px;height:30px;background:var(--line);margin:0 4px}
 .tbar select,.tbar input{width:auto}
 .tbar .scl{font-size:14px;padding:4px 10px;border-radius:6px;background:var(--panel)}
@@ -474,16 +529,17 @@ svg .ai{fill:rgba(142,68,173,.18);stroke:#8e44ad;stroke-width:2.5;stroke-dasharr
     <button data-tool="line">Linear</button>
     <select id="lineType" aria-label="Linear assembly"></select>
     <button data-tool="count">Count</button>
+    <select id="countType" aria-label="Count assembly"></select>
+    <span class="sep"></span>
     <button data-tool="measure" title="Quick dimension, not saved (M)">Measure</button>
     <button data-tool="fill" title="Click inside a roof area to trace it automatically (W)">Auto area</button>
     <button data-tool="cut" title="Rectangle cutout (skylight, curb, penthouse) deducted from the area it sits in (X)">Cutout</button>
     <button data-tool="vp" title="Draw a viewport with its own scale (detail or enlarged plan on the same sheet)">Viewport</button>
-    <select id="countType" aria-label="Count assembly"></select>
     <button data-tool="vis" data-feat="vis" title="Box one symbol (drain, vent, curb); finds every matching symbol on this sheet">Find similar</button>
     <span class="sep"></span>
     <button id="edgePick" title="With Linear: click roof area edges to build the run">Pick edges</button>
     <button id="undoPt">Undo point</button><button id="finish" class="pri">Finish</button>
-    <button id="mapTgl">Tapered map: on</button>
+    <button id="mapTgl" class="tbR">Tapered map: on</button>
     <span class="sep"></span>
     <button id="aiBtn" hidden title="Claude reads this sheet and suggests roof outlines, drains and the scale">AI takeoff (beta)</button>
     <button id="mkBtn" title="Save this sheet with your markups and a legend">Save markup (PNG)</button>
@@ -790,7 +846,9 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 
 <style>
 .dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:40;padding:16px}
-.dlg>div{background:var(--bg);border-radius:12px;padding:18px;width:min(460px,100%);display:grid;gap:12px;border-top:4px solid var(--gold)}
+.dlg>div{background:var(--bg);border-radius:12px;padding:18px;width:min(460px,100%);display:grid;gap:12px;border-top:4px solid var(--gold);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);grid-template-rows:auto minmax(0,1fr) auto}
+#dlgB{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;display:block!important}
+#dlgB>*+*{margin-top:10px}
 .dlg h3{font-size:24px}
 </style>
 <div class="dlg" id="dlg" hidden><div><h3 id="dlgT"></h3><div id="dlgB" style="display:grid;gap:10px"></div><div class="btns" style="justify-content:flex-end"><button id="dlgNo">Cancel</button><button id="dlgOk" class="pri">OK</button></div></div></div>
@@ -1309,7 +1367,7 @@ function fsDeletedDialog(){const L=fsList('deleted').filter(f=>/\.json$/.test(f.
 /* ---------- ui helpers ---------- */
 let toastT;function toast(t,act,fn){const e=$('toast');e.textContent=t;if(act){const b=document.createElement('button');b.textContent=act;b.style.cssText='margin-left:10px;min-height:30px;padding:2px 10px;background:var(--gold);color:#111;border:0';b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,act?8000:3800)}
 let dlgOk=null,dlgCancel=null;
-function dialog(title,body,ok,okText='OK',cancel){$('dlgT').textContent=title;$('dlgB').innerHTML=body;$('dlgOk').textContent=okText;dlgOk=ok;dlgCancel=cancel||null;$('dlg').hidden=false;setTimeout(()=>{if($('dlg').contains(document.activeElement))return;const f=$('dlgB').querySelector('input,select');(f||$('dlgOk')).focus()},30)}
+function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dlg').dataset.bk=1;$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlgNo').click()})}$('dlgT').textContent=title;$('dlgB').innerHTML=body;$('dlgOk').textContent=okText;dlgOk=ok;dlgCancel=cancel||null;$('dlg').hidden=false;setTimeout(()=>{if($('dlg').contains(document.activeElement))return;const f=$('dlgB').querySelector('input,select');(f||$('dlgOk')).focus()},30)}
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
@@ -1480,6 +1538,12 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 const daysTo=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-t)/864e5)};
 function computeFor(p){if(P&&p.id===P.id)return compute(P);const sv=P;P=migrate(clone(p));try{return compute(P)}catch(e){return null}finally{P=sv}}
 let calcV=1;const liveC={};
+function renderDue(){const el=$('dueStrip');if(!el)return;const st=p=>p.status||'Bidding';
+ const L=Object.values(projects).filter(p=>['Bidding','Submitted'].includes(st(p))).map(p=>({p,d:daysTo(p.due)})).filter(x=>x.d!==null&&x.d<=7&&x.d>=-14).sort((a,b)=>a.d-b.d||String(a.p.name).localeCompare(String(b.p.name)));
+ if(!L.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+ const lbl=d=>d<0?(-d)+' day'+(d<-1?'s':'')+' late':d===0?'today':d===1?'tomorrow':'in '+d+' days';
+ el.innerHTML=`<div class="dsH">Bids due this week</div><div class="dsL">${L.map(({p,d})=>`<button class="dsC${d<0?' late':d<=1?' soon':''}" data-id="${esc(p.id)}" title="Open ${esc(p.name)}"><span class="dsD">${esc(lbl(d))}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${p.total?money(p.total):''}${st(p)==='Submitted'?' · submitted':''}</span></button>`).join('')}</div>`;
+ el.querySelectorAll('.dsC').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(projects[id]){openProject(id)}})}
 function liveTotals(){for(const p of Object.values(projects)){if((p.status||'Bidding')!=='Bidding')continue;if(P&&p.id===P.id){const r=compute(P);p.total=Math.round(r.total);p.sf=Math.round(r.tA);continue}const c=liveC[p.id];if(c&&c.v===calcV&&c.u===p.updatedAt){p.total=c.t;p.sf=c.sf;continue}const r=computeFor(p);if(!r)continue;p.total=Math.round(r.total);p.sf=Math.round(r.tA);liveC[p.id]={v:calcV,u:p.updatedAt,t:p.total,sf:p.sf}}}
 const estList=()=>Array.isArray(BRAND.estimators)?BRAND.estimators.filter(Boolean):[];
 const estName=id=>id?(names[id]||id):'';
@@ -1490,7 +1554,7 @@ function estPick(sel){if(sel.value!=='__new')return;if(sel.nextElementSibling&&s
 function fillEst(){const a=$('np-est');if(a){const v=a.value;a.innerHTML=estOpts(v==='__new'?'':v)}{const m=document.querySelector('#pfilter option[value=mine]');if(m)m.hidden=!userApi}const g=$('pfEst');if(g){const v=$('pfilter').value;g.innerHTML=estList().map(n=>`<option value="est:${esc(n)}">${esc(n)}</option>`).join('');$('pfilter').value=v;if($('pfilter').value!==v)$('pfilter').value=''}}
 document.addEventListener('change',e=>{if(e.target&&(e.target.id==='np-est'||e.target.id==='dd-est'))estPick(e.target)});
 $('estMgr').onclick=()=>dialog('Estimators',`<p class="note" style="margin:0 0 6px">One name per line. These show in the Estimator dropdown on every project.</p><textarea id="estTa" rows="8" style="width:100%">${esc(estList().join('\n'))}</textarea>`,()=>{const L=[...new Set($('estTa').value.split('\n').map(x=>x.trim()).filter(Boolean))];BRAND.estimators=L;writeDoc('settings/brand',clone(BRAND));fillEst();renderProjects();toast('Estimator list saved')},'Save');
-function renderProjects(){fillEst();liveTotals();
+function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
  const f=$('pfilter').value,so=$('psort').value,q=$('psearch').value.trim().toLowerCase();
@@ -1775,6 +1839,33 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
  st.addEventListener('pointercancel',e=>up(e,true),true);
  st.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
  window.addEventListener('blur',()=>{pts.clear();pinching=false;pin=null;pan=null;endCur()});
+})();
+
+/* ---------- phone layout (app editions only; shown by CSS under 760px wide) ----------
+   Bottom tab bar within thumb reach (Projects, Takeoff, Estimate, Proposal, More), a More sheet for the rest,
+   full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
+(function(){
+ const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['summary','Summary'],['job','Job & changes'],['conds','Assemblies'],['prices','Price book']];
+ const bar=document.createElement('nav');bar.id='pbar';
+ bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
+ document.body.appendChild(bar);
+ const sheet=document.createElement('div');sheet.id='pmore';sheet.hidden=true;
+ sheet.innerHTML='<div class="pm-in">'+MORE.map(([t,n])=>`<button data-pt="${t}">${n}</button>`).join('')+'<button data-pm="feat">Features</button><button data-pm="close" class="pm-x">Close</button></div>';
+ document.body.appendChild(sheet);
+ const go=t=>{const b=document.querySelector(`#tabs [data-tab="${t}"]`);if(b)b.click();else setTab(t);sheet.hidden=true;window.scrollTo(0,0)};
+ bar.onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;if(b.dataset.pt==='more'){sheet.hidden=!sheet.hidden;return}go(b.dataset.pt)};
+ sheet.onclick=e=>{const b=e.target.closest('[data-pt],[data-pm]');if(e.target===sheet||(b&&b.dataset.pm==='close')){sheet.hidden=true;return}if(!b)return;if(b.dataset.pm==='feat'){sheet.hidden=true;$('featBtn').click();return}go(b.dataset.pt)};
+ const sync=()=>{const t=tab;bar.querySelectorAll('[data-pt]').forEach(b=>b.classList.toggle('on',b.dataset.pt===t||(b.dataset.pt==='more'&&!MAIN.includes(t))));document.body.classList.toggle('on-takeoff',t==='takeoff');if(t!=='takeoff')full(false)};
+ const _st=setTab;setTab=function(t){const was=typeof tab!=='undefined'?tab:null;_st.apply(this,arguments);sync();if(was!==t&&innerWidth<=760)window.scrollTo(0,0)};
+ /* full-screen plan */
+ const fb=document.createElement('button');fb.id='tkFull';fb.title='Full screen plan';fb.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+ const tb0=document.querySelector('#v-takeoff .tbar');tb0.insertBefore(fb,tb0.firstChild);
+ function full(on){if(document.body.classList.contains('tkfull')===on)return;document.body.classList.toggle('tkfull',on);fb.innerHTML=on?'<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';window.scrollTo(0,0);setTimeout(()=>{if(tab==='takeoff'&&typeof renderPlan==='function'){zoom=0;renderPlan()}},60)}
+ fb.addEventListener('pointerdown',e=>e.stopPropagation(),true);fb.onclick=e=>{e.stopPropagation();full(!document.body.classList.contains('tkfull'))};
+ /* bid cards: tap anywhere to open */
+ $('plist').addEventListener('click',e=>{if(e.target.closest('button,select,input,a,label'))return;const c=e.target.closest('.pc');if(!c||!matchMedia('(max-width:760px)').matches)return;const o=c.querySelector('[data-a=open]');if(o)o.click()});
+ setTimeout(sync,0);
 })();
 
 function custDialog(kind,o){const c=condOf(kind,o),base=CONDS[kind].find(x=>x.id===c.id)||c,key=kind+':'+c.id;let rows=clone(c.comps);
