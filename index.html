@@ -86,7 +86,7 @@ const lnkCss='background:none;border:0;color:#c9a227;text-decoration:underline;f
 const sub=h=>{const e=document.getElementById('odSub');if(e)e.innerHTML=h};
 async function token(){
  try{return(await pca.acquireTokenSilent({scopes:SC,account:acct})).accessToken}
- catch(e){if(e instanceof msal.InteractionRequiredAuthError||/interaction_required|login_required|consent_required|no_tokens_found/.test(e&&e.errorCode||'')){await pca.acquireTokenRedirect({scopes:SC,account:acct});await new Promise(()=>{})}throw e}}
+ catch(e){if(e instanceof msal.InteractionRequiredAuthError||/interaction_required|login_required|consent_required|no_tokens_found/.test(e&&e.errorCode||'')){await pca.acquireTokenRedirect({scopes:SC,account:acct,loginHint:acct&&acct.username});await new Promise(()=>{})}throw e}}
 async function gf(path,opt={}){
  for(let i=0;;i++){const t=await token();let r;
   try{r=await fetch(path.startsWith('http')?path:G+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}})}catch(e){if(i<2){await new Promise(z=>setTimeout(z,1500));continue}throw{code:'offline'}}
@@ -95,7 +95,7 @@ async function gf(path,opt={}){
   return r}}
 const gj=async(p,o)=>(await gf(p,o)).json();
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
-function signOut(){try{pca.logoutRedirect({account:acct})}catch(e){location.reload()}}
+function signOut(){localStorage.removeItem(LS+'user');try{pca.logoutRedirect({account:acct})}catch(e){location.reload()}}
 function folderForm(why){sub(`${esc(why)}<br><br>If the TRG Takeoff Data folder was moved or shared with you, open it in OneDrive, choose Share › Copy link, and paste the link here:<br>
  <input id="odLink" placeholder="https://…sharepoint.com/…" style="width:100%;max-width:420px;margin-top:10px;padding:10px;font-size:16px;border-radius:8px;border:0"><br>
  <button id="odLinkGo" style="${btnCss}">Use this folder</button><br><button id="odOut" style="${lnkCss}">Sign out (${esc(acct&&acct.username||'')})</button>`);
@@ -114,9 +114,11 @@ const BK={who:'TRG app',planMax:60e6,root:'',
   await pca.initialize();
   let r=null;try{r=await pca.handleRedirectPromise()}catch(e){msg('Sign-in didn’t finish.',(e&&(e.errorMessage||e.message)||'')+'');}
   acct=(r&&r.account)||pca.getActiveAccount()||pca.getAllAccounts()[0]||null;
+  const last=localStorage.getItem(LS+'user')||'';
+  if(!acct&&last&&!sessionStorage.getItem(LS+'tried')){sessionStorage.setItem(LS+'tried','1');msg('Signing you in…','');await pca.loginRedirect({scopes:SC,loginHint:last});return false}
   if(!acct){msg('Sign in to TRG Takeoff','');sub(`Use your Roof Generals Microsoft 365 account (the one you use for Outlook).<br><button id="odIn" style="${btnCss}">Sign in with Microsoft</button>`);
-   document.getElementById('odIn').onclick=()=>pca.loginRedirect({scopes:SC,prompt:'select_account'});return false}
-  pca.setActiveAccount(acct);BK.who=(acct.name||acct.username||'Someone')+' (app)';
+   document.getElementById('odIn').onclick=()=>pca.loginRedirect({scopes:SC,...(last?{loginHint:last}:{prompt:'select_account'})});return false}
+  pca.setActiveAccount(acct);sessionStorage.removeItem(LS+'tried');if(acct.username)localStorage.setItem(LS+'user',acct.username);BK.who=(acct.name||acct.username||'Someone')+' (app)';
   drive=localStorage.getItem(LS+'drive')||CFG.drive;root=localStorage.getItem(LS+'root')||CFG.root;
   msg('Opening the TRG Takeoff Data folder…','');
   try{await gj(`/drives/${drive}/items/${root}?$select=id,name`)}
