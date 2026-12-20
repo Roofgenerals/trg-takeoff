@@ -1,5 +1,5 @@
-// TRG Takeoff app: network first (4 s), cached copy when offline; PDF/Excel libraries kept for offline use. v47395477
-const C='trg-'+'47395477',LIB=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
+// TRG Takeoff app: network first (4 s), cached copy when offline; PDF/Excel libraries kept for offline use. v22809467
+const C='trg-'+'22809467',LIB=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all([c.addAll(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png']),...LIB.map(u=>c.add(new Request(u,{mode:'no-cors'})).catch(()=>{}))])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const net=(req,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej('slow'),ms);fetch(req).then(r=>{clearTimeout(t);res(r)},e=>{clearTimeout(t);rej(e)})});
