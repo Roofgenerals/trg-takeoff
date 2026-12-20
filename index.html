@@ -409,6 +409,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   <button data-tab="summary">Summary</button>
   <button data-tab="proposal">Proposal</button>
   <button data-tab="docs">Documents</button>
+  <button data-tab="notes">Notes</button>
   <button data-tab="job">Job &amp; changes</button>
   <button data-tab="conds">Assemblies</button>
   <button data-tab="prices">Price book</button>
@@ -761,7 +762,7 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
     <h2 id="dcTitle" style="font-size:34px;margin-bottom:4px"></h2>
     <p class="note" style="margin:0 0 12px">Plans, specs, reports, contracts and photos for this bid. Files are saved in the bid's data folder, so the whole team sees them on the PC and the phone. Drag files here or use Add files.</p>
     <div class="card">
-      <div class="dctop"><button id="dcAdd" class="pri">+ Add files</button><label class="fld">Put new files in<select id="dcCat"><option value="">Auto (by file name)</option><option>Plans</option><option>Specs</option><option>Reports</option><option>Contracts</option><option>Photos</option><option>Other</option></select></label><label class="fld" style="flex:1;min-width:180px">Search<input id="dcQ" type="search" placeholder="File name"></label></div>
+      <div class="dctop"><button id="dcAdd" class="pri">+ Add files</button><label class="fld">Put new files in<select id="dcCat"><option value="">Auto (by file name)</option><option>Plans</option><option>Specs</option><option>Addenda</option><option>Reports</option><option>Contracts</option><option>Photos</option><option>Other</option></select></label><label class="fld" style="flex:1;min-width:180px">Search<input id="dcQ" type="search" placeholder="File name"></label></div>
       <input id="docFile" type="file" multiple hidden>
       <div id="dcChips" class="dchips"></div>
       <div id="dcList"></div>
@@ -769,6 +770,45 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
     </div>
   </div>
   <div id="docView" hidden><div class="dvh"><b id="dvName"></b><span id="dvInfo" class="note"></span><button id="dvOut" title="Zoom out">−</button><span id="dvZ" class="note">100%</span><button id="dvIn" title="Zoom in">+</button><button id="dvDL">Download</button><button id="dvX" title="Close (Esc)">✕</button></div><div id="dvBody"></div></div>
+</section>
+<section id="v-notes" hidden>
+  <style>
+  .ntg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px;align-items:start}@media(max-width:1000px){.ntg{grid-template-columns:1fr}}
+  .ntc{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.ntlinks{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px}.ntlinks a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--gold);min-height:28px;display:inline-flex;align-items:center}
+  .ntca{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.ntca button,.ntn button,.nta button{font-size:13px;padding:4px 9px;min-height:32px}
+  .ntn{border-left:4px solid var(--line);padding:6px 0 8px 10px;margin:8px 0}.ntn.t-Call,.ntn.t-Email,.ntn.t-Meeting{border-left-color:var(--gold)}.ntn.t-Change{border-left-color:var(--red)}.ntn.t-Followup{border-left-color:#1e8e3e}.ntn.t-Sitevisit{border-left-color:#555}
+  .ntnh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ntty{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;background:#111;color:var(--gold);padding:2px 7px;border-radius:4px}.ntnt{white-space:pre-wrap;margin-top:4px;overflow-wrap:anywhere}
+  .ntnew{display:grid;grid-template-columns:150px 160px minmax(0,1fr);gap:8px;align-items:end}.ntnew textarea{grid-column:1/-1;min-height:80px}.ntnew .fld{margin:0}
+  .nta td{vertical-align:top}.nta th,.nta td{text-align:left!important}.nta td:nth-child(-n+2){white-space:nowrap}.nta .ntw{text-align:left!important;white-space:pre-wrap;min-width:160px}.nta select{min-width:130px}
+  .bdg.late{color:var(--red);border-color:var(--red)}
+  @media(max-width:760px){.ntnew{grid-template-columns:1fr 1fr}.nta,.nta tbody,.nta tr,.nta td{display:block;text-align:left!important}.nta tr:first-child{display:none}.nta tr{border-bottom:1px solid var(--line);padding:6px 0}.nta td{border:0;padding:2px 0}}
+  </style>
+  <div id="ntEmpty" class="empty">Open a project first.</div>
+  <div id="ntBody" hidden>
+    <h2 id="ntTitle" style="font-size:34px;margin-bottom:12px"></h2>
+    <div class="ntg">
+      <div>
+        <div class="card"><h3>Notes and updates</h3>
+          <div class="ntnew"><label class="fld">Type<select id="ntType"></select></label><label class="fld">Date<input id="ntDate" type="date"></label><span></span>
+          <textarea id="ntText" placeholder="Called the owner, sent the revised number, they want an R-30 option…"></textarea></div>
+          <div style="margin-top:8px"><button data-nt="nadd" class="pri">Save note</button></div>
+          <div id="ntChips" class="dchips" style="margin-top:14px"></div><div id="ntLog"></div>
+        </div>
+        <div class="card"><h3>Addenda <button data-nt="aadd">+ Log addendum</button></h3><p id="ntAddWarn" class="note warnx" hidden></p><div id="ntAdd"></div><p id="ntAddAuto" class="note" style="margin:6px 0 0"></p></div>
+      </div>
+      <div>
+        <div class="card"><h3>Follow-up <span id="ntFollowTag"></span></h3>
+          <div class="g2"><label class="fld">Next follow-up<input type="date" data-nf="follow.next"></label><label class="fld">What<input data-nf="follow.what" placeholder="Call GC about bid results"></label></div>
+          <div style="margin-top:8px"><button data-nt="fdone">Done: log it</button></div><p class="note" style="margin:6px 0 0">Follow-ups due within a week show on the Bids page.</p></div>
+        <div class="card"><h3>Customer</h3>
+          <div class="g2"><label class="fld">Customer / company<input data-nf="client"></label><label class="fld">Project address<input data-nf="address"></label>
+          <label class="fld">Building owner<input data-nf="ci.owner"></label><label class="fld">General contractor<input data-nf="ci.gc"></label>
+          <label class="fld">Bid due<input type="date" data-nf="due"></label><label class="fld">Status<select id="ntStatus"></select></label>
+          <label class="fld">Estimator<select id="ntEst"></select></label><label class="fld">Lead source<input data-nf="ci.src" placeholder="Referral, repeat customer, plan room…"></label></div></div>
+        <div class="card"><h3>Contacts <button data-nt="cadd">+ Add contact</button></h3><div id="ntContacts"></div></div>
+      </div>
+    </div>
+  </div>
 </section>
 <section id="v-proposal" hidden>
   <div id="prEmpty" class="empty">Open a project first.</div>
@@ -1596,7 +1636,7 @@ function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dl
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
-const TABS=['projects','takeoff','estimate','summary','proposal','docs','job','conds','prices'];
+const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','job','conds','prices'];
 function setTab(t){if(t==='projects')calcV++;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));TABS.forEach(x=>$('v-'+x).hidden=x!==t);renderAll();if(t==='takeoff')renderPlan()}
 $('keysBtn').onclick=()=>keysHelp();
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -1752,7 +1792,7 @@ $('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.create
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='job')renderJob();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='job')renderJob();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -1765,10 +1805,12 @@ function computeFor(p){if(P&&p.id===P.id)return compute(P);const sv=P;P=migrate(
 let calcV=1;const liveC={};
 function renderDue(){const el=$('dueStrip');if(!el)return;const st=p=>p.status||'Bidding';
  const L=Object.values(projects).filter(p=>['Bidding','Submitted'].includes(st(p))).map(p=>({p,d:daysTo(p.due)})).filter(x=>x.d!==null&&x.d<=7&&x.d>=-14).sort((a,b)=>a.d-b.d||String(a.p.name).localeCompare(String(b.p.name)));
- if(!L.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+ const FU=Object.values(projects).filter(p=>p.follow&&p.follow.next&&!['Lost'].includes(st(p))).map(p=>({p,d:daysTo(p.follow.next)})).filter(x=>x.d!==null&&x.d<=7).sort((a,b)=>a.d-b.d);
+ if(!L.length&&!FU.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
  const lbl=d=>d<0?(-d)+' day'+(d<-1?'s':'')+' late':d===0?'today':d===1?'tomorrow':'in '+d+' days';
  el.innerHTML=`<div class="dsH">Bids due this week</div><div class="dsL">${L.map(({p,d})=>`<button class="dsC${d<0?' late':d<=1?' soon':''}" data-id="${esc(p.id)}" title="Open ${esc(p.name)}"><span class="dsD">${esc(lbl(d))}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${p.total?money(p.total):''}${st(p)==='Submitted'?' · submitted':''}</span></button>`).join('')}</div>`;
- el.querySelectorAll('.dsC').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(projects[id]){openProject(id)}})}
+ if(!L.length)el.innerHTML='';if(FU.length)el.innerHTML+=`<div class="dsH">Follow-ups</div><div class="dsL">${FU.map(({p,d})=>`<button class="dsC${d<0?' late':d<=1?' soon':''}" data-id="${esc(p.id)}" data-fu="1" title="Open ${esc(p.name)} notes"><span class="dsD">${d<0?(-d)+' day'+(d<-1?'s':'')+' overdue':esc(lbl(d))}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${esc(p.follow.what||'Follow up')}</span></button>`).join('')}</div>`;
+ el.querySelectorAll('.dsC').forEach(b=>b.onclick=async()=>{const id=b.dataset.id;if(projects[id]){await openProject(id);if(b.dataset.fu&&P&&P.id===id)setTab('notes')}})}
 function liveTotals(){for(const p of Object.values(projects)){if((p.status||'Bidding')!=='Bidding')continue;if(P&&p.id===P.id){const r=compute(P);p.total=Math.round(r.total);p.sf=Math.round(r.tA);continue}const c=liveC[p.id];if(c&&c.v===calcV&&c.u===p.updatedAt){p.total=c.t;p.sf=c.sf;continue}const r=computeFor(p);if(!r)continue;p.total=Math.round(r.total);p.sf=Math.round(r.tA);liveC[p.id]={v:calcV,u:p.updatedAt,t:p.total,sf:p.sf}}}
 const estList=()=>Array.isArray(BRAND.estimators)?BRAND.estimators.filter(Boolean):[];
 const estName=id=>id?(names[id]||id):'';
@@ -2075,7 +2117,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['summary','Summary'],['job','Job & changes'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['summary','Summary'],['job','Job & changes'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
@@ -2190,10 +2232,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('[data-svy]');if(!g||!P||(tool!=='pan'&&tool!=='survey'))return;e.stopPropagation();e.preventDefault();svyEdit(g.dataset.svy)},true);
 
 // ---- Documents tab (v2.12, Joe Dec 20 2026): PDFs and files saved to each bid ----
-const DOCC=['Plans','Specs','Reports','Contracts','Photos','Other'];
+const DOCC=['Plans','Specs','Addenda','Reports','Contracts','Photos','Other'];
 let docFilter='All',docQ='',docView=null;
 function docKind(d){const t=(d.type||'').toLowerCase(),n=(d.name||'').toLowerCase();if(t==='application/pdf'||/\.pdf$/.test(n))return'pdf';if(/^image\/(png|jpe?g|webp|gif)/.test(t)||/\.(png|jpe?g|webp|gif)$/.test(n))return'img';return'other'}
 function docGuess(f){const n=(f.name||'').toLowerCase();
+ if(/addend/.test(n))return'Addenda';
  if(/spec|project manual|div(ision)?[ _-]?0?7|section[ _-]?07/.test(n))return'Specs';
  if(/report|survey|core|moisture|inspect|infrared|\bir\b|scan|test/.test(n))return'Reports';
  if(/contract|subcontract|agreement|proposal|bid form|addend|\bpo\b|purchase order|insurance|coi|warrant/.test(n))return'Contracts';
@@ -2270,6 +2313,69 @@ function docInit(){if(window.__docInit)return;window.__docInit=1;
  dz.addEventListener('drop',e=>{dz.classList.remove('dcdrag');const fs=[...(e.dataTransfer.files||[])];if(!fs.length)return;e.preventDefault();docAdd(fs,$('dcCat').value)});
  $('dvX').onclick=docClose;$('dvIn').onclick=()=>docZoom(.25);$('dvOut').onclick=()=>docZoom(-.25);$('dvDL').onclick=()=>{if(docView)save(docView.d.name,docView.blob)};
  window.addEventListener('resize',()=>{if(docView)docZoom(0)})}
+
+// ---- Notes & contacts tab (v2.13, Joe Dec 20 2026): customer info, contacts, follow-ups, notes log, addenda log ----
+const NTYPES=['Note','Call','Email','Meeting','Site visit','Change','Follow-up'],ADST=['To review','No price change','Priced in bid','Needs pricing'];
+let ntFilter='All';
+function ntWho(){try{const w=window.trgFS&&window.trgFS.who&&window.trgFS.who();if(w)return String(w).replace(/ \(app\)$/,'').replace(/ on [^ ]+$/,'')}catch(e){}return P&&P.estimator||''}
+function ntEns(){if(!Array.isArray(P.contacts))P.contacts=[];if(!Array.isArray(P.notes))P.notes=[];if(!Array.isArray(P.addenda))P.addenda=[];if(!P.follow)P.follow={next:'',what:''};if(!P.custInfo)P.custInfo={owner:'',gc:'',src:''}}
+function ntDate(s){if(!s)return'';const d=new Date(s+(String(s).length===10?'T12:00:00':''));return isNaN(d)?String(s):d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
+function addAuto(){const L=((P&&P.addenda)||[]).map(a=>String(a.no||'').trim()).filter(Boolean);if(!L.length)return'';const n=L.map(x=>x.replace(/^addend(um|a)\s*/i,''));return(n.length>1?'Addenda ':'Addendum ')+(n.length>2?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n.join(' and '))}
+function ntTel(p){return String(p||'').replace(/[^0-9+]/g,'')}
+function renderNotes(){ntInit();$('ntEmpty').hidden=!!P;$('ntBody').hidden=!P;if(!P)return;ntEns();$('ntTitle').textContent=P.name;
+ const f=$('ntBody');f.querySelectorAll('[data-nf]').forEach(el=>{const k=el.dataset.nf,v=k.startsWith('ci.')?P.custInfo[k.slice(3)]:k.startsWith('follow.')?P.follow[k.slice(7)]:P[k];if(document.activeElement!==el)el.value=v||''});
+ $('ntStatus').innerHTML=STATUSES.map(s=>`<option${(P.status||'Bidding')===s?' selected':''}>${s}</option>`).join('');$('ntEst').innerHTML=estOpts(P.estimator||'');
+ const fd=daysTo(P.follow.next);$('ntFollowTag').innerHTML=P.follow.next?`<span class="bdg${fd!==null&&fd<0?' late':''}">${fd===null?'':fd<0?(-fd)+' day'+(fd<-1?'s':'')+' overdue':fd===0?'due today':fd===1?'due tomorrow':'in '+fd+' days'}</span>`:'';
+ $('ntContacts').innerHTML=P.contacts.length?P.contacts.map((c,i)=>`<div class="ntc" data-i="${i}"><div><b>${esc(c.name||'(no name)')}</b>${c.role?` <span class="note">${esc(c.role)}</span>`:''}${c.company?`<div class="note">${esc(c.company)}</div>`:''}
+  <div class="ntlinks">${c.phone?`<a href="tel:${esc(ntTel(c.phone))}">${esc(c.phone)}</a>`:''}${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</div></div>
+  <div class="ntca"><button data-nt="cprop" title="Put this person on the proposal as Attention">Use on proposal</button><button data-nt="cedit">Edit</button><button data-nt="cdel" class="dcdel" title="Remove">✕</button></div></div>`).join(''):'<p class="note" style="margin:4px 0">No contacts yet.</p>';
+ const L=P.notes.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.ts||0)-(a.ts||0)),cnt={All:L.length};NTYPES.forEach(t=>cnt[t]=L.filter(n=>n.type===t).length);
+ if(ntFilter!=='All'&&!cnt[ntFilter])ntFilter='All';
+ $('ntChips').innerHTML=['All',...NTYPES.filter(t=>cnt[t])].map(t=>`<button class="dchip${ntFilter===t?' on':''}" data-ntf="${t}">${t}<b>${cnt[t]}</b></button>`).join('');
+ const rows=L.filter(n=>ntFilter==='All'||n.type===ntFilter);
+ $('ntLog').innerHTML=rows.length?rows.map(n=>`<div class="ntn t-${esc((n.type||'Note').replace(/\W/g,''))}" data-id="${esc(n.id)}"><div class="ntnh"><span class="ntty">${esc(n.type||'Note')}</span><b>${esc(ntDate(n.date))}</b>${n.by?`<span class="note">${esc(n.by)}</span>`:''}<span style="flex:1"></span><button data-nt="nedit">Edit</button><button data-nt="ndel" class="dcdel" title="Delete">✕</button></div><div class="ntnt">${esc(n.text||'')}</div></div>`).join('')
+  :`<p class="note" style="margin:8px 0">${L.length?'No notes of this kind.':'No notes yet. Log calls, emails, site visits, bid follow-ups and changes here.'}</p>`;
+ $('ntAdd').innerHTML=P.addenda.length?`<table class="jt nta"><tr><th>No.</th><th>Received</th><th>What changed</th><th>Price</th><th>File</th><th></th></tr>${P.addenda.map((a,i)=>{const d=a.doc&&(P.docs||[]).find(x=>x.id===a.doc);return`<tr data-i="${i}"><td><b>${esc(a.no||'')}</b></td><td>${esc(ntDate(a.date))}</td><td class="ntw">${esc(a.desc||'')}${a.amt?`<div class="note">${(+a.amt>0?'+':'')+money(+a.amt)}</div>`:''}</td><td><select data-nas aria-label="Price status">${ADST.map(s=>`<option${s===(a.st||ADST[0])?' selected':''}>${s}</option>`).join('')}</select></td><td>${d?`<button data-nt="aopen" class="dclink" title="Open">${esc(d.name)}</button>`:`<button data-nt="afile">Attach</button>`}</td><td style="white-space:nowrap"><button data-nt="aedit">Edit</button><button data-nt="adel" class="dcdel" title="Remove">✕</button></td></tr>`}).join('')}</table>`
+  :'<p class="note" style="margin:4px 0">No addenda logged. Add each one as it comes in; the proposal\'s "Addenda acknowledged" line fills in from this list.</p>';
+ const ap=addAuto();$('ntAddAuto').textContent=ap?'Proposal will say: '+((P.prop&&P.prop.addenda)||ap)+((P.prop&&P.prop.addenda)?' (typed on the Proposal tab)':''):'';
+ const need=P.addenda.filter(a=>(a.st||ADST[0])==='Needs pricing'||(a.st||ADST[0])==='To review').length;$('ntAddWarn').hidden=!need;$('ntAddWarn').textContent=need?need+' addend'+(need>1?'a':'um')+' still to review or price.':''}
+function ntSet(k,v){if(k.startsWith('ci.'))P.custInfo[k.slice(3)]=v;else if(k.startsWith('follow.'))P.follow[k.slice(7)]=v;else P[k]=v;changed();if(k==='name'||k==='client')renderAll();else renderNotes()}
+function ntContact(i){const isNew=i<0,c=isNew?{name:'',role:'',company:P.client||'',phone:'',email:''}:P.contacts[i];
+ dialog(isNew?'Add contact':'Edit contact',`<div class="g2"><label class="fld">Name<input id="ncN" value="${esc(c.name)}"></label><label class="fld">Role<input id="ncR" value="${esc(c.role)}" placeholder="Owner, PM, estimator, facilities…"></label><label class="fld">Company<input id="ncC" value="${esc(c.company)}"></label><label class="fld">Phone<input id="ncP" type="tel" value="${esc(c.phone)}"></label><label class="fld full">Email<input id="ncE" type="email" value="${esc(c.email)}"></label></div>`,()=>{
+  const o={name:$('ncN').value.trim(),role:$('ncR').value.trim(),company:$('ncC').value.trim(),phone:$('ncP').value.trim(),email:$('ncE').value.trim()};if(!o.name&&!o.phone&&!o.email)return;
+  if(isNew)P.contacts.push({id:uid(),...o});else Object.assign(c,o);changed();renderNotes()},isNew?'Add':'Save')}
+function ntNote(id){const n=P.notes.find(x=>x.id===id);if(!n)return;
+ dialog('Edit note',`<div class="g2"><label class="fld">Type<select id="nnT">${NTYPES.map(t=>`<option${t===n.type?' selected':''}>${t}</option>`).join('')}</select></label><label class="fld">Date<input id="nnD" type="date" value="${esc(n.date||'')}"></label><label class="fld full">Note<textarea id="nnX" rows="6">${esc(n.text||'')}</textarea></label></div>`,()=>{n.type=$('nnT').value;n.date=$('nnD').value||n.date;n.text=$('nnX').value.trim();changed();renderNotes()},'Save')}
+function ntAddendum(i){const isNew=i<0,a=isNew?{no:'Addendum '+(P.addenda.length+1),date:todayStr(),desc:'',st:ADST[0],amt:''}:P.addenda[i];
+ dialog(isNew?'Log addendum':'Edit addendum',`<div class="g2"><label class="fld">Number<input id="naN" value="${esc(a.no)}"></label><label class="fld">Date received<input id="naD" type="date" value="${esc(a.date||'')}"></label><label class="fld full">What changed<textarea id="naX" rows="4" placeholder="e.g. Changed insulation to R-30; added 2 RTU curbs; bid date moved to 1/15">${esc(a.desc||'')}</textarea></label><label class="fld">Price<select id="naS">${ADST.map(s=>`<option${s===(a.st||ADST[0])?' selected':''}>${s}</option>`).join('')}</select></label><label class="fld">Cost change ($, optional)<input id="naA" type="number" step="1" value="${esc(a.amt??'')}"></label></div>${isNew?'<label class="fld full">File (optional)<input id="naF" type="file"></label>':''}`,async()=>{
+  const o={no:$('naN').value.trim(),date:$('naD').value,desc:$('naX').value.trim(),st:$('naS').value,amt:$('naA').value===''?'':+$('naA').value},fl=isNew&&$('naF').files[0];
+  if(isNew){const rec={id:uid(),...o};P.addenda.push(rec);if(fl){const n0=(P.docs||[]).length;await docAdd([fl],'Addenda');if((P.docs||[]).length>n0)rec.doc=P.docs[P.docs.length-1].id}
+   P.notes.push({id:uid(),type:'Change',date:o.date||todayStr(),ts:Date.now(),by:ntWho(),text:`${o.no||'Addendum'} received${o.desc?': '+o.desc:''}`})}
+  else Object.assign(a,o);changed();renderNotes()},isNew?'Add':'Save')}
+document.addEventListener('click',async e=>{
+ const fc=e.target.closest('[data-ntf]');if(fc){ntFilter=fc.dataset.ntf;renderNotes();return}
+ const b=e.target.closest('[data-nt]');if(!b||!P)return;const a=b.dataset.nt;ntEns();
+ if(a==='cadd')return ntContact(-1);
+ if(a==='nadd'){const t=$('ntText').value.trim();if(!t){$('ntText').focus();return}P.notes.push({id:uid(),type:$('ntType').value,date:$('ntDate').value||todayStr(),ts:Date.now(),by:ntWho(),text:t});$('ntText').value='';$('ntDate').value=todayStr();changed();renderNotes();toast('Note saved');return}
+ if(a==='aadd')return ntAddendum(-1);
+ if(a==='fdone'){const w=P.follow.what||'Follow-up';P.notes.push({id:uid(),type:'Follow-up',date:todayStr(),ts:Date.now(),by:ntWho(),text:w+' (done)'});P.follow={next:'',what:''};changed();renderNotes();renderDue();toast('Follow-up logged');return}
+ const ci=b.closest('.ntc'),c=ci&&P.contacts[+ci.dataset.i];
+ if(a==='cedit'&&c)return ntContact(+ci.dataset.i);
+ if(a==='cdel'&&c)return dialog('Remove contact?',`<p style="margin:0">Remove <b>${esc(c.name||'this contact')}</b>?</p>`,()=>{P.contacts=P.contacts.filter(x=>x!==c);changed();renderNotes()},'Remove');
+ if(a==='cprop'&&c){const pr=ensureProp();pr.attn=c.name||'';pr.email=c.email||'';pr.phone=c.phone||'';if(c.company&&!pr.to)pr.to=c.company;changed();toast((c.name||'Contact')+' is now the proposal’s Attention');return}
+ const nn=b.closest('.ntn');if(nn){const id=nn.dataset.id;if(a==='nedit')return ntNote(id);if(a==='ndel')return dialog('Delete note?','<p style="margin:0">Delete this note? You can undo with Ctrl+Z (Undo on the phone).</p>',()=>{P.notes=P.notes.filter(x=>x.id!==id);changed();renderNotes()},'Delete');return}
+ const tr=b.closest('tr[data-i]'),ad=tr&&P.addenda[+tr.dataset.i];if(!ad)return;
+ if(a==='aedit')return ntAddendum(+tr.dataset.i);
+ if(a==='adel')return dialog('Remove addendum?',`<p style="margin:0">Remove <b>${esc(ad.no||'this addendum')}</b> from the log? Its file stays on the Documents tab.</p>`,()=>{P.addenda=P.addenda.filter(x=>x!==ad);changed();renderNotes()},'Remove');
+ if(a==='aopen'){const d=(P.docs||[]).find(x=>x.id===ad.doc);if(d)docOpen(d);return}
+ if(a==='afile'){const inp=document.createElement('input');inp.type='file';inp.onchange=async()=>{const fl=inp.files[0];if(!fl)return;const n0=(P.docs||[]).length;await docAdd([fl],'Addenda');if((P.docs||[]).length>n0){ad.doc=P.docs[P.docs.length-1].id;changed();renderNotes()}};inp.click();return}});
+document.addEventListener('change',e=>{if(!P)return;const el=e.target;
+ if(el.closest('#ntBody [data-nf]')){ntEns();ntSet(el.dataset.nf,el.value.trim?el.value.trim():el.value);if(el.dataset.nf==='follow.next'||el.dataset.nf==='due')renderDue();return}
+ if(el.id==='ntStatus'){P.status=el.value;changed();renderNotes();return}
+ if(el.id==='ntEst'){P.estimator=el.value||undefined;if(!el.value)delete P.estimator;changed();return}
+ if(el.matches('[data-nas]')){const ad=P.addenda[+el.closest('tr').dataset.i];if(ad){ad.st=el.value;changed();renderNotes()}}});
+function ntInit(){if(window.__ntInit)return;window.__ntInit=1;$('ntType').innerHTML=NTYPES.map(t=>`<option>${t}</option>`).join('');$('ntDate').value=todayStr();
+ $('ntText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();document.querySelector('[data-nt=nadd]').click()}})}
 
 function drawOverlay(){
  const sv=$('ov');if(!P||!planId||!W){sv.innerHTML='';return}
@@ -2695,7 +2801,7 @@ function scopeText(){const pr=P.prop||{},type=pr.type||'owner',gc=type==='gc',rp
  sec('Closeout & Deliverables',gc?['As-builts, warranty certificates, O&M/care guidelines, product data, and photo documentation.',compute(P).rows.some(x=>x.k==='dumpster')?'Removal of all roofing debris; dumpsters included.':'Clean-up of roofing debris to GC-provided dumpster.']:['Removal of all roofing debris and daily cleanup; dumpsters included.',+w.term&&'Manufacturer warranty certificate delivered after final inspection and payment in full.']);
  return S.join('\n\n')}
 function memPhrase(a){const c=condOf('area',a),f=famOf(c),w=W_(P);if(!f)return c.desc||c.name;const pn=w.mfr==='none'?f.toUpperCase():`${MFR[w.mfr].n} ${MFR[w.mfr][f]}`;if(fixOf(c))return`${w.mfr==='none'?'':MFR[w.mfr].n+' '}${c.desc||c.name}`;const std=/^(tpo|pvc|epdm)_(ma|ad|rb)$/.test(c.id);return`${pn} ${effMil(f,a.mil,w)}-mil membrane, ${std?ATTW[attOf(c)]+(attOf(c)==='rb'?'':' over mechanically fastened insulation'):String(c.desc||c.name).replace(/^(TPO|PVC|EPDM) membrane\s*/i,'')}`}
-function renderProposal(){$('prEmpty').hidden=!!P;$('prBody').hidden=!P;if(!P)return;upgradeTerms();const pr=ensureProp();{const t=$('pr-title');if(t)t.placeholder='auto: '+autoTitle();const wv=$('pr-water');if(wv)wv.placeholder=autoWater()?'auto: '+autoWater():'e.g. Internal drains / scuppers';const dy=$('pr-days');if(dy)dy.placeholder='auto: '+(autoDays()||'–');const tm=$('pr-tm');if(tm)tm.placeholder=pr.type==='gc'?'85':'90'}$('prTitle').textContent='Proposal: '+P.name;
+function renderProposal(){$('prEmpty').hidden=!!P;$('prBody').hidden=!P;if(!P)return;upgradeTerms();const pr=ensureProp();{const t=$('pr-title');if(t)t.placeholder='auto: '+autoTitle();const wv=$('pr-water');if(wv)wv.placeholder=autoWater()?'auto: '+autoWater():'e.g. Internal drains / scuppers';const dy=$('pr-days');if(dy)dy.placeholder='auto: '+(autoDays()||'–');const tm=$('pr-tm');if(tm)tm.placeholder=pr.type==='gc'?'85':'90'}$('prTitle').textContent='Proposal: '+P.name;{const ai=document.querySelector('[data-pr=addenda]');if(ai)ai.placeholder=addAuto()?'auto: '+addAuto():'e.g. Addendum 1 (or log them on the Notes tab)'}
  document.querySelectorAll('[data-pr]').forEach(f=>{if(document.activeElement===f)return;const v=pr[f.dataset.pr];if(f.type==='checkbox')f.checked=!!v;else{f.value=v??'';if(f.tagName==='SELECT'&&f.selectedIndex<0)f.selectedIndex=0}});
  document.querySelectorAll('[data-br]').forEach(f=>{if(document.activeElement!==f)f.value=BRAND[f.dataset.br]??''});applyFeat();
  $('folderFld').hidden=!(desk&&desk.fs);renderLogo();renderAlts();renderUnits();renderGcs();renderPrTot();
@@ -2738,7 +2844,7 @@ async function makePDF(ov){
  d.setFont('helvetica','bold');d.setFontSize(17);d.setTextColor(...K);for(const l of d.splitTextToSize(T(`${gc?'Subcontract Bid Proposal':rp?'Roof Repair Proposal':'Roofing Proposal'} — ${title}`),CW)){d.text(l,M,y);y+=20}
  d.setFontSize(10.5);d.text(T(`${pr.proj||P.name}${pr.addr?'  —  '+pr.addr:''}`),M,y);y+=16;
  const bidTo=[pr.to,pr.attn&&'Attn: '+pr.attn,[pr.email,pr.phone].filter(Boolean).join('  |  ')].filter(Boolean).join('\n');
- const info=[[gc?'Bid To':'Prepared For',bidTo],[gc?'Bid Date':'Date',pr.date?new Date(pr.date+'T12:00').toLocaleDateString('en-US'):''],['Bid Package / Spec Section',pr.pkg],['Documents',pr.docs],['Addenda Acknowledged',pr.addenda],['Roof Area'+(areaRows(pr).length>1?'s':''),areaRows(pr).join('\n')],['Water Management',prv(pr,'water',autoWater())]].filter(x=>String(x[1]||'').trim());
+ const info=[[gc?'Bid To':'Prepared For',bidTo],[gc?'Bid Date':'Date',pr.date?new Date(pr.date+'T12:00').toLocaleDateString('en-US'):''],['Bid Package / Spec Section',pr.pkg],['Documents',pr.docs],['Addenda Acknowledged',prv(pr,'addenda',addAuto())],['Roof Area'+(areaRows(pr).length>1?'s':''),areaRows(pr).join('\n')],['Water Management',prv(pr,'water',autoWater())]].filter(x=>String(x[1]||'').trim());
  table([{w:150},{w:CW-150}],info,{boldFirst:true});
  head('Bid Summary');
  const pm=v=>'$'+(+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
