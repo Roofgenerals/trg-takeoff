@@ -1297,6 +1297,22 @@ const ITEMS=[
  ['eps9_bf','EPS Type IX (25 psi) roof insulation, per board foot (quote needed)','BF',0.36,'Material',1],
  ['epst_bf','Tapered EPS roof insulation, per board foot (quote needed)','BF',0.32,'Material',1],
  ['eps_slip','Separation sheet over EPS under PVC (fiberglass / polyester), 1,000 SF roll','roll',95,'Material',1],
+ ['hatch_36x30','Roof hatch 36″ × 30″ ladder access, aluminum, insulated (quote needed)','ea',1850,'Material',1],
+ ['hatch_36x30_tb','Roof hatch 36″ × 30″ ladder access, thermally broken (quote needed)','ea',3100,'Material',1],
+ ['hatch_36x36','Roof hatch 36″ × 36″ ladder access, aluminum, insulated (quote needed)','ea',2100,'Material',1],
+ ['hatch_36x36_tb','Roof hatch 36″ × 36″ ladder access, thermally broken (quote needed)','ea',3400,'Material',1],
+ ['hatch_30x54','Roof hatch 30″ × 54″ ship stair, aluminum, insulated (quote needed)','ea',2900,'Material',1],
+ ['hatch_30x54_tb','Roof hatch 30″ × 54″ ship stair, thermally broken (quote needed)','ea',4500,'Material',1],
+ ['hatch_30x72','Roof hatch 30″ × 72″ stair, aluminum, insulated (quote needed)','ea',3600,'Material',1],
+ ['hatch_30x72_tb','Roof hatch 30″ × 72″ stair, thermally broken (quote needed)','ea',5400,'Material',1],
+ ['hatch_30x96','Roof hatch 30″ × 96″ service stair, aluminum, insulated (quote needed)','ea',4300,'Material',1],
+ ['hatch_30x96_tb','Roof hatch 30″ × 96″ service stair, thermally broken (quote needed)','ea',6500,'Material',1],
+ ['hatch_48x48','Roof hatch 48″ × 48″ equipment, aluminum, insulated (quote needed)','ea',3600,'Material',1],
+ ['hatch_48x48_tb','Roof hatch 48″ × 48″ equipment, thermally broken (quote needed)','ea',5600,'Material',1],
+ ['hrail_front','Hatch safety railing, front access, Safety Yellow (quote needed)','ea',1450,'Material',1],
+ ['hrail_side','Hatch safety railing, side access, Safety Yellow (quote needed)','ea',1950,'Material',1],
+ ['hatch_lup','Ladder safety post, LadderUP or equal (quote needed)','ea',450,'Material',1],
+ ['hatch_frt','Roof hatch freight / delivery (quote needed)','ea',250,'Material',1],
  ['warr_35','Manufacturer guarantee fee, 35-year GAF (from your rep)','sq',0,'Other',1],
  ['lab_ma','Roof system labor, mechanically attached (all-in)','sq',155,'Labor',1],
  ['lab_ad','Roof system labor, fully adhered (all-in)','sq',185,'Labor',1],
@@ -1334,7 +1350,7 @@ const COV={mem_pvc80:750};
 /* sample production rates (man-hours per unit) used when labor is priced as hours x rate */
 const MAINLAB=new Set(['lab_ma','lab_ad','lab_rb','lab_fb','lab_sat','lab_bal']);
 const HRS={lab_fb:2.8,lab_sat:2.6,lab_bal:2.0,lab_ma:2.5,lab_ad:3.0,lab_rb:2.7,lab_wall:0.15,lab_edge:0.08,lab_coping:0.12,lab_gutter:0.08,lab_drain:1.5,lab_boot:0.5,lab_scupper:2,lab_pan:1,lab_hr:1,lab_block:0.04};
-const NOQUOTE=new Set(['eps1_bf','eps2_bf','eps9_bf','epst_bf','eps_slip','g_tpo45','g_tpo60','g_tpo80','g_x50','g_x60','g_x80','g_pvc50','g_pvc60','g_pvc80','g_tpofb','g_pvcfb','g_tposa','g_iso','g_iso_1','g_iso_15','g_iso_2','g_iso_22','g_iso_25','g_iso_3','g_iso_35','g_iso_4','g_iso_45','g_hd','g_taper','g_fillbf','g_tapx','g_tapy','g_fill2','g_fill15','g_fill1','g_fins','g_pins','g_fmem','g_pmem','g_cd10','g_cd10m','g_rbtpo','g_rbpvc','g_a1121','g_atlv','g_a2331','g_wb181','g_wb181p','g_qs','g_qspvc','g_lrf','g_savr','g_vrpr','g_tprim','g_tpriml','g_ctape','g_putil','g_rta','g_tjc','g_tjcp','g_cut','g_un12','g_un24','g_pfl24','g_corn','g_corni','g_cornp','g_boot','g_bootp','g_pan','g_panp','g_pour','g_wblk','g_flex','g_tbar','g_tbf','g_walk','g_walkp','g_wpad','g_wpadp','g_xboot','g_xcorn','g_xtjc','g_xpan','g_xun24','g_hdedge','nailer','edge_cleat','pour_sealer','wcm','downspout','ds_elbow','counterflash','exp_joint','pipe_support','sump','tiein_mat','coping_cleat','coping_acc','russ_pvc','russ_epdm','iso','cover','cover_dens','tb_dens','taper_bf','fill_bf','edge','coping','gutter','drain','scupper','wall_acc','misc','det_2530','dumpster']);
+const NOQUOTE=new Set(['hatch_36x30','hatch_36x30_tb','hatch_36x36','hatch_36x36_tb','hatch_30x54','hatch_30x54_tb','hatch_30x72','hatch_30x72_tb','hatch_30x96','hatch_30x96_tb','hatch_48x48','hatch_48x48_tb','hrail_front','hrail_side','hatch_lup','hatch_frt','eps1_bf','eps2_bf','eps9_bf','epst_bf','eps_slip','g_tpo45','g_tpo60','g_tpo80','g_x50','g_x60','g_x80','g_pvc50','g_pvc60','g_pvc80','g_tpofb','g_pvcfb','g_tposa','g_iso','g_iso_1','g_iso_15','g_iso_2','g_iso_22','g_iso_25','g_iso_3','g_iso_35','g_iso_4','g_iso_45','g_hd','g_taper','g_fillbf','g_tapx','g_tapy','g_fill2','g_fill15','g_fill1','g_fins','g_pins','g_fmem','g_pmem','g_cd10','g_cd10m','g_rbtpo','g_rbpvc','g_a1121','g_atlv','g_a2331','g_wb181','g_wb181p','g_qs','g_qspvc','g_lrf','g_savr','g_vrpr','g_tprim','g_tpriml','g_ctape','g_putil','g_rta','g_tjc','g_tjcp','g_cut','g_un12','g_un24','g_pfl24','g_corn','g_corni','g_cornp','g_boot','g_bootp','g_pan','g_panp','g_pour','g_wblk','g_flex','g_tbar','g_tbf','g_walk','g_walkp','g_wpad','g_wpadp','g_xboot','g_xcorn','g_xtjc','g_xpan','g_xun24','g_hdedge','nailer','edge_cleat','pour_sealer','wcm','downspout','ds_elbow','counterflash','exp_joint','pipe_support','sump','tiein_mat','coping_cleat','coping_acc','russ_pvc','russ_epdm','iso','cover','cover_dens','tb_dens','taper_bf','fill_bf','edge','coping','gutter','drain','scupper','wall_acc','misc','det_2530','dumpster']);
 const item=k=>{const b=DEF[k]||{n:k,u:'ea',p:0,c:'Material',pk:1},cb=CB[k];return{...b,hr:HRS[k]??(b.c==='Labor'?0:undefined),...(cb?{p:(BRAND.pbTier==='tl'?cb.tl:cb.wh),code:cb.code,src:'carlisle'}:{src:NOQUOTE.has(k)?'quote':(b.c==='Material'?'sample':'')}),...(PB[k]||{})}};
 const itemKeys=()=>[...ITEMS.map(x=>x[0]),...Object.keys(PB).filter(k=>PB[k]&&PB[k].custom&&!DEF[k])];
 
@@ -1814,7 +1830,7 @@ function compute(p){ADH_CTX='';
   if(wt&&!a.deduct)add('warr_'+wt,A/100);
   const tr=taperCalc(a);if(tr&&!tr.err){const ai_=aiIns(c);tapAdd(tr,a.taper,(k,n)=>{if(k==='fast_ins'||k==='plate_ins'){if(ai_)return;if(k==='fast_ins')k=swapK(p,k,1)[0]}{const e=epsConv(a,k,n);if(e){k=e[0];n=e[1]}}add(k,n)});if(isEps(a)&&f==='pvc'&&!cov&&at!=='ad')add('eps_slip',sg*A*1.1/1000);if(ai_&&!tr.manual)add('fast_adh',sg*(bpl+tapFillBoards(tr,a.taper))*0.0128*zFac(p,a));tapers.push({a,tr})}else if(tr)tapers.push({a,tr})}
  ADH_CTX=JOB(p).adhF||'';for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};for(const m of c.comps){let k=m.k,r=+m.r||0;if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);if(k==='cover_tape'&&m.b==='lf'&&c.h!=null)k='seam_tape';if(k==='walk_roll'){const bf=topFam(famA);if(bf&&bf!=='tpo')k='walk_roll_'+bf}add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
- for(const ct of p.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct);for(const m of c.comps){const[k,r]=swapK(p,m.k,+m.r||0);add(k,n*r*(1+(+m.w||0)/100))}}
+ for(const ct of p.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct),hf=hatchF(ct,c);for(const m of c.comps){const[k,r]=swapK(p,m.k,+m.r||0);add(k,n*r*(/corner/.test(k)?1:hf)*(1+(+m.w||0)/100))}hatchAdd(ct,c,n,add)}
  ADH_CTX='';if(w.mfr==='gaf')gafRemap(p,q,w,famA);const rows=[],cc={Material:0,Labor:0,Tools:0,Equipment:0,Subcontractor:0,Other:0};let hrs=0;
  const hrMode=p.labMode==='hr',rate=+p.labRate||0;
  for(const g of Object.values(mlab)){const qty=Math.round(g.q*100)/100;if(!(qty>0))continue;const it=item(g.k),hh=qty*(+it.hr||0),t=qty*g.rt;rows.push({k:g.k,n:it.n+(g.own?' · '+g.own:''),u:it.u,qty,p:g.rt,t,c:'Labor',h:hh});cc.Labor+=t;hrs+=hh}
@@ -2931,7 +2947,7 @@ function lineRow(l){const c=condOf('line',l);return`<div class="row${sel&&sel.id
  <div class="rg">${c.h!=null?`<label>Flashing height (ft)<input type="number" min="0" step="0.5" data-k="h" value="${esc(l.h)}"></label>`:''}${c.comps.some(m=>m.b==='plyLF')?`<label title="2× lumber is 1½″ thick. Auto matches the thickest new insulation stack on this job.">Blocking plies (2×)<input type="number" min="0" step="1" data-k="ply" value="${l.ply!==null&&l.ply!==undefined&&l.ply!==''?esc(l.ply):''}" placeholder="auto: ${autoPlies(P)}"></label>`:''}<label>${l.pts.length?'Override LF':'Length LF'}<input type="number" min="0" data-k="manual" value="${hasManual(l.manual)?esc(l.manual):''}" placeholder="${l.pts.length?'measured':'0'}"></label></div></div>`}
 function countRow(ct){const c=condOf('count',ct);return`<div class="row${sel&&sel.id===ct.id?' on':''}" id="r-${esc(ct.id)}" data-col="counts" data-id="${esc(ct.id)}">
  <div class="rt"><span class="sw" style="background:${esc(c.color)}"></span><select data-k="cond" aria-label="Assembly">${condOpts('count',ct.cond)}</select><span class="v" data-v>${num(countQty(ct))} ea</span>${ct.pts.length?'<button data-act="go">View</button>':''}<button data-act="cust" title="See or change the parts list for this job only (for example when the spec calls for a different detail)">${c.custom?'Parts ✎':'Parts'}</button><button data-act="del" aria-label="Delete">✕</button></div>
- <div class="rg"><label>${ct.pts.length?'Override count':'Count'}<input type="number" min="0" data-k="manual" value="${hasManual(ct.manual)?esc(ct.manual):''}" placeholder="${ct.pts.length?'clicked':'0'}"></label></div></div>`}
+ <div class="rg"><label>${ct.pts.length?'Override count':'Count'}<input type="number" min="0" data-k="manual" value="${hasManual(ct.manual)?esc(ct.manual):''}" placeholder="${ct.pts.length?'clicked':'0'}"></label></div>${hatchHTML(ct)}</div>`}
 function sumHTML(){const r=compute(P);return`<div>Net roof area<b>${num(r.tA)} SF</b></div><div>Squares<b>${num(r.tA/100,1)}</b></div><div>Bid total<b>${money(r.total)}</b></div><div>Edge<b>${num(r.edgeLF)} LF</b></div><div>Walls / curbs<b>${num(r.wallLF)} LF</b></div><div>Per SF<b>${r.tA?money2(r.total/r.tA):'–'}</b></div>`}
 function warrIssues(){const is=warrantyCheck(P),hi=is.filter(i=>i.lv!=='info'),inf=is.filter(i=>i.lv==='info');return(hi.map(i=>`<div class="wi ${i.lv}">${esc(i.msg)}</div>`).join('')||(+W_(P).term?'<div class="wi ok">Meets the warranty minimums the app checks.</div>':''))+(inf.length?`<details><summary class="note">Requirements and notes (${inf.length})</summary>${inf.map(i=>`<div class="wi info">${esc(i.msg)}</div>`).join('')}</details>`:'')}
 function warrHTML(){const w=P.warr||(P.warr=defWarr()),off=w.mfr==='none'?' disabled':'';return`<div class="warr"><h3 style="margin:0 0 6px">Manufacturer warranty</h3><div class="rg">
@@ -3277,7 +3293,7 @@ function scopeText0(){const pr=P.prop||{},type=pr.type||'owner',gc=type==='gc',r
  const acc=[];const ct={};for(const c of P.counts){const n=countQty(c);if(!n)continue;const cc=condOf('count',c);ct[cc.id]=ct[cc.id]||{c:cc,n:0};ct[cc.id].n+=n}
  for(const v of Object.values(ct))acc.push(`Furnish and install (${num(v.n)}) ${v.c.name.replace(/\s*\((TPO|PVC|EPDM)\)/,'').toLowerCase()}${v.n>1?'s':''}: ${v.c.desc||'flashed into the new roof'}.`.replace(/ss:/,'ss:'));
  for(const l of P.lines.filter(l=>lineLF(l)&&/^(curb|termbar|walkway|uncured|striptape)/.test(condOf('line',l).id)))acc.push(`${condOf('line',l).name}: approx. ${num(lineLF(l))} LF${condOf('line',l).h!=null?`, ${num(l.h,1)}′ high`:''}.`);
- acc.push('Flash all curbs, penetrations, and drains shown on the roof plan. Pipe boots, pitch pockets, and pre-molded accessories per manufacturer.');if(gc)acc.push('Flashing of equipment set after roofing is complete is performed on a return trip (see Clarifications).');
+ acc.push(...hatchScope());acc.push('Flash all curbs, penetrations, and drains shown on the roof plan. Pipe boots, pitch pockets, and pre-molded accessories per manufacturer.');if(gc)acc.push('Flashing of equipment set after roofing is complete is performed on a return trip (see Clarifications).');
  sec('Accessories & Penetrations',acc);
  if(gc)sec('Quality Assurance & Testing',['Daily QC: verify insulation plane and attachment, flashing heights, and terminations.',prFams().includes('epdm')?'Verify splice tape application and lap sealant coverage.':'Probe all seams daily.','Verify fastener patterns against the approved wind-zone schedule.',+w.term&&'Manufacturer final inspection for warranty issuance.']);
  sec('Safety & Protection',['OSHA-compliant fall protection for our crews; site-specific safety plan on request.',gc?'Daily watertight tie-ins. Protection of the completed roof from other trades is by the GC after our scope is turned over.':'Daily watertight tie-ins; protection of the building, landscaping and parking areas below the work; magnetic sweep of the grounds at completion.']);
@@ -3388,6 +3404,30 @@ function epsCov(a,c,f,at,w){return isEps(a)&&!a.cover&&!!f&&(at==='ad'||w.mfr===
 function epsConv(a,k,n){if(!isEps(a))return null;const T=a.insType;
  const BF={tap_x:16,tap_y:32,taper_bf:1,sump_q1:0,sump_q2:0,fill_2:64,fill_15:48,fill_1:32,fill_bf:1}[k];if(BF===undefined||!BF)return null;
  return[/^fill/.test(k)?T+'_bf':'epst_bf',n*BF]}
+
+/* v2.23 roof hatches (Joe, Dec 20 2026): new-construction jobs often have us supply and install the roof hatch, with an
+   optional guardrail system. Sizes are the standard Bilco / Babcock-Davis ones; each comes regular or thermally broken.
+   Per hatch count: ct.hs (size key, '' = flash only, hatch by others or existing), ct.htb, ct.hgr (rail), ct.hlp (ladder post). */
+const HS={
+ '36x30':{n:'36″ × 30″',use:'ladder access',b:'Bilco S-50 / Babcock-Davis BRHA36x30',tb:'Bilco S-50TB / Babcock-Davis ThermalMAX BRHTA36x30',pf:1,hr:4,rail:'f'},
+ '36x36':{n:'36″ × 36″',use:'ladder access',b:'Bilco E-50 / Babcock-Davis BRHA36x36',tb:'Bilco E-50TB / Babcock-Davis ThermalMAX BRHTA36x36',pf:12/11,hr:4,rail:'f'},
+ '30x54':{n:'30″ × 54″',use:'ship stair access',b:'Bilco NB-50 / Babcock-Davis BRHA30x54',tb:'Bilco NB-50TB / Babcock-Davis ThermalMAX BRHTA30x54',pf:14/11,hr:5,rail:'s'},
+ '30x72':{n:'30″ × 72″',use:'stair access',b:'Babcock-Davis BRHA30x72',tb:'Babcock-Davis ThermalMAX 30x72',pf:17/11,hr:6,rail:'s'},
+ '30x96':{n:'30″ × 96″',use:'service stair access',b:'Bilco L-50 / Babcock-Davis BRHA30x96',tb:'Bilco L-50TB / Babcock-Davis ThermalMAX BRHTA30x96',pf:21/11,hr:7,rail:'s'},
+ '48x48':{n:'48″ × 48″',use:'equipment access',b:'Bilco F-50 / Babcock-Davis BRHA48x48',tb:'Bilco F-50TB / Babcock-Davis ThermalMAX BRHTA48x48',pf:16/11,hr:6,rail:'f'}};
+const isHatchC=c=>/^hatch/.test(c&&c.id||'');
+function hatchF(ct,c){return isHatchC(c)&&HS[ct.hs]?HS[ct.hs].pf:1}
+function hatchAdd(ct,c,n,add){const h=isHatchC(c)&&HS[ct.hs];if(!h)return;
+ add('hatch_'+ct.hs+(ct.htb?'_tb':''),n);add('hatch_frt',n);add('lab_hr',n*h.hr);
+ if(ct.hgr){add(h.rail==='s'?'hrail_side':'hrail_front',n);add('lab_hr',n*3)}
+ if(ct.hlp&&/ladder/.test(h.use)){add('hatch_lup',n);add('lab_hr',n*1)}}
+function hatchHTML(ct){const c=condOf('count',ct);if(!isHatchC(c))return'';const h=HS[ct.hs];
+ return`<div class="rg hatchf"><label>Supply hatch<select data-k="hs">${opts({'':'No, flash only (by others / existing)',...Object.fromEntries(Object.entries(HS).map(([k,v])=>[k,v.n+' '+v.use]))},ct.hs||'')}</select></label>${h?`<label class="ck"><input type="checkbox" data-k="htb"${ct.htb?' checked':''}> Thermally broken</label><label class="ck"><input type="checkbox" data-k="hgr"${ct.hgr?' checked':''}> Guardrail system</label>${/ladder/.test(h.use)?`<label class="ck"><input type="checkbox" data-k="hlp"${ct.hlp?' checked':''}> Ladder safety post</label>`:''}<div class="note" style="grid-column:1/-1;flex-basis:100%;margin:0">${esc(ct.htb?h.tb:h.b)} or equal · quote needed</div>`:''}</div>`}
+function hatchScope(){const g={};for(const ct of P.counts){const n=countQty(ct),c=condOf('count',ct),h=isHatchC(c)&&HS[ct.hs];if(!n||!h)continue;const k=[ct.hs,!!ct.htb,!!ct.hgr,!!(ct.hlp&&/ladder/.test(h.use))].join('|');(g[k]=g[k]||{h,ct,n:0}).n+=n}
+ return Object.values(g).map(({h,ct,n})=>`Furnish and install (${num(n)}) ${h.n} ${ct.htb?'thermally broken ':''}roof hatch${n>1?'es':''} for ${h.use} (${ct.htb?h.tb:h.b}, or equal): factory insulated curb and cover, stainless hardware, set and fastened to the deck and flashed into the new roof.`+(ct.hgr?` Includes an OSHA-compliant hatch safety railing system with a self-closing gate (Bilco Bil-Guard 2.0 or Babcock-Davis safety railing), Safety Yellow.`:'')+(ct.hlp&&/ladder/.test(h.use)?' Includes a ladder safety post (Bilco LadderUP or equal) mounted to the ladder below.':'')+' Ladder or stair below by others.')}
+function hatchChecks(amb,inf){const L=P.counts.filter(ct=>countQty(ct)&&isHatchC(condOf('count',ct))&&HS[ct.hs]);if(!L.length)return;
+ amb(`Roof hatch${L.length>1?'es':''} and rails use placeholder prices. Get a quote from the Bilco or Babcock-Davis distributor, and match the model, finish and curb height to the spec (Section 07 72 33).`);
+ for(const ct of L)if(!ct.hgr)inf(`The ${HS[ct.hs].n} hatch has no guardrail. OSHA 1910.28(b)(3) and 1910.29 need the opening guarded (rail with a self-closing gate) when it is open. Check whether the spec includes a rail.`)}
 
 function memPhrase(a){const s=memPhrase0(a),w=W_(P);return w.mfr==='gaf'?gafTxt(s,w):s}
 function memPhrase0(a){const c=condOf('area',a),f=famOf(c),w=W_(P);if(!f)return c.desc||c.name;const pn=w.mfr==='none'?f.toUpperCase():`${MFR[w.mfr].n} ${MFR[w.mfr][f]}`;if(fixOf(c))return`${w.mfr==='none'?'':MFR[w.mfr].n+' '}${c.comps.some(m=>m.k==='mem_epdm_nr')?(c.desc||c.name).replace(/\b(45|60)-mil non-reinforced EPDM/,nrMil(a)+'-mil non-reinforced EPDM ('+epW(a,c)+'′ wide'+(epPT(a)?', factory-applied seam tape':'')+')'):(c.desc||c.name)}`;const std=/^(tpo|pvc|epdm)_(ma|ad|rb)$/.test(c.id);return`${pn} ${effMil(f,a.mil,w)}-mil membrane${f==='epdm'&&c.comps.some(z=>EPF[z.k])?`, ${epW(a,c)}′ wide${epPT(a)?' with factory-applied seam tape':''}`:''}, ${std?ATTW[attOf(c)]+(attOf(c)==='rb'?'':' over mechanically fastened insulation'):String(c.desc||c.name).replace(/^(TPO|PVC|EPDM) membrane\s*/i,'')}`}
@@ -3688,6 +3728,7 @@ function bidChecks(r){if(!P)return[];const I=[],red=t=>I.push(['r',t]),amb=t=>I.
   if(epsCov(a,c,f,at,w))amb(`${esc(nm(a))}: a ½″ HD cover board was added over the EPS (${w.mfr==='gaf'?'GAF requires a cover board over EPS':'solvent bonding adhesive attacks EPS'}).`);
   if(f==='pvc'&&!a.cover&&at!=='ad')amb(`${esc(nm(a))}: PVC can’t touch EPS. A separation sheet was added; a cover board also works.`);
   if(JOB(P).deck==='steel'&&!a.tb)amb(`${esc(nm(a))}: EPS over a steel deck usually needs a ¼″+ gypsum thermal barrier for the UL / FM listing. Check the tb box if the listing calls for it.`)}
+ hatchChecks(amb,inf);
  const cu=Object.keys(P.cust||{});if(cu.length)inf(`Parts changed for this job: ${cu.map(k=>{const[kd,id]=k.split(':');const c=(CONDS[kd]||[]).find(x=>x.id===id);return esc(c?c.name:id)}).join('; ')}.`);
  return I}
 function chkHTML(r){const I=bidChecks(r);if(!I.length)return'<p class="note" style="margin:0;color:#1e7e34;font-weight:600">✓ No problems found.</p>';const col={r:'var(--red)',a:'#b7791f',i:'#555'};return I.map(([l,t])=>`<div style="border-left:4px solid ${col[l]};padding:4px 8px;margin:0 0 6px;font-size:13px;line-height:1.35">${l==='r'?'<b>Fix:</b> ':l==='a'?'<b>Check:</b> ':''}${t}</div>`).join('')}
