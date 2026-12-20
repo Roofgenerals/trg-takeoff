@@ -1516,11 +1516,15 @@ function crkCalc(a,s,sinks){const t=a.taper||{},o=crkT(t),pp=pairs(a.pts),ft=1/s
  const use=dir==='both'?['h','v']:[dir],xs=new Set(t.xcrk||[]),list=[],off=[];
  const sel=cand.filter(c=>use.includes(c.ori)&&c.L<=1.8*(c.ori==='h'?mh:mv));
  for(const c of sel){const A=sinks[c.i],B=sinks[c.j],k=kp(A,B),cr=crkPair(A,B,o,s,pp,'auto',k);if(!cr)continue;(xs.has(k)?off:list).push(cr)}
- if(o.ce&&n>1)for(const ori of use){const m=ori==='h'?mh:mv;if(!m)continue;for(let i=0;i<n;i++){const A=sinks[i];if(crkEdgeD(A[0],A[1],pp)*s<3)continue;
-  for(const g of[1,-1]){const ux=ori==='h'?g:0,uy=ori==='v'?g:0;if(sel.some(c=>(c.i===i||c.j===i)&&(()=>{const B=sinks[c.i===i?c.j:c.i];return((B[0]-A[0])*ux+(B[1]-A[1])*uy)>0})()))continue;
+ if(o.ce&&n>1)for(const ori of use){const m=ori==='h'?mh:mv;if(!m)continue;for(let i=0;i<n;i++){const A0=sinks[i],onEdge=crkEdgeD(A0[0],A0[1],pp)*s<3;let A=A0;
+  if(onEdge){let bi=-1,bd=1e18;for(let q=0;q<pp.length;q++){const[ax,ay]=pp[q],[bx,by]=pp[(q+1)%pp.length],d=segDist(A0[0],A0[1],ax,ay,bx,by);if(d<bd){bd=d;bi=q}}
+   const[ax,ay]=pp[bi],[bx,by]=pp[(bi+1)%pp.length],el=Math.hypot(bx-ax,by-ay)||1;let nx=-(by-ay)/el,ny=(bx-ax)/el;const vx=bx-ax,vy=by-ay,tt=Math.max(0,Math.min(1,((A0[0]-ax)*vx+(A0[1]-ay)*vy)/(el*el))),fx=ax+tt*vx,fy=ay+tt*vy;
+   if(!pip(fx+nx*ft,fy+ny*ft,pp)){nx=-nx;ny=-ny}A=[fx+nx*1.5*ft,fy+ny*1.5*ft]}
+  for(const g of[1,-1]){const ux=ori==='h'?g:0,uy=ori==='v'?g:0;
+   if(onEdge){const q=[A[0]+ux*3*ft,A[1]+uy*3*ft];if(!pip(q[0],q[1],pp)||crkEdgeD(q[0],q[1],pp)*s>3)continue}if(sel.some(c=>(c.i===i||c.j===i)&&(()=>{const B=sinks[c.i===i?c.j:c.i];return((B[0]-A[0])*ux+(B[1]-A[1])*uy)>0})()))continue;
    const d=crkRay(A[0],A[1],ux,uy,pp);if(d==null)continue;const Le=d*s;if(Le<3||Le>m)continue;
    const blk=sinks.some((q,k)=>k!==i&&((q[0]-A[0])*ux+(q[1]-A[1])*uy)>0&&((q[0]-A[0])*ux+(q[1]-A[1])*uy)<d&&Math.abs((q[0]-A[0])*uy-(q[1]-A[1])*ux)*s<4);if(blk)continue;
-   const k='e'+A.map(v=>Math.round(v)).join(',')+':'+ux+','+uy,cr=crkEnd(A,ux,uy,Le,o,s,pp,k);if(cr)(xs.has(k)?off:list).push(cr)}}}
+   const Le2=Le+((A0[0]-A[0])*-ux+(A0[1]-A[1])*-uy)*s,k='e'+A0.map(v=>Math.round(v)).join(',')+':'+ux+','+uy,cr=crkEnd(A0,ux,uy,Le2,o,s,pp,k);if(cr)(xs.has(k)?off:list).push(cr)}}}
  (t.mcrk||[]).forEach((m,q)=>{const cr=crkPair([m[0],m[1]],[m[2],m[3]],o,s,pp,'man','m'+q);if(cr)list.push(cr)});
  const v={list,off,dir,auto:dir!==o.cd};crkMemo[a.id]={key,v};return v}
 function crkTr(a,A,s,sinks){const C=crkCalc(a,s,sinks),bf=C.list.reduce((q,c)=>q+c.bf,0),pp=pairs(a.pts);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pp.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});
@@ -1543,7 +1547,7 @@ function crkTap(e){const a=P.areas.find(x=>x.id===crkArea);if(!a){setTool('pan')
 function crkSinks(a,s){const pp=pairs(a.pts);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pp.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});const pad=6/s,out=[];
  for(const c of P.counts){if(c.plan!==a.plan||c.page!==a.page||!condOf('count',c).sink)continue;for(const p of pairs(c.pts))if(p[0]>x0-pad&&p[0]<x1+pad&&p[1]>y0-pad&&p[1]<y1+pad)out.push(p)}return out}
 function crkFields(a,t){const o=crkT(t),o2=(m,v)=>Object.entries(m).map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${l}</option>`).join('');
- return`<label>Cricket slope<select data-k="taper.cs">${o2({0.25:'¼″ per ft',0.375:'⅜″ per ft',0.5:'½″ per ft'},o.cs)}</select></label><label>Cricket width<select data-k="taper.cw">${o2({0.33:'⅓ of drain spacing',0.5:'½ of drain spacing',0.75:'¾ of drain spacing',1:'Same as spacing'},o.cw)}</select></label><label>Drain lines run<select data-k="taper.cd">${o2({auto:'Auto',h:'Left – right',v:'Up – down',both:'Both ways'},o.cd)}</select></label>${a.pts.length?`<label>Crickets<button data-act="crkedit" style="min-height:36px">Add / remove by hand</button></label>`:''}</div>
+ return`<label>Cricket slope<select data-k="taper.cs">${o2({0.25:'¼″ per ft',0.375:'⅜″ per ft',0.5:'½″ per ft'},o.cs)}</select></label><label>Cricket width<select data-k="taper.cw">${o2({0.33:'⅓ of drain spacing',0.5:'½ of drain spacing',0.75:'¾ of drain spacing',1:'Same as spacing',1.5:'1½ × spacing (deep)'},o.cw)}</select></label><label>Drain lines run<select data-k="taper.cd">${o2({auto:'Auto',h:'Left – right',v:'Up – down',both:'Both ways'},o.cd)}</select></label>${a.pts.length?`<label>Crickets<button data-act="crkedit" style="min-height:36px">Add / remove by hand</button></label>`:''}</div>
  <label class="ck" style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px"><input type="checkbox" data-k="taper.ce"${o.ce?' checked':''} style="width:18px;min-height:18px"> Half crickets at the walls at the ends of each drain line</label><div class="rg" style="display:none">`}
 function crkRes(a,r,t){const o=crkT(t),c=r.ck,by=k=>c.filter(x=>x.kind===k).length,bf=Math.ceil(r.ckBF*1.1),nm={h:'left – right',v:'up – down',both:'both ways'}[r.ckDir]||r.ckDir;
  if(!r.drains&&!c.length)return`<div class="tapres err">Place the drains or scuppers (Count tool) inside this area, or add crickets by hand.</div>`;
