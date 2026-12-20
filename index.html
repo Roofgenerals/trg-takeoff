@@ -2974,7 +2974,7 @@ function onField(e,commit){const f=e.target,k=f.dataset.k,row=f.closest('.row');
  let v=f.type==='checkbox'?f.checked:f.value;
  if(k==='manual'||k==='mil'||k==='ply')v=v===''?null:+v;else if(k==='labSq')v=v===''?null:+v;else if(['layers','tear','insT','h','taper.slope','taper.min','taper.maxp','taper.avg'].includes(k))v=+v;
  if(k.startsWith('taper.')){o.taper=o.taper||{};o.taper[k.slice(6)]=v}else o[k]=v;
- if(k==='cond'&&row.dataset.col==='lines'){const c=condOf('line',o);if(c.h!=null&&!o.h)o.h=c.h}
+ if(k==='cond'&&row.dataset.col==='areas'&&accMis(compute(P).famA).some(m=>m.to!==m.c.id))setTimeout(accFix,0);if(k==='cond'&&row.dataset.col==='lines'){const c=condOf('line',o);if(c.h!=null&&!o.h)o.h=c.h}
  const val=row.querySelector('[data-v]');if(val)val.textContent=row.dataset.col==='areas'?(o.deduct?'− ':'')+num(areaSF(o))+' SF':row.dataset.col==='lines'?num(lineLF(o))+' LF':num(countQty(o))+' ea';
  $('sum').innerHTML=sumHTML();const wi=$('wIssues');if(wi)wi.innerHTML=warrIssues();drawOverlay();changed();
  if(commit||k.startsWith('taper.')&&k!=='taper.avg'&&e.type==='change'){renderSide()}}
