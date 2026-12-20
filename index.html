@@ -408,6 +408,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   <button data-tab="estimate">Estimate</button>
   <button data-tab="summary">Summary</button>
   <button data-tab="proposal">Proposal</button>
+  <button data-tab="docs">Documents</button>
   <button data-tab="job">Job &amp; changes</button>
   <button data-tab="conds">Assemblies</button>
   <button data-tab="prices">Price book</button>
@@ -736,6 +737,38 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
       </div>
     </div>
   </div>
+</section>
+<section id="v-docs" hidden>
+  <style>
+  #dcBody{border:2px dashed transparent;border-radius:10px;transition:border-color .15s}#dcBody.dcdrag{border-color:var(--gold);background:rgba(201,162,39,.06)}
+  .dctop{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:10px}.dctop .fld{margin:0}
+  .dchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.dchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;min-height:34px;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}.dchip b{margin-left:6px;font-size:12px;color:var(--mut,#777)}.dchip.on{background:var(--blk,#111);color:#fff;border-color:var(--blk,#111)}.dchip.on b{color:var(--gold)}
+  .dcrow{display:grid;grid-template-columns:44px minmax(0,1fr) 130px auto;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}
+  .dcico{width:42px;height:42px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.3px;background:#eee;color:#333}.dcico.k-pdf{background:#111;color:var(--gold)}.dcico.k-img{background:#f4ecd0;color:#6b5510}
+  .dcnm{display:grid;gap:2px;min-width:0}.dcnm>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dclink{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);text-align:left;cursor:pointer}.dclink:hover{text-decoration:underline}
+  .dcact{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.dcact button{font-size:13px;padding:5px 9px;min-height:32px}.dcdel{color:var(--red)}
+  @media(max-width:760px){.dcrow{grid-template-columns:40px minmax(0,1fr) 108px}.dcact{grid-column:1/-1;justify-content:flex-start}.dcact button{min-height:38px}#dcAdd{flex:1 1 100%}.dctop>label{flex:1 1 40%!important;min-width:0!important}#dcBody>.note{display:none}.dvh{flex-wrap:wrap}.dvh b{flex:1 1 100%!important;font-size:15px}.dvh #dvInfo{margin-right:auto}}
+  #docView{position:fixed;inset:0;z-index:88;background:rgba(20,20,20,.94);display:flex;flex-direction:column}#docView[hidden]{display:none}
+  .dvh{display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px);padding-top:calc(8px + env(safe-area-inset-top));background:#111;color:#fff;border-bottom:2px solid var(--gold)}
+  .dvh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dvh .note{color:#bbb}.dvh button{background:#222;color:#fff;border:1px solid #444;min-height:38px;min-width:40px;border-radius:6px;font:inherit;cursor:pointer}
+  #dvBody{flex:1;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch;text-align:center}
+  .dvpg{margin:0 auto 12px;background:#fff;position:relative;box-shadow:0 2px 10px rgba(0,0,0,.5)}.dvpg>span{position:absolute;top:45%;left:0;right:0;color:#aaa}.dvpg canvas{display:block;width:100%;height:auto}
+  .dvimg{display:block;margin:0 auto;background:#fff;max-width:none}
+  #toast{z-index:120}
+  </style>
+  <div id="dcEmpty" class="empty">Open a project first.</div>
+  <div id="dcBody" hidden>
+    <h2 id="dcTitle" style="font-size:34px;margin-bottom:4px"></h2>
+    <p class="note" style="margin:0 0 12px">Plans, specs, reports, contracts and photos for this bid. Files are saved in the bid's data folder, so the whole team sees them on the PC and the phone. Drag files here or use Add files.</p>
+    <div class="card">
+      <div class="dctop"><button id="dcAdd" class="pri">+ Add files</button><label class="fld">Put new files in<select id="dcCat"><option value="">Auto (by file name)</option><option>Plans</option><option>Specs</option><option>Reports</option><option>Contracts</option><option>Photos</option><option>Other</option></select></label><label class="fld" style="flex:1;min-width:180px">Search<input id="dcQ" type="search" placeholder="File name"></label></div>
+      <input id="docFile" type="file" multiple hidden>
+      <div id="dcChips" class="dchips"></div>
+      <div id="dcList"></div>
+      <div id="dcPlans"></div>
+    </div>
+  </div>
+  <div id="docView" hidden><div class="dvh"><b id="dvName"></b><span id="dvInfo" class="note"></span><button id="dvOut" title="Zoom out">−</button><span id="dvZ" class="note">100%</span><button id="dvIn" title="Zoom in">+</button><button id="dvDL">Download</button><button id="dvX" title="Close (Esc)">✕</button></div><div id="dvBody"></div></div>
 </section>
 <section id="v-proposal" hidden>
   <div id="prEmpty" class="empty">Open a project first.</div>
@@ -1563,7 +1596,7 @@ function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dl
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
-const TABS=['projects','takeoff','estimate','summary','proposal','job','conds','prices'];
+const TABS=['projects','takeoff','estimate','summary','proposal','docs','job','conds','prices'];
 function setTab(t){if(t==='projects')calcV++;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));TABS.forEach(x=>$('v-'+x).hidden=x!==t);renderAll();if(t==='takeoff')renderPlan()}
 $('keysBtn').onclick=()=>keysHelp();
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -1719,7 +1752,7 @@ $('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.create
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='job')renderJob();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='job')renderJob();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -2005,6 +2038,9 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
   if(snapPt){c.strokeStyle='#1a9e3a';c.lineWidth=2.5*dpr();c.beginPath();c.arc(h,h,8*dpr(),0,7);c.stroke()}
   let lx=cur.fx-70,ly=cur.fy-70-120;if(ly<6)ly=cur.fy+60;lx=Math.max(6,Math.min(innerWidth-146,lx));
   L.style.transform=`translate(${lx}px,${ly}px)`;L.style.display='block'}
+ /* the phone sends its own click for the same tap right after lift; if a pin dialog just opened under the finger, that click
+    landed on the backdrop (closing it and dropping the pin) or on the dialog's photo button. Swallow that one click. */
+ function eatGhost(){const h=ev=>{ev.stopPropagation();ev.preventDefault();off()},off=()=>{document.removeEventListener('click',h,true);clearTimeout(t)},t=setTimeout(off,700);document.addEventListener('click',h,true)}
  function endCur(){cur=null;L.style.display='none'}
  function fire(x,y){synth=true;try{$('ov').dispatchEvent(new PointerEvent('pointerdown',{clientX:x,clientY:y,bubbles:true,cancelable:true,pointerType:'pen',pointerId:9999,button:0,isPrimary:true}))}finally{synth=false}}
  const mid=()=>{const a=[...pts.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1}};
@@ -2026,7 +2062,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
   if(pan&&tool==='pan'){if(typeof vdrag!=='undefined'&&vdrag)return;const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!pan.moved&&Math.hypot(dx,dy)<6)return;pan.moved=true;clearTimeout(pressT);st.scrollLeft=pan.l-dx;st.scrollTop=pan.t-dy;e.stopPropagation()}},true);
  function up(e,cancel){if(synth||e.pointerType!=='touch'||!pts.has(e.pointerId))return;pts.delete(e.pointerId);
   if(pinching){e.stopPropagation();if(!pts.size){pinching=false;pin=null}return}
-  if(cur&&cur.id===e.pointerId){e.stopPropagation();const c=cur;endCur();if(!cancel){fire(c.x,c.y)}mouse=null;drawOverlay();return}
+  if(cur&&cur.id===e.pointerId){e.stopPropagation();const c=cur;endCur();if(!cancel){eatGhost();fire(c.x,c.y)}mouse=null;drawOverlay();return}
   if(pan){pan=null}}
  st.addEventListener('pointerup',e=>up(e,false),true);
  st.addEventListener('pointercancel',e=>up(e,true),true);
@@ -2039,7 +2075,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['summary','Summary'],['job','Job & changes'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['summary','Summary'],['job','Job & changes'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
@@ -2152,6 +2188,88 @@ async function svyPDF(){if(!P)return;const L=svyList();if(!L.length){toast('No s
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-svact]');if(!b||!P)return;const a=b.dataset.svact,row=b.closest('[data-svid]'),it=row&&svyList().find(x=>x.id===row.dataset.svid);
  if(a==='tool'){setTool('survey');try{if(tab!=='takeoff')setTab('takeoff')}catch(e2){}}else if(a==='pdf')svyPDF().catch(err=>toast('Could not make the survey PDF'));else if(a==='go')svyGo(it);else if(a==='edit'&&it)svyEdit(it.id)});
 document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('[data-svy]');if(!g||!P||(tool!=='pan'&&tool!=='survey'))return;e.stopPropagation();e.preventDefault();svyEdit(g.dataset.svy)},true);
+
+// ---- Documents tab (v2.12, Joe Dec 20 2026): PDFs and files saved to each bid ----
+const DOCC=['Plans','Specs','Reports','Contracts','Photos','Other'];
+let docFilter='All',docQ='',docView=null;
+function docKind(d){const t=(d.type||'').toLowerCase(),n=(d.name||'').toLowerCase();if(t==='application/pdf'||/\.pdf$/.test(n))return'pdf';if(/^image\/(png|jpe?g|webp|gif)/.test(t)||/\.(png|jpe?g|webp|gif)$/.test(n))return'img';return'other'}
+function docGuess(f){const n=(f.name||'').toLowerCase();
+ if(/spec|project manual|div(ision)?[ _-]?0?7|section[ _-]?07/.test(n))return'Specs';
+ if(/report|survey|core|moisture|inspect|infrared|\bir\b|scan|test/.test(n))return'Reports';
+ if(/contract|subcontract|agreement|proposal|bid form|addend|\bpo\b|purchase order|insurance|coi|warrant/.test(n))return'Contracts';
+ if(/plan|sheet|drawing|dwg|arch|roof|detail|^a[-_ ]?\d/.test(n))return'Plans';
+ if(/^image\//.test(f.type||'')||/\.(jpe?g|png|heic|webp)$/.test(n))return'Photos';
+ return'Other'}
+function docSz(b){b=+b||0;return b>=1048576?(b/1048576).toFixed(1)+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B'}
+function docIco(d){const k=docKind(d);return k==='pdf'?'PDF':k==='img'?'IMG':((d.name||'').split('.').pop()||'FILE').slice(0,4).toUpperCase()}
+function docList(){return(P&&P.docs)||[]}
+async function docAdd(files,cat){if(!P)return;if(!Array.isArray(P.docs))P.docs=[];let n=0;const big=[];
+ for(const f of files){const id='doc_'+uid();setStatus('Saving '+f.name+'…');let ok;try{ok=await PDB.put(id,new Blob([f],{type:f.type||''}))}catch(e){ok=false}
+  if(ok===false){big.push(f.name);continue}
+  P.docs.push({id,name:f.name,cat:cat||docGuess(f),type:f.type||'',size:f.size,ts:Date.now()});n++}
+ setStatus('');if(n){changed();renderDocs();toast(n===1?'Saved '+files[0].name+' to this bid':n+' files saved to this bid')}
+ if(big.length)toast('Could not save '+big.join(', '))}
+async function docBlob(d){if(d.url){try{return await(await fetch(d.url)).blob()}catch(e){}}const b=await PDB.get(d.id);if(!b){toast('That file isn’t on this device yet. Check your connection and try again.');return null}return b.type?b:new Blob([b],{type:d.type||''})}
+async function docDL(d){const b=await docBlob(d);if(b)save(d.name,b)}
+async function docOpen(d){const k=docKind(d);
+ if(k==='other'){if(window.trgFS&&window.trgFS.openExt){if(await window.trgFS.openExt(d.id,d.name))return;toast('Could not open it: downloading instead')}return docDL(d)}
+ const b=await docBlob(d);if(b)docViewer(d,b)}
+async function docOut(d){if(window.trgFS&&window.trgFS.openExt&&await window.trgFS.openExt(d.id,d.name))return;docDL(d)}
+async function docToPlan(d){const b=await docBlob(d);if(!b)return;const f=new File([b],d.name,{type:docKind(d)==='pdf'?'application/pdf':(b.type||d.type||'image/png')});
+ const id0=await addPlanFile(f);if(!id0)return;d.plan=id0;changed();planId=id0;pageNo=1;zoom=0;setTab('takeoff');renderPlanSel();toast(d.name+' added to Takeoff')}
+function docRen(d){const m=/(\.[A-Za-z0-9]{1,5})$/.exec(d.name||''),ext=m?m[1]:'',base=ext?d.name.slice(0,-ext.length):d.name;
+ dialog('Rename file',`<label class="fld">Name<input id="dcRen" value="${esc(base)}"></label>${ext?`<p class="note" style="margin:4px 0 0">Keeps the ${esc(ext)} ending.</p>`:''}`,()=>{const v=$('dcRen').value.trim();if(!v)return;d.name=v+(ext&&!v.toLowerCase().endsWith(ext.toLowerCase())?ext:'');changed();renderDocs()},'Rename')}
+function docDel(d){dialog('Remove file?',`<p style="margin:0">Remove <b>${esc(d.name)}</b> from this bid? You can undo with Ctrl+Z (Undo on the phone).</p>`,()=>{P.docs=P.docs.filter(x=>x!==d);changed();renderDocs();toast('Removed '+d.name)},'Remove')}
+function renderDocs(){docInit();$('dcEmpty').hidden=!!P;$('dcBody').hidden=!P;if(!P)return;$('dcTitle').textContent=P.name;
+ const L=docList(),cnt={All:L.length};DOCC.forEach(c=>cnt[c]=0);L.forEach(d=>cnt[DOCC.includes(d.cat)?d.cat:'Other']++);
+ if(docFilter!=='All'&&!DOCC.includes(docFilter))docFilter='All';
+ $('dcChips').innerHTML=['All',...DOCC].map(c=>`<button class="dchip${docFilter===c?' on':''}" data-dcf="${c}">${c}<b>${cnt[c]}</b></button>`).join('');
+ const q=docQ.trim().toLowerCase(),order=c=>{const i=DOCC.indexOf(c);return i<0?99:i};
+ const rows=L.filter(d=>(docFilter==='All'||(DOCC.includes(d.cat)?d.cat:'Other')===docFilter)&&(!q||(d.name||'').toLowerCase().includes(q))).sort((a,b)=>order(a.cat)-order(b.cat)||(b.ts||0)-(a.ts||0));
+ const ext=!!(window.trgFS&&window.trgFS.openExt);
+ $('dcList').innerHTML=rows.length?rows.map(d=>{const k=docKind(d),i=L.indexOf(d),inT=d.plan&&P.plans.some(p=>p.id===d.plan);
+  return`<div class="dcrow" data-i="${i}"><span class="dcico k-${k}">${esc(docIco(d))}</span><div class="dcnm"><button class="dclink" data-dc="open" title="Open">${esc(d.name)}</button><span class="note">${docSz(d.size)} · added ${new Date(d.ts||Date.now()).toLocaleDateString()}${inT?' · <b>in Takeoff</b>':''}</span></div>
+  <select data-dcc aria-label="Folder">${DOCC.map(c=>`<option${c===(DOCC.includes(d.cat)?d.cat:'Other')?' selected':''}>${c}</option>`).join('')}</select>
+  <div class="dcact"><button data-dc="open">Open</button>${ext&&k!=='other'?'<button data-dc="out" title="Open in its own Windows program">Open in Windows</button>':''}<button data-dc="dl">Download</button>${k!=='other'&&!inT?'<button data-dc="plan" title="Add to the Takeoff tab as a plan sheet">Use in Takeoff</button>':''}<button data-dc="ren">Rename</button><button data-dc="del" class="dcdel" title="Remove">✕</button></div></div>`}).join('')
+  :`<div class="empty" style="padding:28px 10px">${L.length?'No files match.':'No files yet. Add plans, specs, reports, contracts or photos and they stay with this bid for the whole team.'}</div>`;
+ const fromDoc=new Set(L.map(d=>d.plan).filter(Boolean)),pl=P.plans.filter(p=>!fromDoc.has(p.id));$('dcPlans').innerHTML=pl.length?`<h3 style="margin:18px 0 6px;font-size:16px">Plan sheets in Takeoff</h3>`+pl.map(p=>`<div class="dcrow tk" data-pl="${esc(p.id)}"><span class="dcico k-${p.kind==='pdf'?'pdf':'img'}">${p.kind==='pdf'?'PDF':'IMG'}</span><div class="dcnm"><span>${esc(p.name||'Plan')}</span><span class="note">${p.pages||1} page${(p.pages||1)>1?'s':''}</span></div><span></span><div class="dcact"><button data-dp="open">Open</button><button data-dp="dl">Download</button></div></div>`).join(''):''}
+function docPlanDoc(id){const p=P.plans.find(x=>x.id===id);return p&&{id:p.id,url:p.url||'',name:p.name||'Plan',type:p.kind==='pdf'?'application/pdf':'image/png'}}
+// ---- viewer (PDF pages with pdf.js, images) ----
+function docClose(){if(!docView)return;try{docView.io&&docView.io.disconnect();docView.doc&&docView.doc.destroy()}catch(e){}URL.revokeObjectURL(docView.url||'');docView=null;$('docView').hidden=true;$('dvBody').innerHTML=''}
+async function docViewer(d,blob){docClose();const v=$('docView');v.hidden=false;$('dvName').textContent=d.name;$('dvInfo').textContent='';const body=$('dvBody');body.innerHTML='<div class="empty">Opening…</div>';
+ docView={d,blob,z:1,url:URL.createObjectURL(blob)};const me=docView;
+ if(docKind(d)==='img'){body.innerHTML=`<img class="dvimg" src="${me.url}" alt="">`;docZoom(0);return}
+ if(!window.pdfjsLib){body.innerHTML='<div class="empty">The PDF viewer did not load. Use Download instead.</div>';return}
+ try{me.doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise}catch(e){if(docView===me)body.innerHTML='<div class="empty">Could not open this PDF. Use Download instead.</div>';return}
+ if(docView!==me)return;const n=me.doc.numPages;$('dvInfo').textContent=n+' page'+(n>1?'s':'');
+ const p1=await me.doc.getPage(1),vp=p1.getViewport({scale:1});me.ar=vp.height/vp.width;
+ body.innerHTML=Array.from({length:n},(_,i)=>`<div class="dvpg" data-p="${i+1}"><span>${i+1}</span></div>`).join('');
+ me.io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)docPage(me,e.target)},{root:body,rootMargin:'600px 0px'});
+ body.querySelectorAll('.dvpg').forEach(el=>me.io.observe(el));docZoom(0)}
+async function docPage(me,el){const w=el.clientWidth;if(!w||+el.dataset.w===w||docView!==me)return;el.dataset.w=w;
+ try{const pg=await me.doc.getPage(+el.dataset.p),vp0=pg.getViewport({scale:1}),dpr=Math.min(window.devicePixelRatio||1,2),sc=w/vp0.width*dpr,vp=pg.getViewport({scale:sc});
+  const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+  if(docView!==me||+el.dataset.w!==w)return;el.style.height='';el.innerHTML='';el.appendChild(c)}catch(e){}}
+function docZoom(dz){if(!docView)return;const me=docView;me.z=Math.max(.5,Math.min(4,+(me.z+dz).toFixed(2)));$('dvZ').textContent=Math.round(me.z*100)+'%';
+ const body=$('dvBody'),base=Math.min(body.clientWidth-24,1100),w=Math.round(base*me.z);
+ const im=body.querySelector('.dvimg');if(im){im.style.width=w+'px';return}
+ body.querySelectorAll('.dvpg').forEach(el=>{el.style.width=w+'px';if(!el.querySelector('canvas')||+el.dataset.w!==w){el.style.height=Math.round(w*(me.ar||1.3))+'px'}if(el.querySelector('canvas')&&+el.dataset.w!==w)docPage(me,el)})}
+document.addEventListener('click',async e=>{
+ const f=e.target.closest('[data-dcf]');if(f){docFilter=f.dataset.dcf;renderDocs();return}
+ const b=e.target.closest('[data-dc]');if(b){const r=b.closest('.dcrow'),d=docList()[+r.dataset.i];if(!d)return;const a=b.dataset.dc;
+  if(a==='open')docOpen(d);else if(a==='out')docOut(d);else if(a==='dl')docDL(d);else if(a==='plan')docToPlan(d);else if(a==='ren')docRen(d);else if(a==='del')docDel(d);return}
+ const p=e.target.closest('[data-dp]');if(p){const d=docPlanDoc(p.closest('.dcrow').dataset.pl);if(!d)return;if(p.dataset.dp==='dl')docDL(d);else docOpen(d);return}
+ if(e.target.id==='docView')docClose()});
+document.addEventListener('change',e=>{const s=e.target.closest('[data-dcc]');if(!s)return;const d=docList()[+s.closest('.dcrow').dataset.i];if(d){d.cat=s.value;changed();renderDocs()}});
+document.addEventListener('keydown',e=>{if(docView&&e.key==='Escape'){e.stopPropagation();docClose()}},true);
+function docInit(){if(window.__docInit)return;window.__docInit=1;
+ $('dcAdd').onclick=()=>{if(!P){toast('Open or create a project first');return}$('docFile').click()};
+ $('docFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)docAdd(fs,$('dcCat').value)};
+ $('dcQ').oninput=e=>{docQ=e.target.value;renderDocs()};
+ const dz=$('dcBody');dz.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();dz.classList.add('dcdrag')}});dz.addEventListener('dragleave',e=>{if(e.target===dz)dz.classList.remove('dcdrag')});
+ dz.addEventListener('drop',e=>{dz.classList.remove('dcdrag');const fs=[...(e.dataTransfer.files||[])];if(!fs.length)return;e.preventDefault();docAdd(fs,$('dcCat').value)});
+ $('dvX').onclick=docClose;$('dvIn').onclick=()=>docZoom(.25);$('dvOut').onclick=()=>docZoom(-.25);$('dvDL').onclick=()=>{if(docView)save(docView.d.name,docView.blob)};
+ window.addEventListener('resize',()=>{if(docView)docZoom(0)})}
 
 function drawOverlay(){
  const sv=$('ov');if(!P||!planId||!W){sv.innerHTML='';return}
