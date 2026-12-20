@@ -96,7 +96,7 @@ async function gf(path,opt={}){
   return r}}
 const gj=async(p,o)=>(await gf(p,o)).json();
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
-function signOut(){localStorage.removeItem(LS+'user');try{pca.logoutRedirect({account:acct})}catch(e){location.reload()}}
+function signOut(){localStorage.removeItem(LS+'user');sessionStorage.setItem(LS+'tried','1');try{pca.logoutRedirect({account:acct,postLogoutRedirectUri:location.origin+location.pathname})}catch(e){location.reload()}}
 function folderForm(why){sub(`${esc(why)}<br><br>If the TRG Takeoff Data folder was moved or shared with you, open it in OneDrive, choose Share › Copy link, and paste the link here:<br>
  <input id="odLink" placeholder="https://…sharepoint.com/…" style="width:100%;max-width:420px;margin-top:10px;padding:10px;font-size:16px;border-radius:8px;border:0"><br>
  <button id="odLinkGo" style="${btnCss}">Use this folder</button><br><button id="odOut" style="${lnkCss}">Sign out (${esc(acct&&acct.username||'')})</button>`);
@@ -142,6 +142,24 @@ const BK={who:'TRG app',planMax:60e6,root:'',
  del:async id=>{try{await gf(`/drives/${drive}/items/${id}`,{method:'DELETE'})}catch(e){if(!(e&&e.status===404))throw e}},
  errText:e=>{const c=e&&e.code;return c==='offline'||c==='server_unavailable'?'OneDrive didn’t answer. Check your signal and try again.':c==='http_401'?'Your Microsoft sign-in expired. Tap Try again.':c==='http_403'?'Your account can’t change the TRG Takeoff Data folder. Ask Joe to share it with you as Can edit.':c==='http_507'?'The OneDrive is full.':undefined},
  noHost:['','']};
+
+/* v2.27 Outlook drafts (Mail.ReadWrite, asked for only when someone first emails) */
+async function tokenFor(sc){if(!navigator.onLine)throw{code:'offline'};try{return(await pca.acquireTokenSilent({scopes:sc,account:acct})).accessToken}
+ catch(e){if(e instanceof msal.InteractionRequiredAuthError||/interaction_required|consent_required|login_required|no_tokens_found|invalid_grant/.test(e&&e.errorCode||''))throw{code:'consent'};throw{code:'offline',message:e&&(e.errorMessage||e.message)}}}
+async function mj(path,opt={}){const t=await tokenFor(['Mail.ReadWrite']);const r=await fetch(G+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+ if(r.status===403){throw{code:'consent'}}if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw{code:'http_'+r.status,status:r.status,message:m}}return r.status===204?null:r.json()}
+const MAIL={user:()=>acct&&acct.username||'',name:()=>acct&&acct.name||'',
+ consent:()=>pca.acquireTokenRedirect({scopes:['Mail.ReadWrite'],account:acct,loginHint:acct&&acct.username}),
+ link:async(name,bytes)=>{const f=await BK.mkdir(root,'Sent PDFs');const id=await BK.put(f,name,bytes);return(await gj(`/drives/${drive}/items/${id}?$select=webUrl`)).webUrl},
+ draft:async({to,subject,html,name,bytes})=>{const J={'Content-Type':'application/json'};
+  const m=await mj('/me/messages',{method:'POST',headers:J,body:JSON.stringify({subject,body:{contentType:'HTML',content:html},toRecipients:to.map(a=>({emailAddress:{address:a}}))})});
+  if(bytes){const u8=new Uint8Array(bytes),type=/\.pdf$/i.test(name)?'application/pdf':'application/octet-stream';
+   if(u8.length<3e6){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
+    await mj(`/me/messages/${m.id}/attachments`,{method:'POST',headers:J,body:JSON.stringify({'@odata.type':'#microsoft.graph.fileAttachment',name,contentType:type,contentBytes:btoa(s)})})}
+   else{const s=await mj(`/me/messages/${m.id}/attachments/createUploadSession`,{method:'POST',headers:J,body:JSON.stringify({AttachmentItem:{attachmentType:'file',name,size:u8.length,contentType:type}})});
+    const CH=327680*9;for(let o=0;o<u8.length;o+=CH){const e=Math.min(o+CH,u8.length);const r=await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${u8.length}`,'Content-Type':'application/octet-stream'},body:u8.subarray(o,e)});if(!r.ok)throw{code:'http_'+r.status,status:r.status,message:'attachment upload failed'}}}}
+  return m.webLink||''}};
+window.TRG_MAIL=MAIL;window.trgUser=()=>acct&&acct.username||'';
 window.TRG_BACKEND=BK;window.trgSignOut=signOut;
 })();
 </script>
@@ -453,6 +471,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   <button data-tab="notes">Notes</button>
   <button data-tab="insp">Inspection</button>
   <button data-tab="job">Job &amp; changes</button>
+  <button data-tab="bill">Billing</button>
   <button data-tab="conds">Assemblies</button>
   <button data-tab="prices">Price book</button>
   <button id="keysBtn" style="margin-left:auto" title="Keyboard shortcuts (?)">Shortcuts</button><button id="featBtn" title="Turn optional tools on or off for the team">Features</button>
@@ -489,7 +508,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   </form>
   <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
   <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
-  <div id="plist" class="plist"></div><div class="note" id="appVer" style="text-align:center;margin:14px 0 4px;opacity:.7">TRG Takeoff v2.26.0</div><div hidden></div>
+  <div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.27.0</div><div hidden></div>
 </section>
 
 <style>
@@ -901,6 +920,40 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 
       </div>
     </div>
+  </div>
+</section>
+<section id="v-bill" hidden>
+  <style>
+  .blstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.blst{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.blst span{font-size:12px;color:var(--mut,#666)}.blst b{font-size:17px}
+  .blmeth{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.blmo{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}.blmo.on{border-color:var(--gold)}.blmo input{width:20px;min-height:20px;margin-top:2px}.blmo small{display:block;color:var(--mut,#666);font-size:12px;margin-top:2px}
+  .blmsr{display:grid;grid-template-columns:minmax(0,1fr) 92px 110px auto 40px;gap:6px;align-items:center;margin-bottom:6px}.blpct{display:flex;align-items:center;gap:3px}.blpct input{width:66px;text-align:right}.blma{text-align:right;font-weight:700}
+  .blrows{display:grid;gap:6px}.blrow{border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:8px}.blrow.on{box-shadow:0 0 0 2px var(--gold)}
+  .blrh{display:grid;grid-template-columns:100px minmax(0,1fr) 120px 150px;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:10px;color:inherit;font:inherit;min-height:44px}.bln{overflow-wrap:anywhere}.bla{text-align:right;font-weight:700}
+  .blb{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;justify-self:end;padding:2px 8px;border-radius:4px;background:#111;color:var(--gold)}.blb.st-Paid{background:#1e8e3e;color:#fff}.blb.st-Past,.blb.st-Partial{background:var(--red);color:#fff}.blb.st-Draft{background:none;color:inherit;border:1px solid var(--line)}
+  .bled{padding:0 10px 10px}.bled .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bled .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .blln{display:grid;grid-template-columns:minmax(0,1fr) 70px 56px 100px 100px 40px;gap:6px;align-items:center;margin:4px 0}.blln input[type=number]{text-align:right}.blla{text-align:right;font-weight:600}
+  .blpays{display:grid;gap:4px;margin:6px 0}.blpay{display:grid;grid-template-columns:100px 110px minmax(0,1fr) 40px;gap:6px;align-items:center;background:var(--bg2,rgba(127,127,127,.08));border-radius:6px;padding:4px 8px}
+  .mailB{margin-left:4px}.blbf{border:1px dashed var(--gold);border-radius:8px;padding:8px 10px;margin:8px 0}
+  .ar{border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:10px;padding:8px 12px;margin:0 0 12px}.ar summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;min-height:36px;font-size:16px}.arS{font-size:14px}
+  .arB{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}.arT{border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:flex;flex-direction:column}.arT span{font-size:12px;opacity:.75}.arT b{font-size:16px}.arT.late{border-color:var(--red)}.arT.late b,.arL{color:var(--red)}
+  .arTot{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.arJ{display:grid;gap:4px;margin-top:8px;overflow-x:auto}
+  .arR{display:grid;grid-template-columns:minmax(160px,1.6fr) repeat(9,minmax(84px,1fr));gap:6px;align-items:center;text-align:right;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 4px;color:inherit;font:inherit;font-size:13px;min-height:40px;min-width:1040px}.arR>span:first-child{text-align:left}.arH{font-weight:700;font-size:12px;opacity:.75}button.arR:hover,button.arI:hover{background:rgba(201,162,39,.12)}.arN{font-weight:700;text-decoration:underline;text-decoration-color:var(--gold)}
+  .arI{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,1.4fr) minmax(0,1.4fr) auto;gap:8px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 4px;color:inherit;font:inherit;min-height:44px}
+  @media(max-width:760px){.arB{grid-template-columns:repeat(3,minmax(0,1fr))}.arR{min-width:0;grid-template-columns:1fr 1fr;text-align:left}.arR.arH{display:none}.arR>span:first-child{grid-column:1/-1}.arR>span[data-l]::before{content:attr(data-l)': ';opacity:.7;font-size:12px}.arI{grid-template-columns:1fr}}
+  @media(max-width:760px){.blstats{grid-template-columns:1fr 1fr;gap:6px}.blst{padding:6px 8px}.blst b{font-size:15px}.blrh{grid-template-columns:1fr auto;row-gap:2px}.blrh .bld{grid-row:1;grid-column:1}.blrh .bla{grid-row:1;grid-column:2}.blrh .bln{grid-row:2;grid-column:1/-1}.bld{font-size:12px;opacity:.75}.blb{grid-column:1/-1;justify-self:start}
+   .blmsr{grid-template-columns:96px minmax(0,1fr) 40px;border-bottom:1px solid var(--line);padding-bottom:8px}.blmsr input[data-m=d]{grid-row:1;grid-column:1/3}.blmsr button[data-m=x]{grid-row:1;grid-column:3}.blmsr .blpct{grid-row:2;grid-column:1}.blmsr .blma{grid-row:2;grid-column:2/4;text-align:left}.blmsr button.pri,.blmsr .blinv{grid-row:3;grid-column:1/-1}
+   .blln{grid-template-columns:62px 52px minmax(0,1fr) 40px;border-bottom:1px solid var(--line);padding-bottom:6px}.blln input[data-ln=d]{grid-column:1/-1}.blln input[data-ln=q]{grid-row:2;grid-column:1}.blln input[data-ln=u]{grid-row:2;grid-column:2}.blln input[data-ln=p]{grid-row:2;grid-column:3}.blln button{grid-row:2;grid-column:4}.blln .blla{grid-row:3;grid-column:1/-1;text-align:right}
+   .bled .g3{grid-template-columns:1fr 1fr}.blpay{grid-template-columns:90px 1fr 40px}.blpay .note{display:none}}
+  </style>
+  <div id="blEmpty" class="empty">Open a project first.</div>
+  <div id="blBody" hidden>
+   <h2 id="blTitle" style="margin:0 0 10px"></h2>
+   <div class="card"><div id="blSum" class="blstats"></div><div id="blSumB" class="btns"></div></div>
+   <div class="card"><h3>How this job is billed</h3><div id="blMeth" class="blmeth"></div></div>
+   <div class="card" id="blMs" hidden><h3>Deposit &amp; milestones</h3><div class="btns" style="margin-top:0"><button data-p="5050">50% down / 50% at completion</button><button data-p="304030">30 / 40 / 30</button><button data-p="100">100% at completion</button><button id="blMsAdd">+ Milestone</button></div><div id="blMsL"></div><p class="note" id="blMsT" style="margin:4px 0 0"></p></div>
+   <div class="card" id="blOnce" hidden><h3>One-time invoice</h3><p class="note" style="margin:0 0 8px">Start an invoice, then adjust the lines. Service labor is $90 per man-hour regular hours, $150 after hours (2 man-hour minimum plus drive time).</p><div class="btns" id="blOnceB" style="margin-top:0"></div></div>
+   <div id="blProg" hidden></div>
+   <div class="card"><h3>Invoices &amp; payments</h3><p class="note" style="margin:0 0 8px">Tap an invoice to edit it, make the PDF, email it or record a payment.</p><div id="blLog"></div></div>
   </div>
 </section>
 <section id="v-proposal" hidden>
@@ -1504,7 +1557,7 @@ function rampColor(f){f=Math.max(0,Math.min(1,f))*(RAMP.length-1);const i=Math.m
 function tapDeckPen(){const j=JOB(P);return j.deck==='conc'?1.25:1}
 const FLEN=[2,3,4,5,6,7,8,9,10,11,12,14,16,18,20,22,24];
 function tapFast(a,tr){const G=tr&&tr.grid;if(!G)return null;const c=condOf('area',a),fi=c.comps.find(m=>m.k==='fast_ins'&&m.b==='topBoards');if(!fi)return null;
- const A=areaSF(a),tot=Math.ceil(A*1.05/32)*(+fi.r||0);if(!tot)return null;const base=stackIn(a),pen=tapDeckPen(),by={};let n=0;
+ const A=areaSF(a),tot=Math.ceil(A*1.05/32)*(+fi.r||0);if(!tot)return null;const base=stackAll(a),pen=tapDeckPen(),by={};let n=0;
  for(let k=0;k<G.T.length;k++){if(G.T[k]<0)continue;const need=base+G.T[k]+pen,L=FLEN.find(x=>x>=need-1e-6)||FLEN[FLEN.length-1];by[L]=(by[L]||0)+1;n++}
  const out=Object.entries(by).map(([L,c2])=>[+L,Math.ceil(tot*c2/n)]).sort((x,y)=>x[0]-y[0]);return{tot,rows:out,base}}
 function tapVec(a,tr,o){o=o||{};const G=tr.grid,s=scO(a);if(!G||!s)return'';const key=G.T.length+':'+(a.taper&&a.taper.sumps?sumpSz(a.taper):0)+':'+(o.big?1:0);if(G._v&&G._v.k===key)return G._v.h;
@@ -1767,7 +1820,7 @@ function effMil(f,chosen,w){const opts=Object.keys(MILS[f]).map(Number).sort((a,
 function hailCover(w,f){return(+w.term||0)>0&&w.hail!=='0'&&f!=='epdm'}
 function adhFast(w){const t=+w.term||0;if(t>=25)return 16;return{80:10,90:12,100:16,120:24}[w.wind]||12}
 const covR=a=>a.cover==='dens'?0.56:a.cover?2.5:0;
-function areaR(a){const tr=a.taper&&a.taper.on?taperCalc(a):null;return(+a.layers||0)*layR(a)+covR(a)+(a.tb?0.56:0)+(tr&&!tr.err?tr.avg*tapRin(a):0)}
+function areaR(a){const tr=a.taper&&a.taper.on?taperCalc(a):null;return(+a.exIns||0)*5+(+a.layers||0)*layR(a)+covR(a)+(a.tb?0.56:0)+(tr&&!tr.err?tr.avg*tapRin(a):0)}
 function warrantyCheck(p){const w0=W_(p);if(w0.mfr==='gaf')return gafCheck(p);if(+w0.term===35)return[{lv:'high',msg:'35-year is offered only by GAF (EverGuard Extreme TPO). Pick GAF or a 30-year term.'}];return warrantyCheck0(p)}
 function warrantyCheck0(p){const w=W_(p),t=+w.term||0,M=MFR[w.mfr]||MFR.carlisle,out=[],add=(lv,msg)=>{if(!out.some(o=>o.msg===msg))out.push({lv,msg})};
  if(!t){if(+p.rTarget)for(const a of p.areas){if(a.deduct||!areaSF(a))continue;const R=areaR(a);if(R+0.05<+p.rTarget)add('high',`${a.name}: insulation is about R-${num(R,1)}, below the specified R-${p.rTarget}.`)}add('info','No manufacturer warranty: the proposal carries The Roof Generals\' 2-year workmanship warranty only.');return out}
@@ -1798,6 +1851,9 @@ const LTTR={1:5.7,1.5:8.6,2:11.4,2.2:12.6,2.5:14.4,2.6:15,3:17.4,3.5:20.5,4:23.6
 const insT=a=>LTTR[+a.insT]?+a.insT:2.6,isoKey=t=>+t===2.6?'iso':'iso_'+String(t).replace('.','');
 const DECKS={steel:'Steel deck (22 ga)',wood:'Wood (plywood / OSB)',conc:'Structural concrete',lwc:'Lightweight insulating concrete',gyp:'Poured gypsum',cwf:'Cementitious wood fiber (Tectum)'};
 const ADHS={solvent:'Solvent bonding adhesive (≈60 SF/gal; GAF #1121 / #2331)',lowvoc:'Low-VOC bonding adhesive (Carlisle ≈60 SF/gal; GAF ≈120 SF/gal)',water:'Water-based: Aqua Base 120 / HydroBond · GAF WB 181 / PVC Quick-Lay (≈120 SF/gal, 40°F and rising)',cav:'Spray canister: CAV-GRIP · GAF Quick Spray (≈1,000 SF; PVC 750)'};
+const EXR={'':'None / not set',sp:'Single-ply (≈⅛″)',bur:'BUR or mod bit (≈½″)',burg:'BUR with gravel (≈¾″)'},EXT={sp:0.125,bur:0.5,burg:0.75};
+function exStack(a){return(+a.exIns||0)+(+a.tear?0:(EXT[a.exRoof]||0))}
+function stackAll(a){return exStack(a)+stackIn(a)}
 const TEARS={sp:'Single-ply / smooth',bur:'BUR or mod bit (smooth)',burg:'BUR with gravel',bal:'Ballasted single-ply'},TEARF={sp:1,bur:1.5,burg:2.5,bal:2.5};
 const defJob=()=>({h:20,deck:'steel',adh:'solvent',primer:'std',sheetW:10,seamSp:12,perimSheets:'auto'});
 const JOB=p=>({...defJob(),...((p&&p.job)||{})});
@@ -1813,7 +1869,7 @@ let ADH_CTX='';function swapK(p,k,r){const j0=JOB(p),j=ADH_CTX&&ADH_CTX!==j0.adh
 function autoPlies(p){const st=Math.max(0,...(p.areas||[]).filter(a=>!a.deduct&&areaSF(a)).map(a=>stackIn(a)+(a.taper&&a.taper.on?+(a.taper.min||0):0)));return st?Math.max(1,Math.round(st/1.5)):0}
 function plies(p,l){return l.ply!==null&&l.ply!==undefined&&l.ply!==''?Math.max(0,+l.ply||0):autoPlies(p)}
 function stackIn(a){const rc=/_rc$/.test(a.cond||'');return(+a.layers||0)*insT(a)+(a.cover||rc?0.5:0)+(a.tb?0.5:0)}
-function fastNote(k){if(!P)return'';const st=Math.max(0,...P.areas.filter(a=>!a.deduct&&areaSF(a)).map(stackIn));if(!st)return'';const j=JOB(P),pen=j.deck==='conc'?1.25:1,L=Math.ceil(st+pen);if(['fast_ins','fast_cd10','fast_spec'].includes(k))return` · length ≈ ${L}″ (${num(st,1)}″ stack + deck; longer at tapered)`;if(['fast_mem','fast_hd1410'].includes(k))return` · length ≈ ${L}″ (through ${num(st,1)}″ stack)`;return''}
+function fastNote(k){if(!P)return'';const st=Math.max(0,...P.areas.filter(a=>!a.deduct&&areaSF(a)).map(stackAll));if(!st)return'';const j=JOB(P),pen=j.deck==='conc'?1.25:1,L=Math.ceil(st+pen);if(['fast_ins','fast_cd10','fast_spec'].includes(k))return` · length ≈ ${L}″ (${num(st,1)}″ stack + deck; longer at tapered)`;if(['fast_mem','fast_hd1410'].includes(k))return` · length ≈ ${L}″ (through ${num(st,1)}″ stack)`;return''}
 function labArea(p,a){if(!a.deduct)return a;const pp=a.pts&&a.pts.length>=6?pairs(a.pts):null,c=pp?centroid(pp):null;const host=(c&&p.areas.find(b=>!b.deduct&&b.plan===a.plan&&b.page===a.page&&b.pts&&b.pts.length>=6&&pip(c[0],c[1],pairs(b.pts))))||p.areas.find(b=>!b.deduct&&b.cond===a.cond);return host||a}
 function compute(p){ADH_CTX='';
  const q={},add=(k,n)=>{if(n)q[k]=(q[k]||0)+n};
@@ -1830,7 +1886,7 @@ function compute(p){ADH_CTX='';
   for(const m of c.comps){if(cai_&&(m.k==='fast_ins'||m.k==='plate_ins')&&m.b==='topBoards')continue;let k=m.k,r=+m.r||0;if(k==='cover'&&a.cover==='dens')k='cover_dens';if(k==='mem_epdm_nr'&&nrMil(a)===60)k='mem_epdm_nr60';if(f==='epdm'&&EPF[k]){const W=epW(a,c);r*=EPF[k]/W;k=epKey(k,W,epPT(a))}if(k==='seam_tape'&&m.b==='sf'&&f==='epdm'&&c.comps.some(z=>EPF[z.k]))r=epSeam(a,c)/100;if(MEMFAM[k]&&f)k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,a.mil,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];
    if(MAINLAB.has(k)&&p.labMode!=='hr'){const la=labArea(p,a),rt=+la.labSq>0?+la.labSq:+p.labSq>0?+p.labSq:(+item(k).p||0),key=k+'|'+rt+'|'+(+la.labSq>0?la.id:'');const g=mlab[key]||(mlab[key]={k,rt,own:+la.labSq>0?la.name:'',q:0});g.q+=sg*(B[m.b]||0)*r*(1+(+m.w||0)/100);continue}
    if(k==='iso')k=isoKey(insT(a));if(isEps(a)&&/^iso/.test(k)&&m.b==='insBoards'){k=a.insType+'_bf';r*=32*insT(a)}
-   if(k==='dumpster'&&m.b==='tearSq')r*=TEARF[a.tearType]||1;
+   if(k==='dumpster'&&m.b==='tearSq')r*=(TEARF[a.tearType]||1)*(+a.exIns>0?0.5:1);
    if(f==='epdm'&&at==='ma'&&k==='seam_tape')k='seam_tape6';
    if(at==='ma'&&(k==='fast_mem'||k==='plate_mem')&&m.b==='sf'){const[k2]=swapK(p,k,r);add(k2,sg*maFasteners(p,a,w)*(1+(+m.w||0)/100));continue}
    if(w.mfr==='gaf'&&(k==='fast_ins'||k==='plate_ins')&&m.b==='topBoards'&&at!=='rb'){r=gafInsRate(p,a,at,cov)}else if((k==='fast_ins'||k==='plate_ins'||k==='rb_plate')&&m.b==='topBoards'&&(at==='ad'||at==='rb')){if(wt&&at==='ad')r=adhFast(w);const z=zones(p,a);r*=z.f+1.5*z.p+2*z.c}
@@ -1949,7 +2005,7 @@ function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dl
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
-const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','conds','prices'];
+const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','bill','conds','prices'];
 function setTab(t){if(t==='projects')calcV++;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));TABS.forEach(x=>$('v-'+x).hidden=x!==t);renderAll();if(t==='takeoff')renderPlan()}
 $('keysBtn').onclick=()=>keysHelp();
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -2105,7 +2161,7 @@ $('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.create
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -2121,12 +2177,14 @@ function renderDue(){const el=$('dueStrip');if(!el)return;const st=p=>p.status||
  const L=Object.values(projects).filter(p=>['Bidding','Submitted'].includes(st(p))).map(p=>({p,d:daysTo(p.due)})).filter(x=>x.d!==null&&x.d<=7&&x.d>=-14).sort((a,b)=>a.d-b.d||String(a.p.name).localeCompare(String(b.p.name)));
  const FU=Object.values(projects).filter(p=>p.follow&&p.follow.next&&!['Lost'].includes(st(p))).map(p=>({p,d:daysTo(p.follow.next)})).filter(x=>x.d!==null&&x.d<=7).sort((a,b)=>a.d-b.d);
  const MV=Object.values(projects).map(p=>({p,n:mtNext(p)})).filter(x=>x.n).map(x=>({...x,d:daysTo(x.n)})).filter(x=>x.d!==null&&x.d<=14).sort((a,b)=>a.d-b.d);
- if(!L.length&&!FU.length&&!MV.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+ const IV=blOwed();
+ if(!L.length&&!FU.length&&!MV.length&&!IV.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
  const lbl=d=>d<0?(-d)+' day'+(d<-1?'s':'')+' late':d===0?'today':d===1?'tomorrow':'in '+d+' days';
  el.innerHTML=`<div class="dsH">Bids due this week</div><div class="dsL">${L.map(({p,d})=>`<button class="dsC${d<0?' late':d<=1?' soon':''}" data-id="${esc(p.id)}" title="Open ${esc(p.name)}"><span class="dsD">${esc(lbl(d))}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${p.total?money(p.total):''}${st(p)==='Submitted'?' · submitted':''}</span></button>`).join('')}</div>`;
  if(!L.length)el.innerHTML='';if(FU.length)el.innerHTML+=`<div class="dsH">Follow-ups</div><div class="dsL">${FU.map(({p,d})=>`<button class="dsC${d<0?' late':d<=1?' soon':''}" data-id="${esc(p.id)}" data-fu="1" title="Open ${esc(p.name)} notes"><span class="dsD">${d<0?(-d)+' day'+(d<-1?'s':'')+' overdue':esc(lbl(d))}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${esc(p.follow.what||'Follow up')}</span></button>`).join('')}</div>`;
  if(MV.length)el.innerHTML+=`<div class="dsH">Maintenance visits</div><div class="dsL">${MV.map(({p,d,n})=>`<button class="dsC${d<0?' late':d<=3?' soon':''}" data-id="${esc(p.id)}" data-mv="1" title="Open ${esc(p.name)}"><span class="dsD">${d<0?(-d)+' day'+(d<-1?'s':'')+' overdue':esc(lbl(d))}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${mtSeason(n)} visit</span></button>`).join('')}</div>`;
- el.querySelectorAll('.dsC').forEach(b=>b.onclick=async()=>{const id=b.dataset.id;if(projects[id]){await openProject(id);if(b.dataset.fu&&P&&P.id===id)setTab('notes');if(b.dataset.mv&&P&&P.id===id)setTab('insp')}})}
+ if(IV.length){if(!L.length&&!FU.length&&!MV.length)el.innerHTML='';el.innerHTML+=`<div class="dsH">Invoices due</div><div class="dsL">${IV.map(({p,v,d,bal})=>`<button class="dsC${d<0?' late':' soon'}" data-id="${esc(p.id)}" data-bl="${esc(v.id)}" title="Open ${esc(p.name)} billing"><span class="dsD">${d<0?(-d)+' day'+(d<-1?'s':'')+' past due':d===0?'due today':'due in '+d+' day'+(d>1?'s':'')}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${money2(bal)}${v.no?' · #'+esc(v.no):''}</span></button>`).join('')}</div>`}
+ el.querySelectorAll('.dsC').forEach(b=>b.onclick=async()=>{const id=b.dataset.id;if(projects[id]){await openProject(id);if(b.dataset.bl&&P&&P.id===id){blSel=b.dataset.bl;setTab('bill')}if(b.dataset.fu&&P&&P.id===id)setTab('notes');if(b.dataset.mv&&P&&P.id===id)setTab('insp')}})}
 function liveTotals(){for(const p of Object.values(projects)){if((p.status||'Bidding')!=='Bidding')continue;if(P&&p.id===P.id){const r=compute(P);p.total=Math.round(r.total);p.sf=Math.round(r.tA);continue}const c=liveC[p.id];if(c&&c.v===calcV&&c.u===p.updatedAt){p.total=c.t;p.sf=c.sf;continue}const r=computeFor(p);if(!r)continue;p.total=Math.round(r.total);p.sf=Math.round(r.tA);liveC[p.id]={v:calcV,u:p.updatedAt,t:p.total,sf:p.sf}}}
 const estList=()=>Array.isArray(BRAND.estimators)?BRAND.estimators.filter(Boolean):[];
 const estName=id=>id?(names[id]||id):'';
@@ -2148,6 +2206,215 @@ function txt226(s){if(typeof s!=='string'||!P)return s;const w=W_(P);
  return s}
 scopeText=(f=>function(){return txt226(f.apply(this,arguments))})(scopeText);
 memPhrase=(f=>function(){return txt226(f.apply(this,arguments))})(memPhrase);
+
+// ---- v2.27 Email (Joe, Dec 20 2026): one tap from any PDF or document to an Outlook DRAFT with the file attached.
+// Nothing is ever sent by the app: the draft lands in the signed-in person's own Outlook (phone/web app: Microsoft
+// sign-in through Graph; exe: the Outlook on that PC). Team-folder links point at a copy in TRG Takeoff Data/Sent PDFs,
+// which only people who already have the Generals Team folder can open (no new sharing links are created).
+let mailNext=null,mailNextT=0;
+const MAILRE=/\bPDF\b|^Download$/,MAILNO=/\b(add|upload|import|choose|from|use in|replace)\b/i;
+function mailArm(btn){mailNext={label:(btn.textContent||'').trim()};mailNextT=Date.now();btn.click();setTimeout(()=>{if(mailNext&&Date.now()-mailNextT>=59000)mailNext=null},60000)}
+save=(f=>async function(filename,data){if(mailNext&&Date.now()-mailNextT<60000){const m=mailNext;mailNext=null;const blob=data instanceof Blob?data:new Blob([data]);return mailOpen(filename,blob,m)}return f.apply(this,arguments)})(save);
+function mailKind(fn){let k=String(fn||'').replace(/\.[a-z0-9]+$/i,'');const n=P&&fname(P.name);if(n&&k.startsWith(n))k=k.slice(n.length);k=k.replace(/^[\s_\-–—]+/,'').replace(/\s+\d{4}-\d\d-\d\d$/,'').trim();return k||'Document'}
+function mailWho(){const M=window.TRG_MAIL;return(M&&M.name&&M.name())||''}
+function mailContacts(){const out=[],seen=new Set(),add=(n,e,r)=>{e=String(e||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)||seen.has(e.toLowerCase()))return;seen.add(e.toLowerCase());out.push({n:n||e,e,r:r||''})};
+ const pr=P&&P.prop||{};add(pr.attn,pr.email,'Proposal attention');for(const c of(P&&P.contacts)||[])add(c.name,c.email,[c.role,c.company].filter(Boolean).join(', '));
+ for(const x of(window.estList?estList():[]))add(x.n,x.e,'Team');return out}
+function mailBackend(){if(window.TRG_MAIL)return'graph';if(window.trgFS&&window.trgFS.email)return'exe';return'none'}
+function mailOpen(filename,blob,m){if(!P){toast('Open a bid first');return}
+ const kind=mailKind(filename),pr=P.prop||{},C=mailContacts(),be=mailBackend(),first=(pr.attn||'').split(/\s+/)[0]||'';
+ const subj=`${kind}: ${pr.proj||P.name}`,who=mailWho();
+ const body=`${first?'Hello '+first:'Hello'},\n\nAttached is the ${kind.toLowerCase()} for ${pr.proj||P.name}${pr.addr||P.address?' ('+(pr.addr||P.address)+')':''}. Please let me know if you have any questions.\n\nThank you,\n${who?who+'\n':''}${BRAND.name}${BRAND.phone?'\n'+BRAND.phone:''}`;
+ dialog('Email '+kind,`<div style="display:grid;gap:8px;min-width:min(520px,80vw)">
+  <p class="note" style="margin:0">${be==='graph'?'This makes a <b>draft in your Outlook</b> (Drafts folder) with the file attached. Review it there and press Send.':be==='exe'?'This opens a new <b>Outlook email</b> on this PC with the file attached. Review it and press Send.':'This saves the file and opens a new email. Attach the saved file before sending.'}</p>
+  <label class="fld">To<input id="mlTo" value="${esc(pr.email||'')}" placeholder="name@company.com, another@company.com" autocomplete="email"></label>
+  ${C.length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${C.map(c=>`<button type="button" class="mlC" data-e="${esc(c.e)}" title="${esc(c.r)}" style="font-size:13px;padding:4px 10px;min-height:32px">+ ${esc(c.n)}</button>`).join('')}</div>`:''}
+  <label class="fld">Subject<input id="mlSub" value="${esc(subj)}"></label>
+  <label class="fld">Message<textarea id="mlBody" style="min-height:150px">${esc(body)}</textarea></label>
+  ${be==='graph'?`<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="mlHow" value="att" checked style="width:20px;min-height:20px"> Attach the file (customers, GCs, anyone)</label><label style="display:flex;gap:8px;align-items:center"><input type="radio" name="mlHow" value="link" style="width:20px;min-height:20px"> Link to it in the Generals Team folder (teammates only)</label>`:''}
+  <div class="note">${esc(filename)} · ${docSz?docSz(blob.size):Math.round(blob.size/1024)+' KB'}</div></div>`,
+  ()=>mailGo({filename,blob,to:$('mlTo').value,subject:$('mlSub').value,body:$('mlBody').value,how:(document.querySelector('input[name=mlHow]:checked')||{}).value||'att'}),be==='graph'?'Create Outlook draft':be==='exe'?'Open in Outlook':'Save and open email');
+ $('dlgB').querySelectorAll('.mlC').forEach(b=>b.onclick=()=>{const f=$('mlTo'),L=f.value.split(/[,;]\s*/).map(x=>x.trim()).filter(Boolean);if(!L.map(x=>x.toLowerCase()).includes(b.dataset.e.toLowerCase()))L.push(b.dataset.e);f.value=L.join(', ');b.disabled=true})}
+function mailHTML(t){return'<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">'+esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1">$1</a>').replace(/\n/g,'<br>')+'</div>'}
+async function mailGo(o){const to=o.to.split(/[,;]\s*/).map(x=>x.trim()).filter(Boolean),bad=to.filter(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+ if(bad.length){toast('Check the email address: '+bad[0]);return}
+ const be=mailBackend(),logIt=how=>{try{if(!Array.isArray(P.notes))P.notes=[];P.notes.unshift({id:uid(),type:'Email',date:todayStr(),ts:Date.now(),by:mailWho(),text:`${how}: ${o.subject}${to.length?' → '+to.join(', '):''} (${o.filename})`});changed()}catch(e){}};
+ if(be==='graph'){const M=window.TRG_MAIL;toast('Creating the Outlook draft…');
+  try{let body=o.body,bytes=await o.blob.arrayBuffer();
+   if(o.how==='link'){const url=await M.link(o.filename,bytes);body+=`\n\n${o.filename}:\n${url}`;bytes=null}
+   const web=await M.draft({to,subject:o.subject,html:mailHTML(body),name:o.filename,bytes});logIt('Outlook draft');
+   toast('Draft saved in your Outlook Drafts folder. Review it there and press Send.',web?'Open draft':null,web?()=>window.open(web,'_blank'):null)}
+  catch(e){if(e&&e.code==='consent'){dialog('Allow Outlook drafts',`<p style="margin:0">TRG Takeoff needs your OK once to create drafts in your Outlook. Tap <b>Allow</b>, sign in if asked, then tap Email again.</p>`,()=>M.consent(),'Allow');return}
+   toast('Couldn’t create the draft: '+((e&&(e.message||e.code))||'error'))}
+  return}
+ if(be==='exe'){const u=new Uint8Array(await o.blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+  let r='';try{r=await window.trgFS.email(o.filename,btoa(s),to.join('; '),o.subject,mailHTML(o.body),o.body)}catch(e){}
+  if(r==='outlook'){logIt('Outlook email');toast('Outlook opened with the file attached. Review it and press Send.')}
+  else if(r==='mailto'){logIt('Email');toast('A new email opened and the file is selected in File Explorer: drag it into the email to attach it.')}
+  else toast('Couldn’t open Outlook on this PC. Use the PDF button and attach the file by hand.');return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(o.blob);a.download=o.filename;document.body.append(a);a.click();a.remove();
+ location.href='mailto:'+encodeURIComponent(to.join(','))+'?subject='+encodeURIComponent(o.subject)+'&body='+encodeURIComponent(o.body);logIt('Email')}
+// add "✉ Email" next to every PDF / Download button that is on screen
+function mailButtons(root){(root||document).querySelectorAll('button').forEach(b=>{if(b.dataset.mlx||b.classList.contains('mailB')||!MAILRE.test((b.textContent||'').trim())||MAILNO.test(b.textContent||'')||b.id==='pqa'||b.closest('#dlg,#pmore,#pqa,#ptabs,#tabs,.tbar'))return;
+ if(b.nextElementSibling&&b.nextElementSibling.classList.contains('mailB'))return;b.dataset.mlx=1;const m=document.createElement('button');m.type='button';m.className='mailB';m.textContent='✉ Email';m.title='Email this as an Outlook draft';
+ m.onclick=e=>{e.preventDefault();e.stopPropagation();if(b.disabled)return;mailArm(b)};b.after(m)})}
+new MutationObserver(()=>{clearTimeout(mailButtons.t);mailButtons.t=setTimeout(()=>mailButtons(document.querySelector('main')||document.body),150)}).observe(document.body,{childList:true,subtree:true});
+setTimeout(()=>mailButtons(),500);
+
+// ---- v2.27 Billing & invoices tab (Joe, Dec 20 2026): "50%, progress billing, SOV or just one time repair and or
+// maintenance billing". P.bill = {method:'deposit'|'progress'|'once', ms:[{id,d,pct}], inv:[invoice]}.
+// invoice = {id,no,date,due,kind:'ms'|'once',ms,desc,lines:[{d,q,u,p}],tax,sent,pays:[{id,date,amt,ref}],note}.
+// Progress billing reuses the schedule of values / pay applications (P.jcost.sov, P.jcost.apps); payments on a pay
+// application are kept on the app as a.pays. Invoice numbers are optional (blank unless typed, e.g. the QuickBooks number).
+let blSel=null;
+const BLM=[['deposit','Deposit / milestones','e.g. 50% down, 50% at completion'],['progress','Progress billing','schedule of values and pay applications (GC or owner)'],['once','One-time invoice','repair, service call or maintenance visit']];
+function blData(){if(!P.bill)P.bill={method:'',ms:[],inv:[]};const b=P.bill;if(!Array.isArray(b.inv))b.inv=[];if(!Array.isArray(b.ms))b.ms=[];if(!b.method)b.method=blDefMethod();return b}
+function blDefMethod(){const pr=P.prop||{};if(pr.type==='repair')return'once';if(pr.type==='gc'||(P.jcost&&P.jcost.apps&&P.jcost.apps.length))return'progress';if(P.maint&&P.maint.on&&!(+pr.base>0))return'once';return'deposit'}
+const blR2=v=>Math.round((+v||0)*100)/100;
+function blAmt(v){const sub=(v.lines||[]).reduce((s,l)=>s+(+l.q||0)*(+l.p||0),0);return blR2(sub*(1+(+v.tax||0)/100))}
+function blSub(v){return blR2((v.lines||[]).reduce((s,l)=>s+(+l.q||0)*(+l.p||0),0))}
+function blPaid(x){return blR2((x.pays||[]).reduce((s,y)=>s+(+y.amt||0),0))}
+function blNet(){const pr=P.prop||{};return pr.type==='gc'?30:15}
+function blAddDays(d,n){const t=new Date((d||todayStr())+'T12:00');t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)}
+function blFmt(d){return d?new Date(d+'T12:00').toLocaleDateString('en-US'):''}
+function blStatus(amt,paid,due,sent){if(amt>0&&paid>=amt-0.005)return'Paid';const d=daysTo(due);if(paid>0)return d!==null&&d<0?'Partial · past due':'Partial';if(sent&&d!==null&&d<0)return'Past due';return sent?'Sent':'Draft'}
+// every billing on the job: invoices plus pay applications
+function blLedger(p){p=p||P;if(p!==P){const sv=P;P=p;try{return blLedger(p)}finally{P=sv}}const out=[],b=p.bill||{},j=p.jcost||{};
+ for(const v of b.inv||[]){const amt=blAmt(v),paid=blPaid(v);out.push({t:'inv',v,id:v.id,date:v.date,due:v.due,sentOk:!!v.sent||blPaid(v)>0,no:v.no||'',desc:v.desc||'Invoice',amt,paid,bal:blR2(amt-paid),st:blStatus(amt,paid,v.due,v.sent)})}
+ if(j.apps)j.apps.forEach((a,i)=>{let c;try{c=appCalc(i)}catch(e){return}const amt=blR2(c.due),paid=blPaid(a),due=a.due||blAddDays(a.date,(p.prop||{}).type==='gc'?30:15);
+  out.push({t:'app',v:a,i,id:'app'+i,date:a.date,due,sentOk:true,no:a.no||'',desc:((p.prop||{}).type==='gc'?'Pay application':'Progress invoice')+(a.date?', period ending '+blFmt(a.date):'')+(a.final?' (final)':''),amt,paid,bal:blR2(amt-paid),st:blStatus(amt,paid,due,a.sent)})});
+ return out.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))}
+// invoices with money owed on any job, for the Bids page (pay apps aren't counted there: they need the job open)
+function blOwed(){const out=[];for(const p of Object.values(projects||{})){for(const v of(p.bill&&p.bill.inv)||[]){const amt=blAmt(v),paid=blPaid(v);if(!v.sent||amt-paid<0.01)continue;const d=daysTo(v.due);if(d!==null&&d<=3)out.push({p,v,d,bal:amt-paid})}}return out.sort((a,b)=>a.d-b.d)}
+function renderBilling(){$('blEmpty').hidden=!!P;$('blBody').hidden=!P;if(!P)return;const b=blData(),pr=P.prop||{};let s;try{s=jobSum(P,compute(P))}catch(e){s={contract:0,base:0,co:0}}
+ $('blTitle').textContent='Billing: '+P.name;const L=blLedger(),inv=L.reduce((t,x)=>t+x.amt,0),paid=L.reduce((t,x)=>t+x.paid,0),owed=L.reduce((t,x)=>t+Math.max(0,x.bal),0),late=L.filter(x=>/past due/i.test(x.st)).reduce((t,x)=>t+x.bal,0);
+ $('blSumB').innerHTML=owed>0.005?'<button data-l2="jpay" class="pri">Record a payment on this job</button>':'';$('blSum').innerHTML=[['Contract (with approved changes)',money2(s.contract)],['Billed to date',money2(inv)+(s.contract?` · ${num(inv/s.contract*100,0)}%`:'')],['Paid',money2(paid)],['Owed to you',money2(owed)+(late>0?` <b style="color:var(--red)">${money2(late)} past due</b>`:'')],['Left to bill',money2(Math.max(0,s.contract-inv))]].map(([l,v])=>`<div class="blst"><span>${l}</span><b>${v}</b></div>`).join('');
+ $('blMeth').innerHTML=BLM.map(([k,n,h])=>`<label class="blmo${b.method===k?' on':''}"><input type="radio" name="blm" value="${k}"${b.method===k?' checked':''}><span><b>${n}</b><small>${h}</small></span></label>`).join('');
+ $('blMs').hidden=b.method!=='deposit';$('blOnce').hidden=b.method!=='once';$('blProg').hidden=b.method!=='progress';
+ if(b.method==='deposit')blRenderMs(b,s);if(b.method==='once')blRenderOnce(b);if(b.method==='progress'){if($('billCard')&&$('billCard').parentNode!==$('blProg'))$('blProg').append($('billCard'));try{renderBill()}catch(e){}}
+ blRenderLog(L)}
+function blRenderMs(b,s){const tot=b.ms.reduce((t,m)=>t+(+m.pct||0),0);
+ $('blMsL').innerHTML=b.ms.length?b.ms.map((m,i)=>{const v=b.inv.find(x=>x.ms===m.id);return`<div class="blmsr" data-i="${i}"><input data-m="d" value="${esc(m.d)}" aria-label="Milestone" placeholder="e.g. Deposit at signing"><label class="blpct"><input data-m="pct" type="number" min="0" max="100" step="1" value="${esc(m.pct)}" aria-label="Percent of contract">%</label><span class="blma">${money2(s.contract*(+m.pct||0)/100)}</span>${v?`<button data-m="open" class="blinv">${esc(v.no?'#'+v.no:'Invoice')} · ${esc(blStatus(blAmt(v),blPaid(v),v.due,v.sent))}</button>`:`<button data-m="make" class="pri">Create invoice</button>`}<button data-m="x" aria-label="Remove milestone" title="Remove">✕</button></div>`}).join('')
+  :'<p class="note" style="margin:0">Pick a split below, or add your own milestones.</p>';
+ $('blMsT').innerHTML=b.ms.length?(Math.abs(tot-100)<0.01?`Milestones add up to 100% of ${money2(s.contract)}.`:`<b style="color:var(--red)">Milestones add up to ${num(tot,1)}%, not 100%.</b>`):''}
+function blRenderOnce(b){const pr=P.prop||{},m=P.maint;
+ $('blOnceB').innerHTML=`<button data-o="prop" class="pri">${pr.type==='repair'?'Repair':'Work'} per proposal</button>${m&&m.on?`<button data-o="mv">Maintenance visit${+m.price?' ('+money(+m.price)+')':''}</button>${m.bill==='year'?`<button data-o="my">Maintenance, annual (${money(mtAnnual(m))})</button>`:''}`:''}<button data-o="tm">Service call (time &amp; material)</button><button data-o="blank">Blank invoice</button>`}
+function blNew(kind,lines,desc,extra){const b=blData(),d=todayStr(),v={id:uid(),no:'',date:d,due:blAddDays(d,blNet()),kind,desc:desc||'',lines:lines||[{d:'',q:1,u:'ls',p:0}],tax:0,sent:'',pays:[],note:'',...(extra||{})};b.inv.push(v);blSel=v.id;changed();renderBilling();setTimeout(()=>{const e=document.querySelector('#blLog .blrow.on');if(e)e.scrollIntoView({block:'start',behavior:'smooth'})},50);return v}
+function blRenderLog(L){const sel=L.find(x=>x.id===blSel);
+ $('blLog').innerHTML=L.length?`<div class="blrows">${L.map(x=>`<div class="blrow${x.id===blSel?' on':''}" data-id="${esc(x.id)}"><button class="blrh" data-l="sel"><span class="bld">${esc(blFmt(x.date))}</span><span class="bln">${x.no?'#'+esc(x.no)+' · ':''}${esc(x.desc)}</span><span class="bla">${money2(x.amt)}</span><span class="blb st-${esc(x.st.split(' ')[0])}">${esc(x.st)}${x.bal>0.005&&x.paid>0?' · '+money2(x.bal)+' left':''}</span></button>${x.id===blSel?'<div class="bled" id="blEd"></div>':''}</div>`).join('')}</div>`
+  :'<p class="note" style="margin:0">No invoices yet.</p>';
+ if(sel)blRenderEd(sel)}
+function blRenderEd(x){const e=$('blEd');if(!e)return;const pays=`<div class="blpays">${(x.v.pays||[]).map((y,i)=>`<div class="blpay"><span>${esc(blFmt(y.date))}</span><span>${money2(y.amt)}</span><span class="note">${esc([y.ref,y.tot&&Math.abs(y.tot-y.amt)>0.005?'part of '+money2(y.tot):''].filter(Boolean).join(' · '))}</span><button data-l="px" data-i="${i}" aria-label="Remove payment" title="Remove payment">✕</button></div>`).join('')}</div>`;
+ const act=`<div class="btns"><button data-l="pay" class="pri">Record payment</button><button data-l="sent">${x.v.sent?'Sent '+esc(blFmt(x.v.sent))+' (undo)':'Mark as sent'}</button>`;
+ if(x.t==='app'){e.innerHTML=`<p class="note" style="margin:6px 0">Amount due on this ${(P.prop||{}).type==='gc'?'pay application':'progress invoice'}: <b>${money2(x.amt)}</b> · due ${esc(blFmt(x.due))}. Edit the percentages under Progress billing above.</p><div class="g2"><label class="fld">Invoice # (optional)<input data-a="no" value="${esc(x.v.no||'')}"></label><label class="fld">Due date<input type="date" data-a="due" value="${esc(x.due)}"></label></div>${pays}${act}<button data-l="app">Open in progress billing</button></div>`;return}
+ const v=x.v,sub=blSub(v);
+ e.innerHTML=`<div class="g3"><label class="fld">Invoice # (optional)<input data-v="no" value="${esc(v.no)}" placeholder="e.g. QuickBooks number"></label><label class="fld">Invoice date<input type="date" data-v="date" value="${esc(v.date)}"></label><label class="fld">Due date<input type="date" data-v="due" value="${esc(v.due)}"></label></div>
+ <label class="fld">For<input data-v="desc" value="${esc(v.desc)}" placeholder="e.g. Deposit, roof replacement"></label>
+ <div class="bllines">${v.lines.map((l,i)=>`<div class="blln" data-i="${i}"><input data-ln="d" value="${esc(l.d)}" placeholder="Description" aria-label="Description"><input data-ln="q" type="number" step="any" value="${esc(l.q)}" aria-label="Quantity"><input data-ln="u" value="${esc(l.u)}" aria-label="Unit"><input data-ln="p" type="number" step="0.01" value="${esc(l.p)}" aria-label="Rate"><span class="blla">${money2((+l.q||0)*(+l.p||0))}</span><button data-l="lx" aria-label="Remove line" title="Remove line">✕</button></div>`).join('')}</div>
+ <div class="btns"><button data-l="ln">+ Line</button><button data-l="lab">+ Labor (${money(90)}/hr)</button><button data-l="lab2">+ After-hours labor (${money(150)}/hr)</button><button data-l="mat">+ Materials</button></div>
+ <div class="g3"><label class="fld">Sales tax % (if any)<input data-v="tax" type="number" step="0.001" value="${esc(v.tax||0)}"></label><label class="fld" style="grid-column:span 2">Note on invoice<input data-v="note" value="${esc(v.note||'')}" placeholder="optional"></label></div>
+ <div class="tot" style="padding:10px"><div class="l">Subtotal<b>${money2(sub)}</b></div>${+v.tax?`<div class="l">Sales tax ${num(+v.tax,3)}%<b>${money2(blAmt(v)-sub)}</b></div>`:''}<div class="l grand"><span>Invoice total</span><b>${money2(blAmt(v))}</b></div>${x.paid?`<div class="l">Payments received<b>${money2(x.paid)}</b></div><div class="l grand"><span>Balance due</span><b>${money2(x.bal)}</b></div>`:''}</div>
+ ${(()=>{const F=blBF(v);if(!F.length)return'';const t=F.reduce((a,y)=>a+y.bal,0);return`<div class="blbf"><b>Balance forward on this invoice: ${money2(t)}</b> <label style="display:inline-flex;gap:6px;align-items:center;margin-left:8px"><input type="checkbox" data-v="nobf"${v.nobf?'':' checked'} style="width:18px;min-height:18px"> show it on the PDF</label><div class="note">${F.map(y=>`${esc(y.no?'#'+y.no:y.desc)} (${esc(blFmt(y.date))}): ${money2(y.bal)} unpaid`).join('<br>')}</div><div class="note">Total due with balance forward: <b>${money2(t+x.bal)}</b>. A payment you record is applied to the oldest balance first.</div></div>`})()}
+ ${pays}${act}<button data-l="pdf">Invoice PDF</button><button data-l="del" class="dcdel">Delete invoice</button></div>`}
+async function invPDF(v){const pr=P.prop||{},gc=pr.type==='gc',k=await pdfKit('Invoice'),amt=blAmt(v),paid=blPaid(v),sub=blSub(v),addr=pr.addr||P.address||'';
+ k.title('Invoice',`${pr.proj||P.name}${addr?'  —  '+addr:''}`);
+ k.table([{w:150},{w:k.CW-150}],[['Bill To',[pr.to||P.client,pr.attn&&'Attn: '+pr.attn].filter(Boolean).join('\n')],['Invoice date',blFmt(v.date)],['Due date',blFmt(v.due)],['Invoice #',v.no||''],['For',v.desc||'']].filter(r=>String(r[1]||'').trim()),{boldFirst:true});
+ k.head('Detail');k.table([{w:k.CW-260},{w:55,a:'r'},{w:45},{w:80,a:'r'},{w:80,a:'r'}],v.lines.filter(l=>l.d||+l.p).map(l=>[l.d||'',num(+l.q||0,2),l.u||'',k.pm(+l.p||0),k.pm((+l.q||0)*(+l.p||0))]),{head:['Description','Qty','Unit','Rate','Amount'],fs:9});
+ const T=[['Subtotal',k.pm(sub)]];if(+v.tax)T.push([`Sales tax (${num(+v.tax,3)}%)`,k.pm(amt-sub)]);T.push({cells:['Invoice total',k.pm(amt)],bold:true});if(paid)T.push(['Payments received',k.pm(-paid)]);T.push({cells:['Amount due on this invoice',k.pm(amt-paid)],bold:true});const F=v.nobf?[]:blBF(v),bf=F.reduce((a,y)=>a+y.bal,0);if(bf>0.005){for(const y of F)T.push([`Balance forward: ${y.no?'invoice #'+y.no:y.desc} (${blFmt(y.date)})`,k.pm(y.bal)]);T.push({cells:['Total amount due',k.pm(amt-paid+bf)],bold:true})}
+ k.table([{w:k.CW-150},{w:150,a:'r'}],T,{fs:9.5});
+ if(v.kind==='ms'){let s;try{s=jobSum(P,compute(P))}catch(e){s=null}if(s&&s.contract){const before=(P.bill.inv||[]).filter(x=>x.kind==='ms'&&x.id!==v.id&&String(x.date||'')<=String(v.date||'')).reduce((t,x)=>t+blAmt(x),0);
+  k.head('Contract summary');k.table([{w:k.CW-150},{w:150,a:'r'}],[['Contract sum (with approved changes)',k.pm(s.contract)],['Previously invoiced',k.pm(before)],['This invoice',k.pm(amt)],{cells:['Balance left to bill after this invoice',k.pm(s.contract-before-amt)],bold:true}],{fs:9.5})}}
+ if(v.note){k.head('Note');k.para(v.note)}
+ k.head('Terms');k.para(gc?'Payment is due net 30 from the invoice date. Payment is not contingent on the GC’s receipt of payment from the Owner. Past-due balances accrue interest at 2% per month.':'Payment is due net 15 days from the invoice date. Past-due balances accrue interest at 2% per month.');
+ k.para(`Please make checks payable to ${BRAND.name}${BRAND.addr?' and mail to '+BRAND.addr:''}. Thank you for your business.`);return k.done()}
+function blApply(amt,date,ref,firstId){const L=blLedger().filter(x=>x.amt>0),g=uid();let left=blR2(amt);const put=(x,a)=>{(x.v.pays=x.v.pays||[]).push({id:uid(),g,date,amt:blR2(a),ref,tot:blR2(amt)});if(x.t==='inv'&&!x.v.sent)x.v.sent=x.v.date||date;if(x.t==='app'&&!x.v.sent)x.v.sent=x.v.date||date};
+ const first=firstId&&L.find(x=>x.id===firstId),order=[...(first?[first]:[]),...L.filter(x=>x!==first)].filter(x=>x.bal>0.005),hit=[];
+ for(const x of order){if(left<=0.005)break;const a=Math.min(left,x.bal);put(x,a);hit.push(x);left=blR2(left-a)}
+ if(left>0.005){const x=first||L[L.length-1];if(x){put(x,left);hit.push(x)}}
+ return{hit,credit:left>0.005?left:0}}
+function blPayDlg(x){const L=blLedger(),owed=L.reduce((t,y)=>t+Math.max(0,y.bal),0),left=x?Math.max(0,x.bal):owed;
+ dialog('Record payment',`<div style="display:grid;gap:8px;min-width:min(460px,80vw)"><div class="g3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><label class="fld">Date received<input type="date" id="bpD" value="${todayStr()}"></label><label class="fld">Amount<input type="number" step="0.01" id="bpA" value="${left?left.toFixed(2):''}"></label><label class="fld">Check # / reference<input id="bpR" placeholder="optional"></label></div>
+ <p class="note" style="margin:0">${x?`Applied to ${x.no?'#'+esc(x.no):esc(x.desc)} first (balance ${money2(x.bal)}). Anything more goes to the oldest other open invoices.`:`Applied to the oldest open invoices first. Total owed on this job: ${money2(owed)}.`} A short payment leaves the rest as a balance that carries forward on the next invoice.</p></div>`,()=>{const a=+$('bpA').value||0;if(!(a>0)){toast('Enter the amount received');return}
+ const r=blApply(a,$('bpD').value||todayStr(),$('bpR').value.trim(),x&&x.id);changed();renderBilling();toast(`Payment of ${money2(a)} applied to ${r.hit.length} invoice${r.hit.length>1?'s':''}${r.credit?` · ${money2(r.credit)} more than owed (credit)`:''}`)},'Save payment')}
+function blPayDel(x,i){const y=x.v.pays[i];if(!y)return;const go=()=>{for(const z of blLedger())if(z.v.pays)z.v.pays=z.v.pays.filter(q=>y.g?q.g!==y.g:q!==y);changed();renderBilling()};
+ if(y.g&&blLedger().some(z=>z!==x&&(z.v.pays||[]).some(q=>q.g===y.g)))dialog('Remove payment?',`<p style="margin:0">This was part of a ${money2(y.tot)} payment split over more than one invoice. Remove the whole payment?</p>`,go,'Remove');else go()}
+// unpaid balance on earlier billings: shown as "balance forward" on a new invoice
+function blBF(v){const I=(P.bill&&P.bill.inv)||[],vi=I.indexOf(v),vd=String(v.date||'');return blLedger().filter(x=>x.v!==v&&x.bal>0.005&&x.sentOk!==false&&(String(x.date||'')<vd||(String(x.date||'')===vd&&(x.t==='app'||I.indexOf(x.v)<vi))))}
+function blFind(id){return blLedger().find(x=>x.id===id)}
+function blWire(){const v=$('v-bill');if($('billCard'))$('blProg').append($('billCard'));
+ v.addEventListener('input',e=>{const f=e.target;if(!f.dataset.s||!f.closest('.sov'))return;const j=ensureJob(),x=j.sov[+f.closest('.sov').dataset.i];if(f.dataset.s==='v')x.v=+f.value||0;else x.d=f.value;changed();renderBillNums()});
+ v.addEventListener('click',e=>{const b=e.target.closest('button[data-s="x"]');if(!b||!b.closest('.sov'))return;const j=ensureJob();j.sov.splice(+b.closest('.sov').dataset.i,1);changed();renderBill()});
+ v.addEventListener('change',e=>{const t=e.target;if(t.name==='blm'){blData().method=t.value;changed();renderBilling()}});
+ v.addEventListener('input',e=>{const t=e.target,b=blData();
+  const mr=t.closest('.blmsr');if(mr&&t.dataset.m){const m=b.ms[+mr.dataset.i];if(t.dataset.m==='pct')m.pct=t.value===''?'':+t.value;else m.d=t.value;changed();clearTimeout(blWire.t);blWire.t=setTimeout(()=>{const s=jobSum(P,compute(P));const a=mr.querySelector('.blma');if(a)a.textContent=money2(s.contract*(+m.pct||0)/100);blRenderMs(b,s);const f=document.querySelector(`.blmsr[data-i="${mr.dataset.i}"] [data-m="${t.dataset.m}"]`);if(f&&f!==t){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(_){}}},700);return}
+  const x=blSel&&blFind(blSel);if(!x)return;
+  if(t.dataset.a){x.v[t.dataset.a]=t.value;changed();return}
+  if(t.dataset.v==='nobf'){x.v.nobf=!t.checked;changed();return}
+  if(t.dataset.v){x.v[t.dataset.v]=t.dataset.v==='tax'?(+t.value||0):t.value;changed();if(t.dataset.v==='date'&&x.v.due&&!x.v._dueSet)x.v.due=blAddDays(t.value,blNet());if(t.dataset.v==='due')x.v._dueSet=1;blSoft();return}
+  const ln=t.closest('.blln');if(ln&&t.dataset.ln){const l=x.v.lines[+ln.dataset.i];l[t.dataset.ln]=t.dataset.ln==='q'||t.dataset.ln==='p'?(t.value===''?'':+t.value):t.value;const a=ln.querySelector('.blla');if(a)a.textContent=money2((+l.q||0)*(+l.p||0));changed();blSoft()}});
+ v.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.classList.contains('mailB'))return;const b=blData();
+  if(t.dataset.p){const S={'5050':[['Deposit at signing',50],['Balance at completion',50]],'304030':[['Deposit at signing',30],['Progress: roof dried in',40],['Balance at completion',30]],'100':[['Due at completion',100]]}[t.dataset.p];if(!S)return;
+   const go=()=>{b.ms=b.ms.filter(m=>b.inv.some(v=>v.ms===m.id)).concat(S.map(([d,pct])=>({id:uid(),d,pct})));changed();renderBilling()};if(b.ms.some(m=>!b.inv.some(v=>v.ms===m.id)))dialog('Replace milestones?','<p style="margin:0">Replace the milestones that don’t have an invoice yet?</p>',go,'Replace');else go();return}
+  if(t.dataset.l2==='jpay')return blPayDlg(null);
+  if(t.id==='blMsAdd'){b.ms.push({id:uid(),d:'',pct:''});changed();renderBilling();return}
+  const mr=t.closest('.blmsr');if(mr){const m=b.ms[+mr.dataset.i];
+   if(t.dataset.m==='x'){if(b.inv.some(v=>v.ms===m.id)){toast('This milestone has an invoice. Delete the invoice first.');return}b.ms.splice(+mr.dataset.i,1);changed();renderBilling();return}
+   if(t.dataset.m==='open'){const v=b.inv.find(x=>x.ms===m.id);blSel=v&&v.id;renderBilling();return}
+   if(t.dataset.m==='make'){if(!(+m.pct>0)){toast('Enter the percent for this milestone first');return}const s=jobSum(P,compute(P)),amt=blR2(s.contract*(+m.pct)/100);
+    blNew('ms',[{d:`${m.d||'Milestone'}: ${num(+m.pct,1)}% of the contract sum (${money2(s.contract)})`,q:1,u:'ls',p:amt}],m.d||'Milestone',{ms:m.id});return}}
+  if(t.dataset.o){const pr=P.prop||{},mt=P.maint;let s;try{s=jobSum(P,compute(P))}catch(_){s={contract:0}}
+   if(t.dataset.o==='prop')blNew('once',[{d:(pr.type==='repair'?'Roof repairs':'Roofing work')+' per proposal'+(pr.proj?': '+pr.proj:''),q:1,u:'ls',p:blR2(s.contract)}],pr.type==='repair'?'Roof repairs':'Roofing work');
+   if(t.dataset.o==='mv'){const last=(mt.visits||[]).filter(x=>x.date).sort((a,b2)=>String(b2.date).localeCompare(String(a.date)))[0],over=last?Math.max(0,(+last.hrs||0)-(+mt.hrs||0)):0,L=[{d:'Preventative maintenance visit'+(last?' ('+blFmt(last.date)+')':''),q:1,u:'visit',p:+mt.price||0}];if(over)L.push({d:`Additional labor beyond the ${mt.hrs} included man-hours`,q:over,u:'hr',p:90});blNew('once',L,'Preventative maintenance')}
+   if(t.dataset.o==='my')blNew('once',[{d:`Preventative maintenance agreement, ${mt.freq} visit${mt.freq>1?'s':''} per year`,q:1,u:'yr',p:mtAnnual(mt)}],'Preventative maintenance (annual)');
+   if(t.dataset.o==='tm')blNew('once',[{d:'Service labor, regular hours (2 man-hour minimum)',q:2,u:'hr',p:90},{d:'Drive time',q:1,u:'hr',p:90},{d:'Materials',q:1,u:'ls',p:0}],'Service call');
+   if(t.dataset.o==='blank')blNew('once',null,'');return}
+  const row=t.closest('.blrow');if(!row)return;const id=row.dataset.id;
+  if(t.dataset.l==='sel'){blSel=blSel===id?null:id;renderBilling();return}
+  const x=blFind(id);if(!x)return;
+  if(t.dataset.l==='pay')return blPayDlg(x);
+  if(t.dataset.l==='px'){blPayDel(x,+t.dataset.i);return}
+  if(t.dataset.l==='sent'){x.v.sent=x.v.sent?'':todayStr();changed();renderBilling();return}
+  if(t.dataset.l==='app'){appSel=x.i;$('blProg').scrollIntoView({behavior:'smooth'});blData().method='progress';renderBilling();return}
+  if(t.dataset.l==='ln'){x.v.lines.push({d:'',q:1,u:'ea',p:0});changed();renderBilling();return}
+  if(t.dataset.l==='lab'){x.v.lines.push({d:'Labor, regular hours',q:1,u:'hr',p:90});changed();renderBilling();return}
+  if(t.dataset.l==='lab2'){x.v.lines.push({d:'Labor, after hours / weekend / holiday',q:1,u:'hr',p:150});changed();renderBilling();return}
+  if(t.dataset.l==='mat'){x.v.lines.push({d:'Materials',q:1,u:'ls',p:0});changed();renderBilling();return}
+  if(t.dataset.l==='lx'){x.v.lines.splice(+t.closest('.blln').dataset.i,1);changed();renderBilling();return}
+  if(t.dataset.l==='del'){dialog('Delete invoice?',`<p style="margin:0">Delete ${x.no?'invoice #'+esc(x.no):'this invoice'} (${money2(x.amt)})${x.paid?' and its recorded payments':''}?</p>`,()=>{const b2=blData();b2.inv=b2.inv.filter(v=>v.id!==id);blSel=null;changed();renderBilling()},'Delete');return}
+  if(t.dataset.l==='pdf'){(async()=>{const t0=t.textContent;t.disabled=true;t.textContent='Creating…';try{const blob=await invPDF(x.v);await save(fname(P.name)+' Invoice'+(x.v.no?' '+x.v.no:'')+' '+(x.v.date||todayStr())+'.pdf',blob);if(!x.v.sent){x.v.sent=todayStr();changed();renderBilling()}}catch(err){toast('Could not create the PDF: '+(err&&err.message||'error'))}finally{t.disabled=false;t.textContent=t0}})();return}})}
+// light refresh while typing (totals and status only, keeps the focused field)
+function blSoft(){clearTimeout(blSoft.t);blSoft.t=setTimeout(()=>{const a=document.activeElement,k=a&&(a.dataset.v||a.dataset.ln||a.dataset.a),li=a&&a.closest('.blln')?a.closest('.blln').dataset.i:null,pos=a&&a.selectionStart;renderBilling();
+ const f=k&&(li!==null?document.querySelector(`#blEd .blln[data-i="${li}"] [data-ln="${k}"]`):document.querySelector(`#blEd [data-v="${k}"],#blEd [data-a="${k}"]`));if(f){f.focus();try{if(pos!=null)f.setSelectionRange(pos,pos)}catch(_){}}},900)}
+blWire();
+// ---- A/R overview on the Bids page: every job's billed invoices and pay applications, aged by days past due ----
+const ARB=[['cur','Current'],['b30','1–30'],['b60','31–60'],['b90','61–90'],['b90p','Over 90']];
+let arOpen=false,arView='jobs';
+function arBucket(due){const d=daysTo(due);if(d===null||d>=0)return'cur';const late=-d;return late<=30?'b30':late<=60?'b60':late<=90?'b90':'b90p'}
+function arData(){const jobs=[],items=[],T={billed:0,paid:0,owed:0,draft:0,cur:0,b30:0,b60:0,b90:0,b90p:0};
+ for(const p of Object.values(projects||{})){if(!((p.bill&&p.bill.inv&&p.bill.inv.length)||(p.jcost&&p.jcost.apps&&p.jcost.apps.length)))continue;
+  let L;try{L=blLedger(p)}catch(e){continue}const J={p,billed:0,paid:0,owed:0,draft:0,cur:0,b30:0,b60:0,b90:0,b90p:0,contract:0};
+  try{const sv=P;P=p;try{J.contract=+(p.prop&&p.prop.base)||p.total||0;const co=(p.jcost&&p.jcost.cos||[]).filter(c=>c.st==='Approved').reduce((t,c)=>t+coAmt(c),0);J.contract+=co}finally{P=sv}}catch(e){J.contract=p.total||0}
+  for(const x of L){if(!x.sentOk){J.draft+=x.amt;continue}J.billed+=x.amt;J.paid+=x.paid;if(Math.abs(x.bal)>0.005){J.owed+=x.bal;const b=arBucket(x.due);J[b]+=x.bal;items.push({p,x,b,late:Math.max(0,-(daysTo(x.due)||0))})}}
+  if(!J.billed&&!J.draft)continue;jobs.push(J);for(const k of Object.keys(T))T[k]+=J[k]||0}
+ jobs.sort((a,b)=>b.owed-a.owed);items.sort((a,b)=>b.late-a.late||String(a.x.due).localeCompare(String(b.x.due)));return{jobs,items,T}}
+function renderAR(){const box=$('arBox');if(!box)return;const {jobs,items,T}=arData();if(!jobs.length){box.hidden=true;box.innerHTML='';return}box.hidden=false;
+ const late=T.b30+T.b60+T.b90+T.b90p,c=v=>Math.abs(v)>0.005?money2(v):'–';
+ box.innerHTML=`<details class="ar"${arOpen?' open':''}><summary><b>Accounts receivable</b><span class="arS">${money2(T.owed)} owed${late>0.005?` · <b style="color:var(--red)">${money2(late)} past due</b>`:''}</span></summary>
+ <div class="arB">${ARB.map(([k,n])=>`<div class="arT${k!=='cur'&&T[k]>0.005?' late':''}"><span>${n}${k==='cur'?'':' days'}</span><b>${c(T[k])}</b></div>`).join('')}</div>
+ <div class="arTot"><span>All jobs: billed <b>${money2(T.billed)}</b></span><span>paid <b>${money2(T.paid)}</b></span><span>owed <b>${money2(T.owed)}</b></span>${T.draft>0.005?`<span class="note">${money2(T.draft)} in invoices not sent yet</span>`:''}</div>
+ <div class="btns"><button data-arv="jobs" class="${arView==='jobs'?'pri':''}">By job</button><button data-arv="items" class="${arView==='items'?'pri':''}">Open invoices (${items.length})</button><button data-arv="csv">Export A/R (CSV)</button></div>
+ ${arView==='jobs'?`<div class="arJ"><div class="arR arH"><span>Job</span><span>Contract</span><span>Billed</span><span>Paid</span><span>Owed</span>${ARB.map(([k,n])=>`<span>${n}</span>`).join('')}</div>${jobs.map(J=>`<button class="arR" data-arp="${esc(J.p.id)}" title="Open ${esc(J.p.name)} billing"><span class="arN">${esc(J.p.name||'Untitled')}</span><span data-l="Contract">${c(J.contract)}</span><span data-l="Billed">${c(J.billed)}</span><span data-l="Paid">${c(J.paid)}</span><span data-l="Owed"><b>${c(J.owed)}</b></span>${ARB.map(([k,n])=>`<span data-l="${n}" class="${k!=='cur'&&J[k]>0.005?'arL':''}">${c(J[k])}</span>`).join('')}</button>`).join('')}</div>`
+ :`<div class="arJ">${items.length?items.map(({p,x,b,late})=>`<button class="arI" data-arp="${esc(p.id)}" data-ari="${esc(x.id)}"><span class="arN">${esc(p.name||'Untitled')}</span><span>${x.no?'#'+esc(x.no)+' · ':''}${esc(x.desc)}</span><span class="note">billed ${esc(blFmt(x.date))} · due ${esc(blFmt(x.due))}${x.paid>0?' · paid '+money2(x.paid)+' of '+money2(x.amt):''}</span><b class="${b!=='cur'?'arL':''}">${money2(x.bal)}${late?` · ${late} day${late>1?'s':''} late`:''}</b></button>`).join(''):'<p class="note">Nothing owed.</p>'}</div>`}</details>`;
+ box.querySelector('details').ontoggle=e=>{arOpen=e.target.open};
+ box.onclick=async e=>{const v=e.target.closest('[data-arv]');if(v){if(v.dataset.arv==='csv')return arCSV(items);arView=v.dataset.arv;renderAR();return}
+  const r=e.target.closest('[data-arp]');if(!r)return;const id=r.dataset.arp;if(!projects[id])return;await openProject(id);if(P&&P.id===id){blSel=r.dataset.ari||null;setTab('bill');if(blSel)setTimeout(()=>{const el=document.querySelector('#blLog .blrow.on');if(el)el.scrollIntoView({block:'center'})},120)}}}
+function arCSV(items){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Job','Customer','Invoice #','Description','Invoice date','Due date','Amount','Paid','Balance','Days late','Aging']];
+ for(const {p,x,b,late} of items)rows.push([p.name,(p.prop&&p.prop.to)||p.client||'',x.no,x.desc,x.date,x.due,x.amt.toFixed(2),x.paid.toFixed(2),x.bal.toFixed(2),late,(ARB.find(a=>a[0]===b)||[])[1]]);
+ save('TRG A-R '+todayStr()+'.csv',rows.map(r=>r.map(q).join(',')).join('\r\n'))}
+
+function acctOut(){const n=(window.trgFS&&window.trgFS.pending&&window.trgFS.pending())||0;dialog('Sign out?',`<p style="margin:0">Sign out of ${esc((window.trgUser&&trgUser())||'this account')}? You can sign back in with another Roof Generals account (for example joe@theroofgenerals.com).${n?' <b>Some changes haven’t reached OneDrive yet: stay signed in until they finish.</b>':''}</p>`,()=>window.trgSignOut(),'Sign out')}
+function acctLine(){const e=$('acctLine');if(!e)return;const u=window.trgUser&&trgUser();if(!u||!window.trgSignOut){e.hidden=true;return}e.hidden=false;e.innerHTML=`Signed in as <b>${esc(u)}</b> · <button id="acctOut" style="font-size:13px;padding:3px 10px;min-height:30px">Sign out / switch account</button>`;$('acctOut').onclick=acctOut}
+renderProjects=(f=>function(){const r=f.apply(this,arguments);try{acctLine()}catch(e){}try{renderAR()}catch(e){console.warn('A/R',e)}return r})(renderProjects);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
@@ -2452,16 +2719,16 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['bill','Billing & invoices'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
  const sheet=document.createElement('div');sheet.id='pmore';sheet.hidden=true;
- sheet.innerHTML='<div class="pm-in">'+MORE.map(([t,n])=>`<button data-pt="${t}">${n}</button>`).join('')+'<button data-pm="feat">Features</button><button data-pm="close" class="pm-x">Close</button></div>';
+ sheet.innerHTML='<div class="pm-in">'+MORE.map(([t,n])=>`<button data-pt="${t}">${n}</button>`).join('')+'<button data-pm="feat">Features</button>'+(window.trgSignOut?'<button data-pm="out">Sign out / switch account</button>':'')+'<button data-pm="close" class="pm-x">Close</button></div>';
  document.body.appendChild(sheet);
  const go=t=>{const b=document.querySelector(`#tabs [data-tab="${t}"]`);if(b)b.click();else setTab(t);sheet.hidden=true;window.scrollTo(0,0)};
  bar.onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;if(b.dataset.pt==='more'){sheet.hidden=!sheet.hidden;return}go(b.dataset.pt)};
- sheet.onclick=e=>{const b=e.target.closest('[data-pt],[data-pm]');if(e.target===sheet||(b&&b.dataset.pm==='close')){sheet.hidden=true;return}if(!b)return;if(b.dataset.pm==='feat'){sheet.hidden=true;$('featBtn').click();return}go(b.dataset.pt)};
+ sheet.onclick=e=>{const b=e.target.closest('[data-pt],[data-pm]');if(e.target===sheet||(b&&b.dataset.pm==='close')){sheet.hidden=true;return}if(!b)return;if(b.dataset.pm==='feat'){sheet.hidden=true;$('featBtn').click();return}if(b.dataset.pm==='out'){sheet.hidden=true;acctOut();return}go(b.dataset.pt)};
  /* v2.15: new-bid form folds away so the bid list shows first; quick Create PDF button on Proposal */
  const nf=$('newForm');if(nf){const nb=document.createElement('button');nb.id='pnew';nb.type='button';nb.textContent='+ New bid';nf.parentNode.insertBefore(nb,nf);nf.classList.add('pcol');
   nb.onclick=()=>{const c=nf.classList.toggle('pcol');nb.textContent=c?'+ New bid':'Cancel new bid';if(!c)setTimeout(()=>{const i=nf.querySelector('input');if(i)i.focus()},50)};
@@ -2964,7 +3231,7 @@ function areaRow(a){const sf=areaSF(a);return`<div class="row${sel&&sel.id===a.i
  <div class="rt"><span class="sw" style="background:${a.deduct?'#b3261e':areaColor(a)}"></span><input data-k="name" value="${esc(a.name)}" aria-label="Area name"><span class="v" data-v>${a.deduct?'− ':''}${num(sf)} SF</span>${a.pts.length&&!a.deduct&&sf?`<span class="note" style="flex:none">${num(perimLF(a))} LF</span>`:''}${a.pts.length?'<button data-act="go">View</button>':''}<button data-act="cust" title="See or change the parts list for this job only (for example when the spec calls for a different detail)">${condOf('area',a).custom?'Parts ✎':'Parts'}</button><button data-act="fold" title="Show or hide this area's settings" aria-label="Show or hide settings">${FOLD.has(a.id)&&!(sel&&sel.id===a.id)?'▸':'▾'}</button><button data-act="del" aria-label="Delete">✕</button></div>
  <div class="fsum note">${esc(foldSum(a))}</div>
  <div class="rg"><label class="full">Roof system<select data-k="cond">${condOpts('area',a.cond)}</select></label>${memSel(a)}${adhSel(a)}
- <label>Insulation layers<select data-k="layers">${opts({0:'None',1:'1 layer',2:'2 layers',3:'3 layers'},a.layers)}</select></label>${+a.layers?`<label>${isEps(a)?'EPS':'Polyiso'} thickness · R-${num(areaR(a),1)}<select data-k="insT">${opts(Object.fromEntries(ISOT.map(t=>[t,t+'″ (R-'+(isEps(a)?num(EPSR[a.insType]*t,1):LTTR[t])+' each)'])),insT(a))}</select></label>`:''}${+a.layers||(a.taper&&a.taper.on)?`<label>Insulation type<select data-k="insType">${opts({'':'Polyiso',eps1:'EPS Type I · quote',eps2:'EPS Type II · quote',eps9:'EPS Type IX · quote'},a.insType||'')}</select></label>`:''}<label>Tear-off<select data-k="tear">${opts({0:'None (new / recover)',1:'1 layer',2:'2 layers'},a.tear)}</select></label>${+a.tear&&!a.deduct?`<label>Existing roof<select data-k="tearType">${opts(TEARS,a.tearType||'sp')}</select></label>`:''}
+ <label>Insulation layers<select data-k="layers">${opts({0:'None',1:'1 layer',2:'2 layers',3:'3 layers'},a.layers)}</select></label>${+a.layers?`<label>${isEps(a)?'EPS':'Polyiso'} thickness · R-${num(areaR(a),1)}<select data-k="insT">${opts(Object.fromEntries(ISOT.map(t=>[t,t+'″ (R-'+(isEps(a)?num(EPSR[a.insType]*t,1):LTTR[t])+' each)'])),insT(a))}</select></label>`:''}${+a.layers||(a.taper&&a.taper.on)?`<label>Insulation type<select data-k="insType">${opts({'':'Polyiso',eps1:'EPS Type I · quote',eps2:'EPS Type II · quote',eps9:'EPS Type IX · quote'},a.insType||'')}</select></label>`:''}<label>Tear-off<select data-k="tear">${opts({0:'None (new / recover)',1:'1 layer',2:'2 layers'},a.tear)}</select></label>${+a.tear&&!a.deduct?`<label>Existing roof<select data-k="tearType">${opts(TEARS,a.tearType||'sp')}</select></label>`:''}${a.deduct?'':`<label title="Insulation that stays in place (strip the membrane only, or recover). Counted in fastener lengths and at R-5 per inch.">Existing insulation to remain (in.)<input type="number" min="0" step="0.25" data-k="exIns" value="${+a.exIns>0?esc(a.exIns):''}" placeholder="0"></label>${+a.tear?'':`<label title="For a recover: the old roof the new system goes over. Counted in fastener lengths.">Existing roof left in place<select data-k="exRoof">${opts(EXR,a.exRoof||'')}</select></label>`}`}
  <label>Cover board<select data-k="cover">${opts({'':'None',hd:'½″ HD polyiso',dens:'½″ DensDeck Prime'},a.cover===true?'hd':(a.cover||''))}</select></label>${a.deduct?'':`<label>Labor $/sq (this area)<input type="number" min="0" step="1" data-k="labSq" value="${+a.labSq>0?esc(a.labSq):''}" placeholder="${+P.labSq>0?'job rate $'+num(P.labSq):'price book'}"></label>`}<label class="ck full"><input type="checkbox" data-k="tb"${a.tb?' checked':''}> ½″ DensDeck thermal barrier (on deck, under insulation)</label><label class="ck"><input type="checkbox" data-k="vb"${a.vb?' checked':''}> Vapor barrier (725TR)</label><label class="ck"><input type="checkbox" data-k="deduct"${a.deduct?' checked':''}> Deduct (opening)</label>
  <label class="full">${a.pts.length?'Override SF':'Area SF'}<input type="number" min="0" data-k="manual" value="${hasManual(a.manual)?esc(a.manual):''}" placeholder="${a.pts.length?'measured':'0'}"></label>${!a.deduct&&P.areas.filter(x=>!x.deduct).length>1?'<button data-act="copyall" class="full" style="min-height:34px" title="Use this roof system, insulation, cover board, tear-off and labor rate on every other roof area">Copy this build-up to the other roof areas</button>':''}</div>${tapHTML(a)}</div>`}
 function lineRow(l){const c=condOf('line',l);return`<div class="row${sel&&sel.id===l.id?' on':''}" id="r-${esc(l.id)}" data-col="lines" data-id="${esc(l.id)}">
@@ -3298,7 +3565,7 @@ function scopeText0(){const pr=P.prop||{},type=pr.type||'owner',gc=type==='gc',r
  sec('Summary',[`Provide all labor, materials, equipment, and supervision to ${tear.length?`remove the existing roofing${many&&tear.length<live.length?` on ${nm(tear)}`:''} and `:''}install a new low-slope roof assembly over the ${deck} deck${gc?' provided by others':''}, consisting of ${parts.join(', ')}, flashings, and closeout${gc?', per the Contract Documents listed above':''}.`,...(many?live.map(a=>`${a.name}: approx. ${num(areaSF(a))} SF, ${condOf('area',a).name}.`):[])]);
  if(gc)sec('Submittals & Coordination',['Product data/SDS for all roofing and sheet-metal products; manufacturer warranty sample.',`Wind-uplift design / fastening schedule per ${+w.wind||90} mph requirements for field, perimeter, and corner zones.`,P.lines.some(l=>lineLF(l)&&/^(edge|wall|coping)/.test(condOf('line',l).id))&&'ANSI/SPRI ES-1 engineered edge detail.',`Shop drawings: ${tap.length?'insulation/taper layout, ':''}membrane layout, edge and flashing details.`,'Attend the pre-roofing conference; coordinate curbs, RTU rails, drains, vents, and electrical penetrations with other trades before membrane work.']);
  if(gc)sec('Substrate Acceptance',['Deck, curbs, and drain bodies furnished and installed by others. Roofing will begin once the deck is complete, dry, and accepted in writing.','Deck to be clean, properly fastened/cured, and free of fins or protrusions. Correction of deficient substrate is by others.',j.deck==='conc'&&live.some(a=>attOf(condOf('area',a))==='ad'||ai(a))&&'Concrete deck: moisture testing per manufacturer requirements before adhered applications, by others.']);
- if(!gc&&tear.length)sec('Removal of Existing Roof',[...grp(tear,a=>`${a.tear} layer${a.tear>1?'s':''} of existing ${(TEARS[a.tearType||'sp']||'').toLowerCase()} roofing`).map(([t,L])=>`Remove ${t} down to the ${deck} deck${tag(L)} and dispose of all debris off site.`),'Inspect the deck after tear-off. Damaged or deteriorated deck is replaced only with the owner’s approval, at the unit prices below.','Open only as much roof as can be made watertight the same day; install temporary tie-ins and night seals daily.']);
+ if(!gc&&tear.length)sec('Removal of Existing Roof',[...grp(tear,a=>`${a.tear} layer${a.tear>1?'s':''} of existing ${(TEARS[a.tearType||'sp']||'').toLowerCase()} ${+a.exIns>0?'membrane, insulation to remain':'roofing'}`).map(([t,L])=>{const ex=+L[0].exIns||0;return ex>0?`Remove ${t.replace(', insulation to remain','')} down to the existing insulation${tag(L)}, which stays in place (about ${num(ex,2)}″), and dispose of all debris off site. Existing insulation found wet or damaged is removed and replaced only with the owner’s approval, at the unit prices below.`:`Remove ${t} down to the ${deck} deck${tag(L)} and dispose of all debris off site.`}),'Inspect the deck after tear-off. Damaged or deteriorated deck is replaced only with the owner’s approval, at the unit prices below.','Open only as much roof as can be made watertight the same day; install temporary tie-ins and night seals daily.']);
  if(!gc&&live.some(rc))sec('Preparation of Existing Roof',[`Prepare the existing roof${tag(live.filter(rc))} to receive the recover system: remove loose debris and ballast, cut out blisters and wet areas, and install a ½″ HD recovery board fastened through the existing roof.`,'Wet insulation found during the work is removed and replaced only with the owner’s approval, at the unit prices below.']);
  if(anyVB)sec('Vapor Retarder',[`Install self-adhered vapor retarder (${W_(P).mfr==='versico'?'Versico VapAir Seal 725TR':W_(P).mfr==='gaf'?'GAF SA VR XL':'Carlisle 725TR'}) over the ${anyTB?'deck sheathing':deck+' deck'}, ${W_(P).mfr==='gaf'?'':'primed, '}lapped and sealed at all seams, penetrations, and perimeters${tag(live.filter(a=>a.vb))}.`]);
  const ins=[anyTB&&`Install (1) layer of ½″ DensDeck sheathing over the ${deck} deck${tag(live.filter(a=>a.tb))}.`,...lys.map(([t,L])=>`Install ${t}${tag(L)}.`),...tap.map(a=>{const s=tapScope(a,tag);return isEps(a)&&typeof s==='string'?s.replace(/polyisocyanurate|polyiso/g,'EPS'):s}),live.some(a=>+a.layers>1)&&'Stagger and offset joints between layers; no joint in the upper layer aligns with a joint in the lower layer.'];
