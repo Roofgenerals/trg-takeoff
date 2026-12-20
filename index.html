@@ -3317,7 +3317,7 @@ const FAMRX={tpo:/\bTPO\b/,pvc:/\bPVC\b/,epdm:/\bEPDM\b/};
 function accFam(c){if(!c)return null;const hit=t=>Object.keys(FAMRX).filter(f=>FAMRX[f].test(t||''));const nf=hit(c.name);if(nf.length===1)return nf[0];if(nf.length)return null;
  const n={};for(const m of c.comps){if(m.k==='walk_roll')continue;const it=item(m.k),h=hit(it&&it.n);if(h.length===1)n[h[0]]=(n[h[0]]||0)+1}const k=Object.keys(n);return k.length===1?k[0]:null}
 const accBase=id=>String(id).replace(/_(tpo|pvc|epdm)(?=_|$)/,'');
-function accTo(kind,id,f){const L=CONDS[kind]||[],c=L.find(x=>x.id===id),cf=accFam(c);if(!cf||cf===f)return id;const b=accBase(id),t=L.find(x=>x.id!==id&&accBase(x.id)===b&&accFam(x)===f);return t?t.id:id}
+function accTo(kind,id,f){const L=CONDS[kind]||[],c=L.find(x=>x.id===id),cf=accFam(c);if(!cf||cf===f)return id;const b=accBase(id),t=L.find(x=>x.id!==id&&accBase(x.id)===b&&accFam(x)===f)||L.find(x=>x.id!==id&&accBase(x.id)===b.replace(/_(unc|ps)$/,'')&&accFam(x)===f);return t?t.id:id}
 const topFam=fa=>Object.keys(fa||{}).filter(f=>fa[f]>0).sort((x,y)=>fa[y]-fa[x])[0]||null;
 function accMis(fa){const fs=Object.keys(fa||{}).filter(f=>fa[f]>0),top=topFam(fa),out=[];if(!top||!P)return out;
  for(const[kind,col,qf]of[['line','lines',lineLF],['count','counts',countQty]])for(const o of P[col]){if(!qf(o))continue;const c=condOf(kind,o),cf=accFam(c);if(cf&&!fs.includes(cf))out.push({kind,o,c,cf,to:accTo(kind,c.id,top)})}return out}
