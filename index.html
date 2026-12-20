@@ -303,7 +303,11 @@ nav button[data-tab="docs"]::before,nav button[data-tab="conds"]::before{content
 .odpi{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;background:var(--bg);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 10px;min-height:48px;font:inherit;color:var(--ink);cursor:pointer}
 .odpi .ic{font-size:11px;font-weight:800;text-align:center}.odpi .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.odpi .sz{font-size:12px;color:var(--mute,#777)}.odpi.on{background:light-dark(#f4ecd0,#2e2712)}.odpi.fo .nm{font-weight:600}.odpi:disabled{opacity:.45;cursor:default}
 </style>
-<style id="mobileCss">@media (max-width:760px){
+<style id="ph217">
+#phChip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:55;background:#111;color:#e2bf4a;border:1.5px solid #c9a227;border-radius:22px;padding:0 18px;min-height:42px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.45);max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phLow{color:#e2bf4a!important;font-weight:700;font-size:14px!important}
+.phFlash{outline:3px solid #c9a227;outline-offset:2px;transition:outline-color 1s}
+</style><style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
  header{flex-wrap:wrap;gap:6px!important;padding:8px 10px!important}
@@ -2113,7 +2117,7 @@ ov.addEventListener('pointerdown',e=>{
   if(sel){sel=null;updateToolUI();drawOverlay();renderSide()}
   if(e.pointerType==='mouse'){const st=$('stage');drag={x:e.clientX,y:e.clientY,l:st.scrollLeft,t:st.scrollTop};ov.setPointerCapture(e.pointerId)}return}
  e.preventDefault();const now=Date.now(),dbl=now-lastDown<300;lastDown=now;
- if(tool==='lowedge'){const a=P.areas.find(x=>x.id===lowArea);if(!a)return;const p=rawPt(e),pp=pairs(a.pts);let best=18/zoom,bi=-1;pp.forEach((v,i)=>{const w=pp[(i+1)%pp.length],d=segDist(p[0],p[1],v[0],v[1],w[0],w[1]);if(d<best){best=d;bi=i}});if(bi<0)return;const ed=a.taper.edges||(a.taper.edges=[]),k=ed.indexOf(bi);if(k>=0)ed.splice(k,1);else ed.push(bi);changed();drawOverlay();renderSide();return}
+ if(tool==='lowedge'){const a=P.areas.find(x=>x.id===lowArea);if(!a)return;const p=rawPt(e),pp=pairs(a.pts);let best=18*(typeof TCH!=='undefined'?TCH:1)/zoom,bi=-1;pp.forEach((v,i)=>{const w=pp[(i+1)%pp.length],d=segDist(p[0],p[1],v[0],v[1],w[0],w[1]);if(d<best){best=d;bi=i}});if(bi<0)return;const ed=a.taper.edges||(a.taper.edges=[]),k=ed.indexOf(bi);if(k>=0)ed.splice(k,1);else ed.push(bi);changed();drawOverlay();renderSide();return}
  if(tool==='fill'){const p=rawPt(e);autoArea(p,e.shiftKey);return}
  if(tool==='line'&&edgePick){const p=rawPt(e),ed=nearestEdge(p,16/zoom);if(!ed){toast('Click on the edge of a roof area');return}const[a,b]=ed,near=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1])<0.5;
   if(!temp.length)temp=[...a,...b];else{const last=[temp[temp.length-2],temp[temp.length-1]];if(near(last,a))temp.push(...b);else if(near(last,b))temp.push(...a);else{finish();temp=[...a,...b]}}drawOverlay();return}
@@ -2634,6 +2638,31 @@ async function odPlans(files){let first=null;for(const f of files){const id0=awa
 function odButtons(){const on=odOK();document.querySelectorAll('.odbtn').forEach(b=>b.hidden=!on)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-odpick]');if(!b)return;if(!P){toast('Open or create a project first');return}
  if(b.dataset.odpick==='plans')odPick({plans:true,onFiles:odPlans});else odPick({plans:false,onFiles:fs=>docAdd(fs,$('dcCat')?$('dcCat').value:'')})});
+
+/* v2.17 phone helpers: the roof-area cards (assembly, tapered, low edges) sit far below the plan on a phone.
+   - A floating chip over the plan: "Roof system & tapered ›" (or "Edit <area> ›" when one is selected) jumps to its card.
+   - Pick low edges scrolls up to the plan, says what to tap, and returns to the card when you tap Finish/Done. */
+(function(){
+ const coarse=()=>window.matchMedia&&matchMedia('(pointer:coarse)').matches&&innerWidth<900;
+ const nm=o=>o&&(o.name||'Roof area');
+ function cardGo(id){if(!id)return;if(typeof FOLD!=='undefined'&&FOLD.has(id)){FOLD.delete(id);renderSide()}
+  const r=$('r-'+id);if(r){r.scrollIntoView({block:'start',behavior:'smooth'});r.classList.add('phFlash');setTimeout(()=>r.classList.remove('phFlash'),1400)}}
+ function areasGo(){const h=[...document.querySelectorAll('#side h3')].find(x=>/^Roof areas/.test(x.textContent));if(h)h.scrollIntoView({block:'start',behavior:'smooth'})}
+ let chip=null,stageVis=false;
+ function chipUpd(){if(!chip)return;const on=coarse()&&typeof tab!=='undefined'&&tab==='takeoff'&&P&&tool==='pan'&&stageVis&&(P.areas.length||P.lines.length);
+  chip.hidden=!on;if(!on)return;const o=sel&&(sel.col==='areas'||sel.col==='lines')&&(P[sel.col]||[]).find(x=>x.id===sel.id);
+  chip.textContent=o?(sel.col==='areas'?'Edit '+nm(o)+': system & tapered ›':'Edit this run: assembly ›'):'Roof areas: system & tapered ›';chip.dataset.id=o?o.id:''}
+ function init(){const st=$('stage');if(!st||chip)return;chip=document.createElement('button');chip.id='phChip';chip.type='button';chip.hidden=true;document.body.appendChild(chip);
+  chip.onclick=()=>{const id=chip.dataset.id;id?cardGo(id):areasGo()};
+  if(window.IntersectionObserver)new IntersectionObserver(es=>{stageVis=es[0].intersectionRatio>.35;chipUpd()},{threshold:[0,.35,.6]}).observe(st);else stageVis=true;chipUpd()}
+ const _u=updateToolUI;updateToolUI=function(){_u.apply(this,arguments);init();chipUpd()};
+ const _rs=renderSide;renderSide=function(){_rs.apply(this,arguments);chipUpd()};
+ const _st=setTool;setTool=function(t){const was=tool,la=lowArea;_st.apply(this,arguments);if(!coarse())return;
+  if(t==='lowedge'){setTimeout(()=>{const s=$('stage');if(s)s.scrollIntoView({block:'start',behavior:'smooth'});const a=P.areas.find(x=>x.id===lowArea);const msg='Tap the low edge(s) of '+nm(a)+' (gutter/scupper side) · tap again to remove · then Finish',tip=document.querySelector('#tchBar .tip');
+   if(tip){if(!tip.dataset.o)tip.dataset.o=tip.innerHTML;tip.textContent=msg;tip.classList.add('phLow')}else toast(msg)},60)}
+  else{const tip=document.querySelector('#tchBar .tip');if(tip&&tip.dataset.o){tip.innerHTML=tip.dataset.o;delete tip.dataset.o;tip.classList.remove('phLow')}
+   if(was==='lowedge'&&la)setTimeout(()=>{cardGo(la);setTimeout(()=>{const b=document.querySelector('#r-'+la+' [data-act=lowedge]');if(b)b.scrollIntoView({block:'center',behavior:'smooth'})},450)},250)}};
+})();
 
 function drawOverlay(){
  const sv=$('ov');if(!P||!planId||!W){sv.innerHTML='';return}
