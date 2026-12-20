@@ -1082,6 +1082,22 @@ const ITEMS=[
  ['mem_tpo_sat','TPO SAT self-adhered 60 mil membrane, 10′ × 100′ roll','roll',1910,'Material',1],
  ['mem_epdm_sat','EPDM SAT self-adhered 60 mil reinforced, 10′ × 100′ roll','roll',2380,'Material',1],
  ['mem_epdm_nr','EPDM 45 mil non-reinforced (ballasted), 20′ × 100′ roll','roll',1860,'Material',1],
+ ['mem_epdm_nr60','EPDM 60 mil non-reinforced (ballasted), 20′ × 100′ roll','roll',2420,'Material',1],
+ ['mem_epdm45_pt','EPDM 45 mil membrane, pre-taped (factory-applied SecurTAPE), 10′ × 100′ roll','roll',900,'Material',1],
+ ['mem_epdm45_w20','EPDM 45 mil membrane, 20′ × 100′ roll','roll',1640,'Material',1],
+ ['mem_epdm45_w20_pt','EPDM 45 mil membrane, pre-taped (factory-applied SecurTAPE), 20′ × 100′ roll','roll',1800,'Material',1],
+ ['mem_epdm_pt','EPDM 60 mil membrane, pre-taped (factory-applied SecurTAPE), 10′ × 100′ roll','roll',1060,'Material',1],
+ ['mem_epdm_w20','EPDM 60 mil membrane, 20′ × 100′ roll','roll',1960,'Material',1],
+ ['mem_epdm_w20_pt','EPDM 60 mil membrane, pre-taped (factory-applied SecurTAPE), 20′ × 100′ roll','roll',2120,'Material',1],
+ ['mem_epdm90_pt','EPDM 90 mil membrane, pre-taped (factory-applied SecurTAPE), 10′ × 100′ roll','roll',1530,'Material',1],
+ ['mem_epdm90_w20','EPDM 90 mil membrane, 20′ × 100′ roll','roll',2900,'Material',1],
+ ['mem_epdm90_w20_pt','EPDM 90 mil membrane, pre-taped (factory-applied SecurTAPE), 20′ × 100′ roll','roll',3060,'Material',1],
+ ['mem_epdm_nr_w10','EPDM 45 mil non-reinforced (ballasted), 10′ × 100′ roll','roll',930,'Material',1],
+ ['mem_epdm_nr_w10_pt','EPDM 45 mil non-reinforced (ballasted), pre-taped (factory-applied SecurTAPE), 10′ × 100′ roll','roll',1010,'Material',1],
+ ['mem_epdm_nr_pt','EPDM 45 mil non-reinforced (ballasted), pre-taped (factory-applied SecurTAPE), 20′ × 100′ roll','roll',2020,'Material',1],
+ ['mem_epdm_nr60_w10','EPDM 60 mil non-reinforced (ballasted), 10′ × 100′ roll','roll',1210,'Material',1],
+ ['mem_epdm_nr60_w10_pt','EPDM 60 mil non-reinforced (ballasted), pre-taped (factory-applied SecurTAPE), 10′ × 100′ roll','roll',1290,'Material',1],
+ ['mem_epdm_nr60_pt','EPDM 60 mil non-reinforced (ballasted), pre-taped (factory-applied SecurTAPE), 20′ × 100′ roll','roll',2580,'Material',1],
  ['iso','Polyiso 2.6″ (R-15), 4′ × 8′ board','board',36,'Material',1],
  ['cover','½″ HD cover board, 4′ × 8′','board',24,'Material',1],
  ['iso_1','Polyiso 1″ (LTTR R-5.7), 4′ × 8′ board','board',13.85,'Material',1],
@@ -1255,7 +1271,7 @@ function defaultConds(){
   extra.push({id:s+'_fb_ai',name:S+' FleeceBACK over adhered insulation',desc:`115-mil ${FBN} membrane and all insulation layers adhered with Flexible FAST adhesive (fully adhered assembly, no fasteners)`,comps:[cmp(FB[0],'sf',FB[1],10),cmp('fast_adh','sf',1/1900),...AI,...tape,...ins(),cmp('lab_fb','sq',1)]});
   if(s!=='pvc')extra.push({id:s+'_sat',name:S+' SAT, self-adhered',desc:`60-mil self-adhering ${S} membrane (Sure-${s==='tpo'?'Weld':'Seal'} SAT) over primed, mechanically fastened insulation and cover board`,comps:[cmp(s==='tpo'?'mem_tpo_sat':'mem_epdm_sat','sf',0.001,10),cmp('sat_primer','sf',1/2000),cmp('fast_ins','topBoards',9),cmp('plate_ins','topBoards',9),...ins(),cmp('lab_sat','sq',1)]});
   extra.push({id:s+'_rc',name:S+' recover, mechanically attached',desc:`${S} membrane mechanically attached over ½″ HD recovery board fastened through the existing roof`,comps:[cmp(mem,'sf',0.001,10),cmp('cover','sf',1/32,5),cmp('fast_ins','sf',5/32),cmp('plate_ins','sf',5/32),cmp('fast_mem','sf',MAF),cmp('plate_mem','sf',MAF),...tape,...ins(),cmp('lab_ma','sq',1)]});
-  if(s==='epdm')extra.push({id:'epdm_bal',name:'EPDM, ballasted',desc:'45-mil non-reinforced EPDM loose laid over loose-laid insulation, ballasted with river rock (about 10 lb/SF)',comps:[cmp('mem_epdm_nr','sf',0.0005,10),...tape,cmp('ballast','sf',0.005,5),...ins(),cmp('lab_bal','sq',1)]});
+  if(s==='epdm')extra.push({id:'epdm_bal',name:'EPDM, ballasted',desc:'60-mil non-reinforced EPDM loose laid over loose-laid insulation, ballasted with river rock (about 10 lb/SF)',comps:[cmp('mem_epdm_nr','sf',0.0005,10),...tape,cmp('ballast','sf',0.005,5),...ins(),cmp('lab_bal','sq',1)]});
   if(s!=='epdm')area.push({id:s+'_rb',name:S+', RhinoBond',desc:`${S} membrane induction welded (RhinoBond) to plates fastening the insulation`,comps:[cmp(mem,'sf',0.001,10),cmp('rb_plate','topBoards',8,15),cmp('fast_ins','topBoards',8,15),...ins(),cmp('lab_rb','sq',1)]});
  }
  area.push(...extra);{const fo={tpo:0,pvc:1,epdm:2};area.sort((a,b)=>fo[a.id.split('_')[0]]-fo[b.id.split('_')[0]])}
@@ -1624,8 +1640,9 @@ const TERMS={0:'No manufacturer warranty',10:'10-year',15:'15-year',20:'20-year'
 const ATTW={ma:'mechanically attached',ad:'fully adhered with bonding adhesive',rb:'induction welded (RhinoBond) to the insulation plates'};
 const defWarr=()=>({mfr:'carlisle',term:20,wind:90,hail:'0',punct:false});
 function W_(p){const w=(p&&p.warr)||defWarr();return w.mfr==='none'?{...w,term:0}:w}
-const FIXMEM={mem_tpo_fb:{f:'tpo',m:115},mem_pvc_fb:{f:'pvc',m:115},mem_epdm_fb:{f:'epdm',m:115},mem_tpo_sat:{f:'tpo',m:60},mem_epdm_sat:{f:'epdm',m:60},mem_epdm_nr:{f:'epdm',m:45}};
-function fixOf(c){for(const m of c.comps)if(FIXMEM[m.k])return FIXMEM[m.k];return null}
+const FIXMEM={mem_tpo_fb:{f:'tpo',m:115},mem_pvc_fb:{f:'pvc',m:115},mem_epdm_fb:{f:'epdm',m:115},mem_tpo_sat:{f:'tpo',m:60},mem_epdm_sat:{f:'epdm',m:60},mem_epdm_nr:{f:'epdm',m:45},mem_epdm_nr60:{f:'epdm',m:60}};
+const nrMil=a=>a&&+a.mil===45?45:60;
+function fixOf(c,a){for(const m of c.comps)if(FIXMEM[m.k])return m.k==='mem_epdm_nr'&&nrMil(a)===60?FIXMEM.mem_epdm_nr60:FIXMEM[m.k];return null}
 function famOf(c){for(const m of c.comps){if(MEMFAM[m.k])return MEMFAM[m.k].f;if(FIXMEM[m.k])return FIXMEM[m.k].f}return null}
 function attOf(c){if(/_rb$/.test(c.id)||c.comps.some(m=>m.k==='rb_plate'))return'rb';if(/_ad$|_fb|_sat|_ai$/.test(c.id)||c.comps.some(m=>/^adh_|^mem_.*_(fb|sat)$/.test(m.k)||(m.k==='fast_adh'&&m.b==='sf')))return'ad';return'ma'}
 function reqMil(f,w){const t=+w.term||0;let m;if(f==='epdm')m=t>=30?90:t>=20?60:45;else m=t>=25?80:t>=20?60:(f==='pvc'?50:45);if(t&&w.punct)m=Math.max(m,f==='epdm'?90:80);if(t&&f!=='epdm'){if(w.hail==='2')m=Math.max(m,80);else if(w.hail==='1')m=Math.max(m,60)}return m}
@@ -1689,9 +1706,9 @@ function compute(p){ADH_CTX='';
   if(a.tb&&L+(cov?1:0)>=0){add('tb_dens',sg*bpl);add(swapK(p,'fast_ins',1)[0],sg*bpl*5);add('plate_ins',sg*bpl*5)}
   if(f==='tpo'){add('tjc',sg*A*0.0022);add('cut_edge',sg*A/100/250+(a.deduct?0:perimLF(a)||4*Math.sqrt(A))/250)}
   if(f==='epdm')add('lap_sealant',sg*A/1000);
-  if(f==='pvc')add('tjc_pvc',sg*A*0.0022);if(f==='epdm'&&c.comps.some(m=>m.k==='seam_tape'))add('tjc_epdm',sg*A*(c.id==='epdm_bal'?0.0011:0.0022));
-  if(f==='epdm'&&c.comps.some(m=>m.k==='seam_tape')){const[pk,pr]=swapK(p,'epdm_primer',A*0.105/(at==='ma'?200:350));add(pk,sg*pr)}
-  for(const m of c.comps){let k=m.k,r=+m.r||0;if(k==='cover'&&a.cover==='dens')k='cover_dens';if(MEMFAM[k]&&f)k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,a.mil,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];
+  if(f==='pvc')add('tjc_pvc',sg*A*0.0022);if(f==='epdm'&&c.comps.some(m=>m.k==='seam_tape'))add('tjc_epdm',sg*A*2.2/(epW(a,c)*100));
+  if(f==='epdm'&&c.comps.some(m=>m.k==='seam_tape')){const[pk,pr]=swapK(p,'epdm_primer',A*epSeam(a,c)/(at==='ma'?200:350));add(pk,sg*pr)}
+  for(const m of c.comps){let k=m.k,r=+m.r||0;if(k==='cover'&&a.cover==='dens')k='cover_dens';if(k==='mem_epdm_nr'&&nrMil(a)===60)k='mem_epdm_nr60';if(f==='epdm'&&EPF[k]){const W=epW(a,c);r*=EPF[k]/W;k=epKey(k,W,epPT(a))}if(k==='seam_tape'&&m.b==='sf'&&f==='epdm'&&c.comps.some(z=>EPF[z.k]))r=epSeam(a,c)/100;if(MEMFAM[k]&&f)k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,a.mil,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];
    if(MAINLAB.has(k)&&p.labMode!=='hr'){const la=labArea(p,a),rt=+la.labSq>0?+la.labSq:+p.labSq>0?+p.labSq:(+item(k).p||0),key=k+'|'+rt+'|'+(+la.labSq>0?la.id:'');const g=mlab[key]||(mlab[key]={k,rt,own:+la.labSq>0?la.name:'',q:0});g.q+=sg*(B[m.b]||0)*r*(1+(+m.w||0)/100);continue}
    if(k==='iso')k=isoKey(insT(a));
    if(k==='dumpster'&&m.b==='tearSq')r*=TEARF[a.tearType]||1;
@@ -2806,7 +2823,8 @@ function adhWords(L){const j=JOB(P),W={solvent:'solvent-based bonding adhesive',
  const ad=L.filter(a=>attOf(condOf('area',a))==='ad'),g={};ad.forEach(a=>{const k=W[a.adh||j.adh]?(a.adh||j.adh):'solvent';(g[k]=g[k]||[]).push(a.name||'roof')});const ks=Object.keys(g);
  const s=ks.length>1?ks.map(k=>`${W[k]} (${g[k].join(', ')})`).join(' and '):W[ks[0]||'solvent'];const fl=j.adhF&&W[j.adhF]&&!ks.every(k=>k===j.adhF)?`; ${W[j.adhF]} at wall and curb flashings`:'';return s+' applied to both membrane and substrate'+fl}
 function adhSel(a){const c=condOf('area',a);if(!c||!c.comps.some(m=>/^adh_(tpo|epdm|pvc)$/.test(m.k)))return'';const j=JOB(P);return`<label class="full">Membrane adhesive (this area)<select data-k="adh">${opts(Object.assign({'':'Job setting: '+(ADHS[j.adh]||ADHS.solvent).split(' (')[0]},ADHS),a.adh||'')}</select></label>`}
-function memSel(a){const c=condOf('area',a),f=famOf(c);if(!f)return'';const fx=fixOf(c);if(fx)return`<div class="full note">Membrane: <b>${esc(item(c.comps.find(m=>FIXMEM[m.k]).k).n)}</b> (set by this roof system)</div>`;const w=W_(P),eff=effMil(f,a.mil,w),need=reqMil(f,w),pn=w.mfr==='none'?f.toUpperCase():MFR[w.mfr][f];return`<label class="full">Membrane${a.deduct?'':` · using <b style="color:var(--gold2)">${esc(pn)} ${eff}-mil</b>${(+w.term)?` (warranty min. ${need})`:''}`}<select data-k="mil"><option value=""${a.mil?'':' selected'}>Auto: warranty minimum (60-mil default)</option>${Object.keys(MILS[f]).map(m=>`<option value="${m}"${+a.mil===+m?' selected':''}>${m}-mil</option>`).join('')}</select></label>`}
+function memSel(a){return memSel0(a)+epOpts(a)}
+function memSel0(a){const c=condOf('area',a),f=famOf(c);if(!f)return'';const fx=fixOf(c,a);if(fx&&c.comps.some(m=>m.k==='mem_epdm_nr'))return`<label class="full">Membrane · using <b style="color:var(--gold2)">${nrMil(a)}-mil non-reinforced EPDM</b> (ballasted field sheet)<select data-k="mil"><option value=""${+a.mil===45?'':' selected'}>60-mil (standard)</option><option value="45"${+a.mil===45?' selected':''}>45-mil</option></select></label>`;if(fx)return`<div class="full note">Membrane: <b>${esc(item(c.comps.find(m=>FIXMEM[m.k]).k).n)}</b> (set by this roof system)</div>`;const w=W_(P),eff=effMil(f,a.mil,w),need=reqMil(f,w),pn=w.mfr==='none'?f.toUpperCase():MFR[w.mfr][f];return`<label class="full">Membrane${a.deduct?'':` · using <b style="color:var(--gold2)">${esc(pn)} ${eff}-mil</b>${(+w.term)?` (warranty min. ${need})`:''}`}<select data-k="mil"><option value=""${a.mil?'':' selected'}>Auto: warranty minimum (60-mil default)</option>${Object.keys(MILS[f]).map(m=>`<option value="${m}"${+a.mil===+m?' selected':''}>${m}-mil</option>`).join('')}</select></label>`}
 const FOLD=new Set();
 function foldSum(a){if(a.deduct)return'Deduct (opening)';const c=condOf('area',a);return[c.name,+a.layers?a.layers+' × '+insT(a)+'″ polyiso (R-'+num(areaR(a),1)+')':'no insulation',a.cover==='dens'?'DensDeck':a.cover?'HD cover':'',+a.tear?'tear-off '+a.tear:'recover / new',a.taper&&a.taper.on?'tapered':'',+a.labSq>0?'$'+num(a.labSq)+'/sq':''].filter(Boolean).join(' · ')}
 function areaRow(a){const sf=areaSF(a);return`<div class="row${sel&&sel.id===a.id?' on':''}${FOLD.has(a.id)&&!(sel&&sel.id===a.id)?' fold':''}" id="r-${esc(a.id)}" data-col="areas" data-id="${esc(a.id)}">
@@ -3173,7 +3191,17 @@ function scopeText(){const pr=P.prop||{},type=pr.type||'owner',gc=type==='gc',rp
  sec('Warranty',[`Contractor workmanship warranty: ${num(+prv(pr,'wk',2))} years from ${gc?'Substantial Completion of the roofing scope':'completion'}.`,+w.term&&M.w?`Manufacturer system warranty: ${M.n} ${w.term}-year ${M.w}, no dollar limit${+w.wind?`, wind speed coverage up to ${WINDS[w.wind].replace('Up to ','')}`:''}${w.hail!=='0'?`, hail coverage up to ${w.hail}″`:''}${w.punct?', accidental puncture coverage':''}, issued after the manufacturer’s final inspection.`:'']);
  sec('Closeout & Deliverables',gc?['As-builts, warranty certificates, O&M/care guidelines, product data, and photo documentation.',compute(P).rows.some(x=>x.k==='dumpster')?'Removal of all roofing debris; dumpsters included.':'Clean-up of roofing debris to GC-provided dumpster.']:['Removal of all roofing debris and daily cleanup; dumpsters included.',+w.term&&'Manufacturer warranty certificate delivered after final inspection and payment in full.']);
  return S.join('\n\n')}
-function memPhrase(a){const c=condOf('area',a),f=famOf(c),w=W_(P);if(!f)return c.desc||c.name;const pn=w.mfr==='none'?f.toUpperCase():`${MFR[w.mfr].n} ${MFR[w.mfr][f]}`;if(fixOf(c))return`${w.mfr==='none'?'':MFR[w.mfr].n+' '}${c.desc||c.name}`;const std=/^(tpo|pvc|epdm)_(ma|ad|rb)$/.test(c.id);return`${pn} ${effMil(f,a.mil,w)}-mil membrane, ${std?ATTW[attOf(c)]+(attOf(c)==='rb'?'':' over mechanically fastened insulation'):String(c.desc||c.name).replace(/^(TPO|PVC|EPDM) membrane\s*/i,'')}`}
+/* v2.19 EPDM field sheets (Joe, Dec 20 2026): roll width 10′ or 20′ per area, and pre-taped rolls (factory-applied
+   SecurTAPE on the side laps) as the standard. With pre-taped rolls only the end laps (one per 100′ of roll) get field tape and primer. */
+const EPF={mem_epdm45:10,mem_epdm:10,mem_epdm90:10,mem_epdm_nr:20,mem_epdm_nr60:20};
+function epW(a,c){const v=+(a&&a.rollW);if(v===10||v===20)return v;c=c||condOf('area',a);return c&&(c.id==='epdm_bal'||c.comps.some(m=>/^mem_epdm_nr/.test(m.k)))?20:10}
+function epPT(a){return!(a&&a.pt===false)}
+function epKey(k,W,pt){return k+(W===EPF[k]?'':'_w'+W)+(pt?'_pt':'')}
+function epSeam(a,c){return((epPT(a)?0:1/epW(a,c))+0.01)*1.05}
+function epOpts(a){if(!a||a.deduct)return'';const c=condOf('area',a);if(famOf(c)!=='epdm'||!c.comps.some(m=>EPF[m.k]))return'';const W=epW(a,c),d=epW({},c);
+ return`<label>Roll width<select data-k="rollW"><option value=""${a.rollW?'':' selected'}>${d}′ (standard)</option><option value="10"${+a.rollW===10?' selected':''}>10′ wide</option><option value="20"${+a.rollW===20?' selected':''}>20′ wide</option></select></label><label class="ck" style="display:flex;gap:6px;align-items:center;font-size:13px;align-self:end;min-height:40px"><input type="checkbox" data-k="pt"${epPT(a)?' checked':''} style="width:18px;min-height:18px"> Pre-taped seams (factory tape)</label>`}
+
+function memPhrase(a){const c=condOf('area',a),f=famOf(c),w=W_(P);if(!f)return c.desc||c.name;const pn=w.mfr==='none'?f.toUpperCase():`${MFR[w.mfr].n} ${MFR[w.mfr][f]}`;if(fixOf(c))return`${w.mfr==='none'?'':MFR[w.mfr].n+' '}${c.comps.some(m=>m.k==='mem_epdm_nr')?(c.desc||c.name).replace(/\b(45|60)-mil non-reinforced EPDM/,nrMil(a)+'-mil non-reinforced EPDM ('+epW(a,c)+'′ wide'+(epPT(a)?', factory-applied seam tape':'')+')'):(c.desc||c.name)}`;const std=/^(tpo|pvc|epdm)_(ma|ad|rb)$/.test(c.id);return`${pn} ${effMil(f,a.mil,w)}-mil membrane${f==='epdm'&&c.comps.some(z=>EPF[z.k])?`, ${epW(a,c)}′ wide${epPT(a)?' with factory-applied seam tape':''}`:''}, ${std?ATTW[attOf(c)]+(attOf(c)==='rb'?'':' over mechanically fastened insulation'):String(c.desc||c.name).replace(/^(TPO|PVC|EPDM) membrane\s*/i,'')}`}
 function renderProposal(){$('prEmpty').hidden=!!P;$('prBody').hidden=!P;if(!P)return;upgradeTerms();const pr=ensureProp();{const t=$('pr-title');if(t)t.placeholder='auto: '+autoTitle();const wv=$('pr-water');if(wv)wv.placeholder=autoWater()?'auto: '+autoWater():'e.g. Internal drains / scuppers';const dy=$('pr-days');if(dy)dy.placeholder='auto: '+(autoDays()||'–');const tm=$('pr-tm');if(tm)tm.placeholder=pr.type==='gc'?'85':'90'}$('prTitle').textContent='Proposal: '+P.name;{const ai=document.querySelector('[data-pr=addenda]');if(ai)ai.placeholder=addAuto()?'auto: '+addAuto():'e.g. Addendum 1 (or log them on the Notes tab)'}
  document.querySelectorAll('[data-pr]').forEach(f=>{if(document.activeElement===f)return;const v=pr[f.dataset.pr];if(f.type==='checkbox')f.checked=!!v;else{f.value=v??'';if(f.tagName==='SELECT'&&f.selectedIndex<0)f.selectedIndex=0}});
  document.querySelectorAll('[data-br]').forEach(f=>{if(document.activeElement!==f)f.value=BRAND[f.dataset.br]??''});applyFeat();
