@@ -146,7 +146,7 @@ const BK={who:'TRG app',planMax:60e6,root:'',
 /* v2.27 Outlook drafts (Mail.ReadWrite, asked for only when someone first emails) */
 async function tokenFor(sc){if(!navigator.onLine)throw{code:'offline'};try{return(await pca.acquireTokenSilent({scopes:sc,account:acct})).accessToken}
  catch(e){if(e instanceof msal.InteractionRequiredAuthError||/interaction_required|consent_required|login_required|no_tokens_found|invalid_grant/.test(e&&e.errorCode||''))throw{code:'consent'};throw{code:'offline',message:e&&(e.errorMessage||e.message)}}}
-async function mj(path,opt={}){const t=await tokenFor(['Mail.ReadWrite']);const r=await fetch(G+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+async function mj(path,opt={},sc=['Mail.ReadWrite']){const t=await tokenFor(sc);const r=await fetch(G+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
  if(r.status===403){throw{code:'consent'}}if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw{code:'http_'+r.status,status:r.status,message:m}}return r.status===204?null:r.json()}
 const MAIL={user:()=>acct&&acct.username||'',name:()=>acct&&acct.name||'',
  consent:()=>pca.acquireTokenRedirect({scopes:['Mail.ReadWrite'],account:acct,loginHint:acct&&acct.username}),
@@ -159,7 +159,12 @@ const MAIL={user:()=>acct&&acct.username||'',name:()=>acct&&acct.name||'',
    else{const s=await mj(`/me/messages/${m.id}/attachments/createUploadSession`,{method:'POST',headers:J,body:JSON.stringify({AttachmentItem:{attachmentType:'file',name,size:u8.length,contentType:type}})});
     const CH=327680*9;for(let o=0;o<u8.length;o+=CH){const e=Math.min(o+CH,u8.length);const r=await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${u8.length}`,'Content-Type':'application/octet-stream'},body:u8.subarray(o,e)});if(!r.ok)throw{code:'http_'+r.status,status:r.status,message:'attachment upload failed'}}}}
   return m.webLink||''}};
-window.TRG_MAIL=MAIL;window.trgUser=()=>acct&&acct.username||'';
+/* v2.28 Outlook calendar (Calendars.ReadWrite, asked for only when someone first adds a job to the calendar) */
+const CS=['Calendars.ReadWrite'],CAL={consent:()=>pca.acquireTokenRedirect({scopes:CS,account:acct,loginHint:acct&&acct.username}),
+ upsert:async(id,{subject,start,end,location,body})=>{const J={'Content-Type':'application/json'},ev={subject,isAllDay:true,showAs:'free',start:{dateTime:start+'T00:00:00',timeZone:'Central Standard Time'},end:{dateTime:end+'T00:00:00',timeZone:'Central Standard Time'},location:{displayName:location||''},body:{contentType:'Text',content:body||''},categories:['TRG Takeoff']};
+  if(id){try{await mj('/me/events/'+encodeURIComponent(id),{method:'PATCH',headers:J,body:JSON.stringify(ev)},CS);return id}catch(e){if(e&&e.status!==404)throw e}}
+  return(await mj('/me/events',{method:'POST',headers:J,body:JSON.stringify(ev)},CS)).id}};
+window.TRG_CAL=CAL;window.TRG_MAIL=MAIL;window.trgUser=()=>acct&&acct.username||'';
 window.TRG_BACKEND=BK;window.trgSignOut=signOut;
 })();
 </script>
@@ -427,7 +432,7 @@ nav button[data-tab="docs"]::before,nav button[data-tab="conds"]::before{content
  #pstats{grid-template-columns:1fr 1fr!important;gap:8px}
  #pstats div{padding:8px 10px;font-size:12px}
  #pstats b{font-size:22px}
- body:not(.ptools) #bidLog,body:not(.ptools) #estMgr,body:not(.ptools) #fsDel,body:not(.ptools) #fsDir,body:not(.ptools) #bkOut,body:not(.ptools) #bkIn{display:none!important}
+ body:not(.ptools) #bidLog,body:not(.ptools) #estMgr,body:not(.ptools) #fsDel,body:not(.ptools) #fsDir,body:not(.ptools) #bkOut,body:not(.ptools) #bkIn,body:not(.ptools) #rolesB,body:not(.ptools) #qbAll{display:none!important}
  #ptools{min-height:40px}
  #psearch{max-width:none!important;flex:1 1 100%}
 }
@@ -471,6 +476,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   <button data-tab="notes">Notes</button>
   <button data-tab="insp">Inspection</button>
   <button data-tab="job">Job &amp; changes</button>
+  <button data-tab="site">Jobsite</button>
   <button data-tab="bill">Billing</button>
   <button data-tab="conds">Assemblies</button>
   <button data-tab="prices">Price book</button>
@@ -507,8 +513,8 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
     <button class="pri" type="submit">+ New project</button>
   </form>
   <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
-  <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
-  <div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.27.0</div><div hidden></div>
+  <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><button id="qbAll" title="QuickBooks Online invoice import file for every job">QuickBooks export</button><button id="rolesB" title="Who sees which tabs">Team &amp; roles</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
+  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.28.0</div><div hidden></div>
 </section>
 
 <style>
@@ -767,7 +773,7 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px"><h2 id="smTitle" style="font-size:34px"></h2><span id="smStatus" class="bdg"></span><div style="flex:1"></div><button id="smPdf">Download review sheet (PDF)</button></div>
     <div class="smgrid">
       <div style="display:grid;gap:12px;align-content:start">
-        <div class="card"><h3>Project</h3><div id="smInfo" class="sminfo"></div></div>
+        <div class="card"><h3>Project</h3><div id="smInfo" class="sminfo"></div></div><div class="card" id="wdCard"></div>
         <div class="card"><h3>Cost breakdown <span class="note" style="font-weight:400">Change profit by category on the Estimate tab</span></h3><div id="smCats"></div></div>
         <div class="card"><h3>Key numbers</h3><div id="smKeys" class="smkeys"></div></div>
         <div class="card" id="smAltCard"><h3>Alternates &amp; VE</h3><div id="smAlts"></div></div>
@@ -922,6 +928,32 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
     </div>
   </div>
 </section>
+<section id="v-site" hidden>
+  <style>
+  .stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.stInfo{margin:10px 0 6px;font-size:15px}
+  .stStrip{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}.stStrip span{min-width:26px;height:26px;display:grid;place-items:center;font-size:12px;border-radius:4px;background:rgba(201,162,39,.25)}.stStrip span.dn{background:var(--gold);color:#111;font-weight:700}.stStrip span.rn{background:var(--red);color:#fff}
+  .lgc{display:grid;grid-template-columns:minmax(0,1fr) 90px 40px;gap:6px;margin:4px 0}.lgm{display:grid;grid-template-columns:minmax(0,1fr) 90px 80px 40px;gap:6px;margin:4px 0}
+  .lgph{display:flex;flex-wrap:wrap;gap:6px}.lgph img{width:110px;height:82px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+  .poln{display:grid;grid-template-columns:minmax(0,1fr) 70px 90px 100px 100px 40px;gap:6px;align-items:center;margin:4px 0}.poln.poh{font-size:12px;font-weight:700;opacity:.75}.poln.ok input[data-pl=rcv]{border-color:#1e8e3e;box-shadow:inset 0 0 0 1px #1e8e3e}.poln.part input[data-pl=rcv]{border-color:var(--gold)}
+  .blb.st-Sent{background:var(--gold);color:#111}
+  @media(max-width:760px){.poln{grid-template-columns:1fr 1fr 1fr 40px;border-bottom:1px solid var(--line);padding-bottom:6px}.poln.poh{display:none}.poln input[data-pl=n]{grid-column:1/-1}.poln input[data-pl=u]{grid-row:2;grid-column:1}.poln input[data-pl=q]{grid-row:2;grid-column:2}.poln input[data-pl=p]{grid-row:2;grid-column:3}.poln button{grid-row:2;grid-column:4}.poln input[data-pl=rcv]{grid-row:3;grid-column:1/-1}.poln input[data-pl=rcv]::placeholder{opacity:.6}
+   .lgm{grid-template-columns:1fr 1fr 40px}.lgm input[data-mt=n]{grid-column:1/-1}}
+  </style>
+  <div id="stEmpty" class="empty">Open a project first.</div>
+  <div id="stBody" hidden>
+   <h2 id="stTitle" style="margin:0 0 10px"></h2>
+   <div class="card"><h3>Schedule</h3><div id="stSch"></div></div>
+   <div class="card"><h3>Daily crew logs</h3><p class="note" style="margin:0 0 8px">Crew hours post to job cost at the labor cost per man-hour below. Weather days push the schedule out.</p><div id="stLogs"></div></div>
+   <div class="card"><h3>Purchase orders &amp; deliveries</h3><p class="note" style="margin:0 0 8px">What was delivered posts to job cost as material cost.</p><div id="stPO"></div></div>
+  </div>
+</section>
+<style>
+.schG{display:grid;gap:2px;overflow-x:auto;margin-top:8px}.schR{display:grid;grid-template-columns:minmax(150px,1.4fr) repeat(28,minmax(16px,1fr));gap:2px;align-items:center;background:none;border:0;padding:2px 0;color:inherit;font:inherit;min-height:36px;min-width:640px;text-align:left}
+.schR>span{height:22px;border-radius:3px}.schR>span.wk{background:rgba(127,127,127,.12)}.schR>span.on{background:var(--gold)}.schR>span.rn{background:var(--red)}.schH>span{height:auto;font-size:11px;text-align:center;opacity:.75;background:none!important}.schN{height:auto!important;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.schN small{display:block;font-weight:400;opacity:.75}button.schR:hover{background:rgba(201,162,39,.12)}
+.wdg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.wdt{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.wdt th,.wdt td{border-bottom:1px solid var(--line);padding:6px;text-align:right}.wdt th:first-child,.wdt td:first-child{text-align:left}#wdCard summary{cursor:pointer}
+.sgBox{position:relative;border:2px dashed var(--gold);border-radius:10px;background:#fff;height:170px;touch-action:none}.sgBox canvas{width:100%;height:100%;display:block;border-radius:8px;touch-action:none}.sgX{position:absolute;left:14px;bottom:12px;color:#999;font-size:15px;pointer-events:none}
+.g2s{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.rlr{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:6px;align-items:center}.rlr>span{overflow-wrap:anywhere}
+</style>
 <section id="v-bill" hidden>
   <style>
   .blstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.blst{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.blst span{font-size:12px;color:var(--mut,#666)}.blst b{font-size:17px}
@@ -953,7 +985,7 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
    <div class="card" id="blMs" hidden><h3>Deposit &amp; milestones</h3><div class="btns" style="margin-top:0"><button data-p="5050">50% down / 50% at completion</button><button data-p="304030">30 / 40 / 30</button><button data-p="100">100% at completion</button><button id="blMsAdd">+ Milestone</button></div><div id="blMsL"></div><p class="note" id="blMsT" style="margin:4px 0 0"></p></div>
    <div class="card" id="blOnce" hidden><h3>One-time invoice</h3><p class="note" style="margin:0 0 8px">Start an invoice, then adjust the lines. Service labor is $90 per man-hour regular hours, $150 after hours (2 man-hour minimum plus drive time).</p><div class="btns" id="blOnceB" style="margin-top:0"></div></div>
    <div id="blProg" hidden></div>
-   <div class="card"><h3>Invoices &amp; payments</h3><p class="note" style="margin:0 0 8px">Tap an invoice to edit it, make the PDF, email it or record a payment.</p><div id="blLog"></div></div>
+   <div class="card"><h3>Invoices &amp; payments</h3><p class="note" style="margin:0 0 8px">Tap an invoice to edit it, make the PDF, email it or record a payment.</p><div id="blLog"></div><div class="btns"><button id="qbJob" title="QuickBooks Online invoice import file for this job">Export to QuickBooks</button></div></div>
   </div>
 </section>
 <section id="v-proposal" hidden>
@@ -1008,7 +1040,7 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
           <label class="fld" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="pr-plan" data-pr="plan" style="width:20px;min-height:20px"> Attach the marked-up roof plan</label>
           <label class="fld" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="pr-dur" data-pr="dur" style="width:20px;min-height:20px"> Show estimated duration (from labor hours and crew size)</label>
           <label class="fld">Proposal valid for (days)<input id="pr-valid" type="number" min="0" step="1" data-pr="valid"></label>
-          <div class="btns"><button class="pri" id="prPdf">Create proposal PDF</button><button id="prCopy">Copy as text</button></div><p class="note" id="prNote" style="margin:0"></p></div>
+          <div class="btns"><button class="pri" id="prPdf">Create proposal PDF</button><button id="prCopy">Copy as text</button><button id="prSign" title="Have the customer sign on this screen">✍ Sign in person</button></div><p class="note" id="prNote" style="margin:0"></p></div>
         <div class="card"><h3>Company &amp; terms</h3>
           <p class="note" style="margin:0">Shared by the team and used on every proposal.</p>
           <div style="display:flex;gap:10px;align-items:center"><img id="logoImg" class="logo" alt="Company logo" hidden><button id="logoBtn">Upload logo</button><input id="logoFile" type="file" accept="image/png,image/jpeg" hidden></div>
@@ -1076,7 +1108,7 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 <section id="v-prices" hidden>
   <h2 style="font-size:34px">Price book</h2>
   <p class="note">Shared by the whole team. Carlisle items are loaded from your <b>Carlisle U.S. Price Book, June 1 2026</b>. Items marked <b>Get quote</b> are not in that book (insulation, cover board, tapered, sheet metal, drains, dumpsters), and labor rates are samples: enter your QXO / ABC quotes and your own rates. “Order multiple” rounds order quantities up to full cartons.</p>
-  <div class="btns" style="margin:10px 0;align-items:center"><label class="note" style="display:flex;gap:8px;align-items:center">Carlisle pricing <select id="pbTier"><option value="wh">Out of warehouse</option><option value="tl">Full truckload, direct to site</option></select></label><button id="pbReset">Reset to Carlisle book / sample prices</button></div>
+  <div class="btns" style="margin:10px 0;align-items:center"><label class="note" style="display:flex;gap:8px;align-items:center">Carlisle pricing <select id="pbTier"><option value="wh">Out of warehouse</option><option value="tl">Full truckload, direct to site</option></select></label><button id="pbReset">Reset to Carlisle book / sample prices</button><button id="qReq" title="Excel list of the items that still need real prices, ready to email to your supplier">Request supplier quotes</button><button id="qPaste" title="Update prices from the supplier’s returned quote">Paste a supplier quote</button></div>
   <div class="tbar" style="margin:0 0 10px;flex-wrap:wrap;gap:8px"><input id="pbQ" type="search" placeholder="Search items (e.g. RUSS, plate, coping)" style="max-width:300px" aria-label="Search price book"><select id="pbType" aria-label="Item type"><option value="">All types</option><option>Material</option><option>Labor</option><option>Tools</option><option>Equipment</option><option>Subcontractor</option><option>Other</option></select><label class="note" style="display:flex;gap:6px;align-items:center"><input id="pbNeed" type="checkbox" style="width:18px;min-height:18px"> Needs a price (Get quote or $0)</label><label class="note" style="display:flex;gap:6px;align-items:center"><input id="pbUsed" type="checkbox" style="width:18px;min-height:18px"> Used in my assemblies</label><span style="flex:1"></span><button id="pbXo" type="button" title="Download the whole price book as an Excel sheet you can send to a supplier or edit">Export to Excel</button><button id="pbXi" type="button" title="Update prices from an Excel or CSV file (for example a supplier quote filled into the exported sheet)">Import prices</button><input id="pbXf" type="file" accept=".xlsx,.xls,.csv" hidden></div><p class="note" id="pbCount" style="margin:0 0 6px"></p>
   <div class="scroll" id="pbTable"></div>
   <form class="newp" id="pbNew">
@@ -2005,7 +2037,7 @@ function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dl
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
-const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','bill','conds','prices'];
+const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','site','bill','conds','prices'];
 function setTab(t){if(t==='projects')calcV++;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));TABS.forEach(x=>$('v-'+x).hidden=x!==t);renderAll();if(t==='takeoff')renderPlan()}
 $('keysBtn').onclick=()=>keysHelp();
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -2161,7 +2193,7 @@ $('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.create
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='site')renderSite();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -2415,6 +2447,301 @@ function arCSV(items){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[
 function acctOut(){const n=(window.trgFS&&window.trgFS.pending&&window.trgFS.pending())||0;dialog('Sign out?',`<p style="margin:0">Sign out of ${esc((window.trgUser&&trgUser())||'this account')}? You can sign back in with another Roof Generals account (for example joe@theroofgenerals.com).${n?' <b>Some changes haven’t reached OneDrive yet: stay signed in until they finish.</b>':''}</p>`,()=>window.trgSignOut(),'Sign out')}
 function acctLine(){const e=$('acctLine');if(!e)return;const u=window.trgUser&&trgUser();if(!u||!window.trgSignOut){e.hidden=true;return}e.hidden=false;e.innerHTML=`Signed in as <b>${esc(u)}</b> · <button id="acctOut" style="font-size:13px;padding:3px 10px;min-height:30px">Sign out / switch account</button>`;$('acctOut').onclick=acctOut}
 renderProjects=(f=>function(){const r=f.apply(this,arguments);try{acctLine()}catch(e){}try{renderAR()}catch(e){console.warn('A/R',e)}return r})(renderProjects);
+
+// ---- v2.28 Supplier quotes (Joe, Dec 20 2026): send the "needs a quote" items to a supplier, paste the quote back ----
+// Request: Excel of every placeholder-priced item (this bid's quantities when a bid is open) -> Outlook draft via mailOpen.
+// Paste back: an Excel/CSV file, or cells copied from Excel / an email. Matched by the TRG key column, else by name.
+function quoteNeed(bidOnly){const used=pbUsedSet(),r=bidOnly&&P?compute(P):null,qty={};if(r)for(const x of r.rows)qty[x.k]=(qty[x.k]||0)+(+x.qty||0);
+ return itemKeys().map(k=>({k,it:item(k)})).filter(({k,it})=>it.c==='Material'&&(r?qty[k]>0:used.has(k))&&(it.src==='quote'||it.src==='sample')&&!(PB[k]&&PB[k].p!==undefined)).map(({k,it})=>({k,n:it.n,u:it.u,q:qty[k]||'',p:+it.p||0}))}
+async function quoteRequest(){const bid=!!P,L=quoteNeed(bid);if(!L.length){toast(bid?'Every material on this bid already has a real price.':'No placeholder prices left.');return}
+ const X=await needXLSX(),aoa=[['TRG key (keep)','Item','Unit',bid?'Qty for '+P.name:'Qty','Your unit price','Notes']].concat(L.map(x=>[x.k,x.n.replace(/\s*\((quote needed|Get quote|placeholder)[^)]*\)/ig,''),x.u,x.q?Math.ceil(x.q):'','','']));
+ const ws=X.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:16},{wch:60},{wch:8},{wch:10},{wch:14},{wch:30}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Quote request');
+ const blob=new Blob([X.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fn=(bid?fname(P.name)+' ':'TRG ')+'Quote request '+todayStr()+'.xlsx';
+ if(!P){save(fn,blob);toast('Saved. Open a bid to email it straight to your supplier.');return}
+ mailOpen(fn,blob,{label:'Quote request'});setTimeout(()=>{const b=$('mlBody');if(b)b.value=`Hello,\n\nPlease quote the attached materials${bid?' for '+(P.prop&&P.prop.proj||P.name)+(P.address?' ('+P.address+')':''):''}. Fill in your unit price in the "Your unit price" column and send the file back.\n\nThank you,\n${mailWho()?mailWho()+'\n':''}${BRAND.name}`;const s=$('mlSub');if(s)s.value='Quote request: '+(bid?(P.prop&&P.prop.proj||P.name):'roofing materials');const t=$('dlgT');if(t)t.textContent='Email quote request'},30)}
+function quoteNum(v){const m=String(v??'').replace(/[$,\s]/g,'').match(/^-?\d*\.?\d+$/);return m?+m[0]:NaN}
+function quoteParse(rows){const keys=new Set(itemKeys()),norm=t=>String(t).toLowerCase().replace(/\s*\(.*?\)\s*/g,' ').replace(/\s+/g,' ').trim(),byName={};for(const k of keys)byName[norm(item(k).n)]=k;
+ let pc=-1;for(const r of rows){const i=(r||[]).findIndex(c=>/unit price|your price|^price$/i.test(String(c||'').trim()));if(i>=0){pc=i;break}}
+ const out=[],seen=new Set();for(const r of rows){if(!r||!r.length)continue;const cells=r.map(c=>String(c??'').trim());let k=cells.find(c=>keys.has(c));
+  if(!k){const nm=cells.find(c=>c.length>6&&/[a-z]/i.test(c));if(nm){const n=norm(nm);k=byName[n];if(!k){const b=Object.keys(byName).find(b=>b.length>8&&(n.includes(b)||b.includes(n)));if(b)k=byName[b]}}}
+  if(!k||seen.has(k))continue;let p=NaN;if(pc>=0)p=quoteNum(cells[pc]);else for(let i=cells.length-1;i>=0;i--){const v=quoteNum(cells[i]);if(v>0){p=v;break}}
+  if(!(p>0))continue;seen.add(k);out.push({k,p})}return out}
+function quotePaste(){dialog('Paste a supplier quote',`<div style="display:grid;gap:8px;min-width:min(560px,82vw)"><p class="note" style="margin:0">Open the supplier's returned file, or copy the rows (item and price) from Excel or their email and paste them below. Rows are matched by the TRG key, or by item name.</p>
+ <label class="fld">Supplier<input id="qSup" placeholder="e.g. ABC Supply, SRS, QXO" value="${esc(BRAND.lastSup||'')}"></label>
+ <div class="btns" style="margin:0"><button type="button" id="qFileB">Open returned file (Excel / CSV)</button><input type="file" id="qFile" accept=".xlsx,.xls,.csv,text/csv" hidden></div>
+ <textarea id="qTxt" style="min-height:140px" placeholder="Paste rows here…"></textarea><div id="qPrev" class="note"></div></div>`,()=>quoteApply(),'Update prices');
+ let rows=[];const prev=()=>{const L=quoteParse(rows);quotePaste.L=L;$('qPrev').innerHTML=L.length?`<b>${L.length} price${L.length>1?'s':''} found:</b><br>`+L.slice(0,40).map(x=>`${esc(item(x.k).n)}: ${money2(item(x.k).p)} → <b>${money2(x.p)}</b>`).join('<br>')+(L.length>40?'<br>…':''):'No prices found yet.'};
+ $('qTxt').oninput=()=>{rows=$('qTxt').value.split(/\r?\n/).map(l=>l.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c=>c.replace(/^"|"$/g,'')));prev()};
+ $('qFileB').onclick=()=>$('qFile').click();$('qFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const X=await needXLSX(),wb=X.read(await f.arrayBuffer(),{type:'array'});rows=[];for(const n of wb.SheetNames)rows.push(...X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false}));prev()}catch(err){toast('Couldn’t read that file: '+(err&&err.message||''))}}}
+function quoteApply(){const L=quotePaste.L||[],sup=($('qSup')&&$('qSup').value.trim())||'';if(!L.length){toast('No prices to update');return}BRAND.lastSup=sup;
+ for(const x of L){PB[x.k]={...(PB[x.k]||{}),p:x.p,d:Date.now(),qsup:sup,qd:todayStr()}}pbChanged();try{writeDoc('settings/brand',clone(BRAND))}catch(e){}if(P)changed(false);renderAll();toast(`${L.length} price${L.length>1?'s':''} updated${sup?' from '+sup:''}`)}
+
+// ---- v2.28 QuickBooks hand-off (Joe, Dec 20 2026): invoices in the QuickBooks Online "Import invoices" CSV layout,
+// plus a payments list to enter as Receive Payment. Exported invoices are stamped (v.qb) so the next export skips them.
+function qbD(d){if(!d)return'';const[y,m,dd]=d.split('-');return`${m}/${dd}/${y}`}
+function qbRows(p,onlyNew){const out=[],pays=[],cust=(p.prop&&p.prop.to)||p.client||p.name,item=BRAND.qbItem||'Roofing',net=(p.prop&&p.prop.type)==='gc'?'Net 30':'Net 15';
+ for(const x of blLedger(p)){if(!x.sentOk||(onlyNew&&x.v.qb))continue;const no=x.no||('T'+(x.date||'').replace(/-/g,'').slice(2)+'-'+String(x.id).slice(-3).toUpperCase());
+  const lines=x.t==='inv'?x.v.lines.filter(l=>l.d||+l.p):[{d:x.desc,q:1,p:x.amt}];
+  for(const l of lines)out.push([no,cust,qbD(x.date),qbD(x.due),net,p.name,(x.t==='inv'?x.v.desc:x.desc)||'',item,l.d||'',+l.q||1,(+l.p||0).toFixed(2),((+l.q||1)*(+l.p||0)).toFixed(2),x.t==='inv'&&+x.v.tax?'Y':'N']);
+  for(const y of x.v.pays||[])pays.push([qbD(y.date),cust,no,(+y.amt).toFixed(2),y.ref||'',p.name]);
+  out.mark=(out.mark||[]).concat([x])}return{out,pays}}
+async function qbExport(all){const onlyNew=$('qbNew')?$('qbNew').checked:true,L=all?Object.values(projects):(P?[P]:[]);let inv=[],pay=[],mk=[];
+ for(const p of L){if(!((p.bill&&p.bill.inv&&p.bill.inv.length)||(p.jcost&&p.jcost.apps&&p.jcost.apps.length)))continue;const r=qbRows(p,onlyNew);inv=inv.concat(r.out);pay=pay.concat(r.pays);mk=mk.concat((r.out.mark||[]).map(x=>[p,x]))}
+ if(!inv.length&&!pay.length){toast(onlyNew?'Nothing new to export. Uncheck "only new" to export everything again.':'No sent invoices to export.');return}
+ const q=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},csv=a=>a.map(r=>r.map(q).join(',')).join('\r\n');
+ const stamp=todayStr();if(inv.length)await save(`QuickBooks invoices ${stamp}.csv`,csv([['InvoiceNo','Customer','InvoiceDate','DueDate','Terms','Location','Memo','Item(Product/Service)','ItemDescription','ItemQuantity','ItemRate','ItemAmount','Taxable'],...inv]));
+ if(pay.length)setTimeout(()=>save(`QuickBooks payments ${stamp}.csv`,csv([['Date','Customer','InvoiceNo','Amount','Reference','Job'],...pay])),600);
+ for(const[p,x]of mk){x.v.qb=stamp;if(p!==P)try{writeDoc('projects/'+p.id,clone(p))}catch(e){}}if(P)changed(false);
+ toast(`Exported ${new Set(inv.map(r=>r[0])).size} invoice${inv.length>1?'s':''}${pay.length?' and '+pay.length+' payment'+(pay.length>1?'s':''):''}. In QuickBooks Online: Settings › Import data › Invoices.`)}
+function qbDlg(all){dialog('Export to QuickBooks',`<div style="display:grid;gap:8px;min-width:min(480px,80vw)"><p class="note" style="margin:0">Makes a CSV in the QuickBooks Online invoice-import layout (${all?'every job':'this job'}), plus a list of payments to enter with Receive Payment. In QuickBooks: <b>Settings › Import data › Invoices</b>. Each line uses the product/service below; make sure it exists in QuickBooks.</p>
+ <label class="fld">QuickBooks product/service name<input id="qbItem" value="${esc(BRAND.qbItem||'Roofing')}"></label>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="qbNew" checked style="width:20px;min-height:20px"> Only invoices not exported before</label>
+ <p class="note" style="margin:0">Tip: type the QuickBooks invoice # on each invoice so both systems use the same number. Without one, the export makes a temporary number.</p></div>`,()=>{BRAND.qbItem=$('qbItem').value.trim()||'Roofing';try{writeDoc('settings/brand',clone(BRAND))}catch(e){}qbExport(all)},'Export')}
+
+// ---- v2.28 Jobsite tab (Joe, Dec 20 2026): job schedule + crew calendar, purchase orders, daily crew logs ----
+// P.site={sched:{start,days,crew,lead,st,rain:[dates],note,cal},logs:[...],pos:[...]}. Logs and received POs post to the
+// job cost list (P.jcost.costs) with src 'log:<id>' / 'po:<id>', so editing a log updates its cost line instead of adding one.
+const WX=['Clear','Partly cloudy','Cloudy','Rain','Snow','Wind','Cold (below 40°F)','Hot'];
+function ensureSite(p){p=p||P;if(!p.site)p.site={};const s=p.site;if(!s.sched)s.sched={rain:[]};if(!Array.isArray(s.sched.rain))s.sched.rain=[];if(!Array.isArray(s.logs))s.logs=[];if(!Array.isArray(s.pos))s.pos=[];return s}
+function crewHr(){return +BRAND.crewHr>0?+BRAND.crewHr:45}
+function siteDays(p){p=p||P;const s=ensureSite(p).sched;if(+s.days>0)return +s.days;try{const r=compute(p),c=+p.crew||5;return r.hrs?Math.max(1,Math.ceil(r.hrs/c/8)):0}catch(e){return 0}}
+function dAdd(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
+function isWk(d){const w=new Date(d+'T12:00:00').getDay();return w===0||w===6}
+// work days run Mon–Fri; every rain / weather day pushes the finish out one work day
+function schDates(p){const s=ensureSite(p).sched,n=siteDays(p);if(!s.start||!n)return{days:[],end:''};const out=[],rain=new Set(s.rain);let d=s.start,k=0,guard=0;
+ while(k<n&&guard++<800){if(isWk(d)){if(rain.has(d))out.push({d,rain:1});else out.push({d,off:1})}else if(rain.has(d))out.push({d,rain:1});else{out.push({d});k++}d=dAdd(d,1)}
+ return{days:out.filter(x=>!x.off),end:out.length?out[out.length-1].d:''}}
+function siteHrs(p){return ensureSite(p).logs.reduce((a,l)=>a+logHrs(l),0)}
+function logHrs(l){return(l.crew||[]).reduce((a,c)=>a+(+c.h||0),0)}
+// ---- job cost hand-off ----
+function jcPost(src,o){const j=ensureJob(),i=j.costs.findIndex(c=>c.src===src);if(!o){if(i>=0)j.costs.splice(i,1);return}const row={...(i>=0?j.costs[i]:{}),...o,src};if(i>=0)j.costs[i]=row;else j.costs.push(row)}
+function logPost(l){const h=logHrs(l);if(!h&&!(l.mat||[]).length){jcPost('log:'+l.id,null);return}
+ jcPost('log:'+l.id,{date:l.date,cat:'Labor',d:`Daily log ${l.date}${l.by?' ('+l.by+')':''}: ${(l.crew||[]).filter(c=>+c.h).length} on crew`,hrs:h,amt:Math.round(h*crewHr()*100)/100})}
+function poPost(o){const amt=(o.lines||[]).reduce((a,x)=>a+(+x.rcv||0)*(+x.p||0),0);jcPost('po:'+o.id,amt?{date:o.rdate||todayStr(),cat:'Material',d:`Materials received: ${o.sup||'supplier'}${o.no?' PO '+o.no:''}`,amt:Math.round(amt*100)/100,hrs:''}:null)}
+function poSt(o){const L=(o.lines||[]).filter(x=>+x.q>0);if(!L.length)return'Draft';const r=L.filter(x=>+x.rcv>=+x.q).length,any=L.some(x=>+x.rcv>0);return r===L.length?'Received':any?'Partial':o.sent?'Ordered':'Draft'}
+let siteSel=null,siteMode='log';
+function renderSite(){const has=!!P;$('stEmpty').hidden=has;$('stBody').hidden=!has;if(!P)return;const s=ensureSite();$('stTitle').textContent=P.name;renderSched();renderLogs();renderPOs()}
+function renderSched(){const s=ensureSite().sched,sd=schDates(P),est=(()=>{try{return compute(P).hrs||0}catch(e){return 0}})(),got=siteHrs(P),auto=siteDays(P);
+ $('stSch').innerHTML=`<div class="stg"><label class="fld">Start date<input type="date" data-sc="start" value="${esc(s.start||'')}"></label><label class="fld">Work days<input type="number" min="0" step="1" data-sc="days" value="${+s.days>0?esc(s.days):''}" placeholder="${auto||''} (from estimate)"></label>
+ <label class="fld">Crew / foreman<input data-sc="lead" value="${esc(s.lead||'')}" placeholder="e.g. Crew 1 – Mike" list="stCrewL"></label><label class="fld">Status<select data-sc="st">${['Not scheduled','Scheduled','In progress','On hold','Complete'].map(x=>`<option${(s.st||'Not scheduled')===x?' selected':''}>${x}</option>`).join('')}</select></label></div>
+ <datalist id="stCrewL">${[...new Set(Object.values(projects).map(p=>p.site&&p.site.sched&&p.site.sched.lead).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <div class="stInfo">${s.start&&sd.end?`<b>${esc(fmtD(s.start))} → ${esc(fmtD(sd.end))}</b> · ${sd.days.filter(x=>!x.rain).length} work days${s.rain.length?` · <span class="arL">${s.rain.length} weather day${s.rain.length>1?'s':''}</span>`:''}`:'Set a start date to schedule the crew.'}${est?` · Hours logged ${num(got)} of ${num(Math.round(est))} estimated (${Math.round(got/est*100)}%)`:''}</div>
+ ${s.start?`<div class="stStrip">${sd.days.slice(0,60).map(x=>`<span class="${x.rain?'rn':x.d<=todayStr()?'dn':''}" title="${esc(fmtD(x.d))}${x.rain?' (weather day)':''}">${new Date(x.d+'T12:00:00').getDate()}</span>`).join('')}</div>`:''}
+ <div class="btns"><button id="stRain">+ Weather day</button>${s.rain.length?'<button id="stRainX">Remove last weather day</button>':''}<button id="stCal">${window.TRG_CAL?'Add / update in Outlook calendar':'Calendar file for Outlook (.ics)'}</button></div>
+ <label class="fld">Schedule notes<textarea data-sc="note" style="min-height:50px" placeholder="Access, crane day, deliveries, owner contact on site…">${esc(s.note||'')}</textarea></label>`;
+ $('stSch').querySelectorAll('[data-sc]').forEach(f=>f.onchange=()=>{const k=f.dataset.sc;s[k]=k==='days'?(f.value===''?'':+f.value):f.value;if(k==='start'&&s.start&&(!s.st||s.st==='Not scheduled'))s.st='Scheduled';changed();setTimeout(renderSched)});
+ $('stRain').onclick=()=>dialog('Weather day',`<label class="fld">Date lost to weather<input type="date" id="stRd" value="${todayStr()}"></label><p class="note">The finish date moves out one work day.</p>`,()=>{const d=$('stRd').value;if(d&&!s.rain.includes(d)){s.rain.push(d);s.rain.sort();changed();renderSched()}},'Add');
+ if($('stRainX'))$('stRainX').onclick=()=>{s.rain.pop();changed();renderSched()};$('stCal').onclick=()=>calPush(P)}
+function fmtD(d){if(!d)return'';const x=new Date(d+'T12:00:00');return x.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+// ---- Outlook calendar: phone/web app writes an all-day event in the signed-in person's calendar (Graph); exe gets an .ics ----
+function calBody(p){const s=ensureSite(p).sched;return[`${p.name}`,p.address,s.lead&&'Crew: '+s.lead,s.note,'From TRG Takeoff'].filter(Boolean).join('\n')}
+async function calPush(p){const s=ensureSite(p).sched,sd=schDates(p);if(!s.start||!sd.end){toast('Set a start date first');return}
+ const C=window.TRG_CAL,subj=`Roofing: ${p.name}${s.lead?' ('+s.lead+')':''}`;
+ if(C){try{setStatus('Updating Outlook…');s.cal=await C.upsert(s.cal,{subject:subj,start:s.start,end:dAdd(sd.end,1),location:p.address||'',body:calBody(p)});changed();toast('Outlook calendar updated: '+fmtD(s.start)+' to '+fmtD(sd.end))}
+  catch(e){if(e&&e.code==='consent'){dialog('Allow Outlook calendar',`<p style="margin:0">TRG Takeoff needs your OK once to add jobs to your Outlook calendar. Tap <b>Allow</b>, sign in if asked, then tap the calendar button again.</p>`,()=>C.consent(),'Allow');return}toast('Couldn’t reach Outlook: '+((e&&e.message)||'try again'))}finally{setStatus('')}return}
+ const z=d=>d.replace(/-/g,''),t=x=>String(x||'').replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n'),ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//The Roof Generals//TRG Takeoff//EN','BEGIN:VEVENT','UID:'+p.id+'@trg-takeoff','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+z(s.start),'DTEND;VALUE=DATE:'+z(dAdd(sd.end,1)),'SUMMARY:'+t(subj),'LOCATION:'+t(p.address),'DESCRIPTION:'+t(calBody(p)),'TRANSP:TRANSPARENT','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ await save(fname(p.name)+' schedule.ics',new Blob([ics],{type:'text/calendar'}));toast('Open the .ics file to add it to Outlook. Opening it again later updates the same event.')}
+// ---- daily logs ----
+function renderLogs(){const s=ensureSite(),L=s.logs.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ $('stLogs').innerHTML=`<div class="btns" style="margin-top:0;align-items:center"><button class="pri" id="lgNew">+ Today’s log</button><label class="note" style="display:flex;gap:6px;align-items:center">Labor cost per man-hour (burdened) $<input type="number" id="lgRate" min="0" step="1" value="${crewHr()}" style="width:80px"></label></div>
+ ${L.length?`<div class="blrows">${L.map(l=>`<div class="blrow${siteSel===l.id?' on':''}" data-lg="${esc(l.id)}"><button class="blrh" data-lgo="${esc(l.id)}">${lgHead(l)}</button>${siteSel===l.id?'<div class="bled" id="lgEd"></div>':''}</div>`).join('')}</div>`:'<p class="note" style="margin:0">No daily logs yet. The foreman fills one in at the end of each day: crew hours, weather, work done, materials and photos.</p>'}`;
+ $('lgNew').onclick=()=>{let l=s.logs.find(x=>x.date===todayStr());if(!l){const last=L[0];l={id:uid(),date:todayStr(),by:(last&&last.by)||(s.sched.lead||''),wx:'',crew:last?(last.crew||[]).map(c=>({n:c.n,h:8})):[{n:'',h:8}],work:'',mat:[],issues:'',photos:[]};s.logs.push(l);logPost(l);changed()}siteSel=l.id;renderLogs()};
+ $('lgRate').onchange=e=>{BRAND.crewHr=+e.target.value||45;try{writeDoc('settings/brand',clone(BRAND))}catch(er){}s.logs.forEach(logPost);changed();toast('Labor cost updated on this job’s logs')};
+ $('stLogs').querySelectorAll('[data-lgo]').forEach(b=>b.onclick=()=>{siteSel=siteSel===b.dataset.lgo?null:b.dataset.lgo;renderLogs()});
+ const l=s.logs.find(x=>x.id===siteSel);if(l&&$('lgEd'))logEd(l)}
+function lgHead(l){const h=logHrs(l),n=(l.photos||[]).length;return`<span class="bld">${esc(fmtD(l.date))}</span><span class="bln">${esc(l.by||'')}${l.wx?' · '+esc(l.wx):''}${l.wxDay?' · <b class="arL">weather day</b>':''}${l.work?' · '+esc(l.work.slice(0,70)):''}</span><span class="bla">${num(h)} hr</span><span class="blb">${n?n+' photo'+(n>1?'s':''):'Log'}</span>`}
+function lgUpd(l){const b=document.querySelector(`[data-lgo="${l.id}"]`);if(b)b.innerHTML=lgHead(l);const n=$('lgHrsN');if(n)n.textContent=`${num(logHrs(l))} man-hours × $${crewHr()} = ${money2(logHrs(l)*crewHr())} to job cost`}
+function logEd(l){const s=ensureSite(),mats=(()=>{try{return compute(P).rows.filter(x=>x.c==='Material')}catch(e){return[]}})();
+ $('lgEd').innerHTML=`<div class="g3"><label class="fld">Date<input type="date" data-lf="date" value="${esc(l.date||'')}"></label><label class="fld">Foreman<input data-lf="by" value="${esc(l.by||'')}"></label><label class="fld">Weather<select data-lf="wx"><option value=""></option>${WX.map(w=>`<option${l.wx===w?' selected':''}>${w}</option>`).join('')}</select></label>
+ <label class="fld">Temp (°F)<input type="number" data-lf="temp" value="${esc(l.temp??'')}"></label><label class="fld" style="align-self:end;display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-lf="wxDay"${l.wxDay?' checked':''} style="width:20px;min-height:20px"> Weather day (no roofing)</label></div>
+ <h4 style="margin:10px 0 4px">Crew hours</h4><div id="lgCrew">${(l.crew||[]).map((c,i)=>`<div class="lgc" data-i="${i}"><input data-cr="n" value="${esc(c.n||'')}" placeholder="Name" aria-label="Crew member"><input type="number" min="0" step="0.5" data-cr="h" value="${esc(c.h??'')}" aria-label="Hours"><button data-cr="x" aria-label="Remove">✕</button></div>`).join('')}</div>
+ <div class="btns" style="margin:4px 0"><button id="lgCrAdd">+ Crew member</button><span class="note" id="lgHrsN">${num(logHrs(l))} man-hours × $${crewHr()} = ${money2(logHrs(l)*crewHr())} to job cost</span></div>
+ <label class="fld">Work completed today<textarea data-lf="work" style="min-height:70px" placeholder="e.g. Tore off and dried in 40 sq on the east roof, set 3 drains">${esc(l.work||'')}</textarea></label>
+ <h4 style="margin:10px 0 4px">Materials used</h4><datalist id="lgMatL">${mats.map(x=>`<option value="${esc(x.n)}">`).join('')}</datalist><div id="lgMat">${(l.mat||[]).map((m,i)=>`<div class="lgm" data-i="${i}"><input data-mt="n" list="lgMatL" value="${esc(m.n||'')}" placeholder="Item" aria-label="Material"><input type="number" min="0" step="any" data-mt="q" value="${esc(m.q??'')}" aria-label="Qty"><input data-mt="u" value="${esc(m.u||'')}" placeholder="unit" aria-label="Unit"><button data-mt="x" aria-label="Remove">✕</button></div>`).join('')}</div>
+ <div class="btns" style="margin:4px 0"><button id="lgMtAdd">+ Material</button></div>
+ <label class="fld">Issues, delays, visitors, safety<textarea data-lf="issues" style="min-height:50px">${esc(l.issues||'')}</textarea></label>
+ <h4 style="margin:10px 0 4px">Photos</h4><div class="lgph" id="lgPh"></div><div class="btns" style="margin:4px 0"><button id="lgPhB">+ Photos</button><input type="file" id="lgPhF" accept="image/*" multiple hidden></div>
+ <div class="btns"><button id="lgPdf">Daily log PDF</button><button id="lgDel">Delete log</button></div>`;
+ const E=$('lgEd'),post=()=>{logPost(l);changed()};
+ E.querySelectorAll('[data-lf]').forEach(f=>f.onchange=()=>{const k=f.dataset.lf;l[k]=f.type==='checkbox'?f.checked:f.value;if(k==='wxDay'){const r=s.sched.rain;if(l.wxDay&&!r.includes(l.date)){r.push(l.date);r.sort()}if(!l.wxDay){const i=r.indexOf(l.date);if(i>=0)r.splice(i,1)}renderSched()}post();lgUpd(l)});
+ E.querySelectorAll('[data-lf=work],[data-lf=issues]').forEach(f=>f.oninput=()=>{l[f.dataset.lf]=f.value;changed(true);if(f.dataset.lf==='work')lgUpd(l)});
+ $('lgCrew').oninput=e=>{const f=e.target,i=+f.closest('.lgc').dataset.i;if(!f.dataset.cr||f.dataset.cr==='x')return;l.crew[i][f.dataset.cr]=f.dataset.cr==='h'?(f.value===''?'':+f.value):f.value;post();lgUpd(l)};
+ $('lgCrew').onclick=e=>{const b=e.target.closest('[data-cr=x]');if(!b)return;l.crew.splice(+b.closest('.lgc').dataset.i,1);post();logEd(l)};
+ $('lgCrAdd').onclick=()=>{l.crew.push({n:'',h:8});post();logEd(l);const x=[...document.querySelectorAll('#lgCrew [data-cr=n]')].pop();if(x)x.focus()};
+ $('lgMat').oninput=e=>{const f=e.target,i=+f.closest('.lgm').dataset.i,k=f.dataset.mt;if(!k||k==='x')return;l.mat[i][k]=k==='q'?(f.value===''?'':+f.value):f.value;if(k==='n'){const m=mats.find(x=>x.n===f.value);if(m){l.mat[i].k=m.k;if(!l.mat[i].u){l.mat[i].u=m.u;const uu=f.closest('.lgm').querySelector('[data-mt=u]');if(uu)uu.value=m.u}}}changed(true)};
+ $('lgMat').onclick=e=>{const b=e.target.closest('[data-mt=x]');if(!b)return;l.mat.splice(+b.closest('.lgm').dataset.i,1);changed();logEd(l)};
+ $('lgMtAdd').onclick=()=>{(l.mat||(l.mat=[])).push({n:'',q:'',u:''});changed();logEd(l);const x=[...document.querySelectorAll('#lgMat [data-mt=n]')].pop();if(x)x.focus()};
+ $('lgPhB').onclick=()=>$('lgPhF').click();$('lgPhF').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;if(!Array.isArray(P.docs))P.docs=[];for(const f of fs){const id='doc_'+uid();let ok;try{ok=await PDB.put(id,new Blob([f],{type:f.type||'image/jpeg'}))}catch(er){ok=false}if(ok===false){toast('Could not save '+f.name);continue}
+   P.docs.push({id,name:`Daily log ${l.date} – ${f.name}`,cat:'Photos',type:f.type||'image/jpeg',size:f.size,ts:Date.now()});(l.photos||(l.photos=[])).push(id)}changed();logEd(l);lgUpd(l);toast('Photos saved to this log (and the Documents tab)')};
+ (async()=>{const box=$('lgPh');if(!box)return;for(const id of l.photos||[]){try{const b=await PDB.get(id);if(!b||!$('lgPh'))continue;const u=URL.createObjectURL(b instanceof Blob?b:new Blob([b]));const im=document.createElement('img');im.src=u;im.alt='Log photo';box.appendChild(im)}catch(er){}}})();
+ $('lgPdf').onclick=()=>logPDF(l);
+ $('lgDel').onclick=()=>dialog('Delete this daily log?',`<p style="margin:0">Delete the ${esc(fmtD(l.date))} log and its job cost line? Photos stay in the Documents tab.</p>`,()=>{s.logs=s.logs.filter(x=>x!==l);jcPost('log:'+l.id,null);siteSel=null;changed();renderLogs()},'Delete')}
+async function logPDF(l){const b=$('lgPdf');if(b){b.disabled=true;b.textContent='Creating…'}try{const k=await pdfKit('Daily log');k.title('Daily Crew Log',`${P.name}${P.address?' – '+P.address:''}`);
+ k.table([{w:k.CW/4},{w:k.CW/4},{w:k.CW/4},{w:k.CW/4}],[[ 'Date: '+fmtD(l.date),'Foreman: '+(l.by||''),'Weather: '+(l.wx||'')+(l.temp!==undefined&&l.temp!==''?', '+l.temp+'°F':''),l.wxDay?'WEATHER DAY':'Man-hours: '+num(logHrs(l))]]);
+ if((l.crew||[]).length){k.head('Crew');k.table([{w:k.CW*.7},{w:k.CW*.3,a:'r'}],(l.crew||[]).map(c=>[c.n||'',num(+c.h||0)]).concat([{cells:['Total man-hours',num(logHrs(l))],bold:1}]),{head:['Name','Hours']})}
+ if(l.work){k.head('Work completed');k.para(l.work)}
+ if((l.mat||[]).length){k.head('Materials used');k.table([{w:k.CW*.7},{w:k.CW*.15,a:'r'},{w:k.CW*.15}],l.mat.map(m=>[m.n||'',String(m.q??''),m.u||'']),{head:['Item','Qty','Unit']})}
+ if(l.issues){k.head('Issues, delays, visitors, safety');k.para(l.issues)}
+ const ph=l.photos||[];if(ph.length){k.head('Photos');let x=k.M,col=0;for(const id of ph){try{const bl=await PDB.get(id);if(!bl)continue;const u=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(bl instanceof Blob?bl:new Blob([bl]))});const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
+   const c=document.createElement('canvas'),sc=Math.min(1,1000/Math.max(im.width,im.height));c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const w=(k.CW-12)/2,h=w*c.height/c.width;k.ensure(h+8);k.d.addImage(c.toDataURL('image/jpeg',.8),'JPEG',k.M+col*(w+12),k.y,w,h,undefined,'FAST');if(col){k.y+=h+10;col=0}else{col=1;k.lastH=h}}catch(er){}}if(col)k.y+=(k.lastH||0)+10}
+ await save(fname(P.name)+' Daily log '+l.date+'.pdf',k.done())}catch(e){toast('Could not create the PDF: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent='Daily log PDF'}}}
+// ---- purchase orders ----
+function renderPOs(){const s=ensureSite(),L=s.pos;
+ $('stPO').innerHTML=`<div class="btns" style="margin-top:0"><button class="pri" id="poNew">+ Purchase order from the estimate</button><button id="poBlank">+ Blank PO</button></div>
+ ${L.length?`<div class="blrows">${L.map(o=>`<div class="blrow${siteSel===o.id?' on':''}"><button class="blrh" data-poo="${esc(o.id)}">${poHead(o)}</button>${siteSel===o.id?'<div class="bled" id="poEd"></div>':''}</div>`).join('')}</div>`:'<p class="note" style="margin:0">No purchase orders yet. Build one from the estimate’s material list, send it to the supplier, then check off what was delivered.</p>'}`;
+ $('poNew').onclick=poFromEst;$('poBlank').onclick=()=>{const o={id:uid(),no:'',sup:BRAND.lastSup||'',date:todayStr(),need:ensureSite().sched.start||'',ship:P.address||'',lines:[{n:'',u:'',q:'',p:'',rcv:''}],note:''};s.pos.push(o);siteSel=o.id;changed();renderPOs()};
+ $('stPO').querySelectorAll('[data-poo]').forEach(b=>b.onclick=()=>{siteSel=siteSel===b.dataset.poo?null:b.dataset.poo;renderPOs()});
+ const o=s.pos.find(x=>x.id===siteSel);if(o&&$('poEd'))poEd(o)}
+function poFromEst(){let rows=[];try{rows=compute(P).rows.filter(x=>x.c==='Material'&&+x.qty>0&&x.k!=='misc')}catch(e){}if(!rows.length){toast('This bid has no materials yet');return}
+ const ord={};for(const o of ensureSite().pos)for(const x of o.lines||[])if(x.k)ord[x.k]=(ord[x.k]||0)+(+x.q||0);
+ dialog('Purchase order from the estimate',`<div style="display:grid;gap:8px;min-width:min(620px,86vw)"><label class="fld">Supplier<input id="poSup" value="${esc(BRAND.lastSup||'')}" placeholder="e.g. ABC Supply, SRS, QXO"></label>
+ <p class="note" style="margin:0">Pick the materials for this order. Items already on another PO for this job are unchecked.</p><div class="btns" style="margin:0"><button type="button" id="poAll">All</button><button type="button" id="poNone">None</button></div>
+ <div style="max-height:46vh;overflow:auto;display:grid;gap:4px">${rows.map((x,i)=>`<label style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-pi="${i}"${ord[x.k]?'':' checked'} style="width:20px;min-height:20px"><span>${esc(x.n)}${ord[x.k]?' <span class="note">(on a PO)</span>':''}</span><span>${num(Math.ceil(x.qty))} ${esc(x.u)}</span></label>`).join('')}</div></div>`,()=>{
+  const pick=[...document.querySelectorAll('[data-pi]')].filter(c=>c.checked).map(c=>rows[+c.dataset.pi]),sup=$('poSup').value.trim();if(!pick.length){toast('No items picked');return}
+  BRAND.lastSup=sup||BRAND.lastSup;const o={id:uid(),no:'',sup,date:todayStr(),need:ensureSite().sched.start||'',ship:P.address||'',lines:pick.map(x=>({k:x.k,n:x.n,u:x.u,q:Math.ceil(x.qty),p:Math.round((+x.p||0)*100)/100,rcv:''})),note:''};ensureSite().pos.push(o);siteSel=o.id;changed();renderPOs()},'Create PO');
+ setTimeout(()=>{$('poAll').onclick=()=>document.querySelectorAll('[data-pi]').forEach(c=>c.checked=true);$('poNone').onclick=()=>document.querySelectorAll('[data-pi]').forEach(c=>c.checked=false)},20)}
+function poHead(o){const st=poSt(o),t=(o.lines||[]).reduce((a,x)=>a+(+x.q||0)*(+x.p||0),0);return`<span class="bld">${esc(o.date||'')}</span><span class="bln">${esc(o.sup||'Supplier?')}${o.no?' · PO '+esc(o.no):''}${o.need?' · needed '+esc(fmtD(o.need)):''}</span><span class="bla">${money2(t)}</span><span class="blb st-${st==='Received'?'Paid':st==='Partial'?'Partial':st==='Draft'?'Draft':'Sent'}">${st}</span>`}
+function poUpd(o){const b=document.querySelector(`[data-poo="${o.id}"]`);if(b)b.innerHTML=poHead(o);document.querySelectorAll('#poL .poln').forEach(el=>{const x=o.lines[+el.dataset.i];if(x)el.className='poln'+(+x.q>0&&+x.rcv>=+x.q?' ok':+x.rcv>0?' part':'')});const n=$('poTot');if(n)n.textContent=`Order ${money2(o.lines.reduce((a,x)=>a+(+x.q||0)*(+x.p||0),0))} · Delivered ${money2(o.lines.reduce((a,x)=>a+(+x.rcv||0)*(+x.p||0),0))} (posted to job cost)`}
+function poEd(o){const t=(o.lines||[]).reduce((a,x)=>a+(+x.q||0)*(+x.p||0),0),rv=(o.lines||[]).reduce((a,x)=>a+(+x.rcv||0)*(+x.p||0),0);
+ $('poEd').innerHTML=`<div class="g3"><label class="fld">Supplier<input data-pf="sup" value="${esc(o.sup||'')}"></label><label class="fld">PO # (optional)<input data-pf="no" value="${esc(o.no||'')}"></label><label class="fld">Order date<input type="date" data-pf="date" value="${esc(o.date||'')}"></label>
+ <label class="fld">Needed on site<input type="date" data-pf="need" value="${esc(o.need||'')}"></label><label class="fld">Ship to<input data-pf="ship" value="${esc(o.ship||'')}"></label><label class="fld" style="align-self:end;display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" data-pf="sent"${o.sent?' checked':''} style="width:20px;min-height:20px"> Sent to supplier</label></div>
+ <div class="poln poh"><span>Item</span><span>Unit</span><span>Ordered</span><span>Price</span><span>Delivered</span><span></span></div>
+ <div id="poL">${(o.lines||[]).map((x,i)=>`<div class="poln${+x.q>0&&+x.rcv>=+x.q?' ok':+x.rcv>0?' part':''}" data-i="${i}"><input data-pl="n" value="${esc(x.n||'')}" aria-label="Item"><input data-pl="u" value="${esc(x.u||'')}" aria-label="Unit"><input type="number" min="0" step="any" data-pl="q" placeholder="Ordered" value="${esc(x.q??'')}" aria-label="Ordered"><input type="number" min="0" step="0.01" data-pl="p" placeholder="Price" value="${esc(x.p??'')}" aria-label="Unit price"><input type="number" min="0" step="any" data-pl="rcv" placeholder="Delivered" value="${esc(x.rcv??'')}" aria-label="Delivered"><button data-pl="x" aria-label="Remove">✕</button></div>`).join('')}</div>
+ <div class="btns" style="margin:6px 0"><button id="poLAdd">+ Line</button><button id="poRcvAll">Mark all delivered</button><span class="note" id="poTot">Order ${money2(t)} · Delivered ${money2(rv)} (posted to job cost)</span></div>
+ <label class="fld">Notes to supplier<textarea data-pf="note" style="min-height:50px" placeholder="Delivery window, boom truck, call foreman before delivery…">${esc(o.note||'')}</textarea></label>
+ <div class="btns"><button id="poPdf">Purchase order PDF</button><button id="poDel">Delete PO</button></div>`;
+ const E=$('poEd'),upd=()=>{poPost(o);changed()};
+ E.querySelectorAll('[data-pf]').forEach(f=>f.onchange=()=>{o[f.dataset.pf]=f.type==='checkbox'?f.checked:f.value;if(f.dataset.pf==='sup')BRAND.lastSup=f.value;upd();poUpd(o)});
+ $('poL').onchange=e=>{const f=e.target,k=f.dataset.pl;if(!k||k==='x')return;const x=o.lines[+f.closest('.poln').dataset.i];x[k]=['q','p','rcv'].includes(k)?(f.value===''?'':+f.value):f.value;if(k==='rcv'&&+x.rcv>0&&!o.rdate)o.rdate=todayStr();upd();poUpd(o)};
+ $('poL').onclick=e=>{const b=e.target.closest('[data-pl=x]');if(!b)return;o.lines.splice(+b.closest('.poln').dataset.i,1);upd();poEd(o);poUpd(o)};
+ $('poLAdd').onclick=()=>{o.lines.push({n:'',u:'',q:'',p:'',rcv:''});changed();poEd(o);const x=[...document.querySelectorAll('#poL [data-pl=n]')].pop();if(x)x.focus()};
+ $('poRcvAll').onclick=()=>{o.lines.forEach(x=>{if(+x.q>0)x.rcv=x.q});o.rdate=todayStr();upd();poEd(o);poUpd(o);toast('All lines marked delivered and posted to job cost')};
+ $('poPdf').onclick=()=>poPDF(o);
+ $('poDel').onclick=()=>dialog('Delete this purchase order?',`<p style="margin:0">Delete the ${esc(o.sup||'')} PO and its job cost line?</p>`,()=>{const s=ensureSite();s.pos=s.pos.filter(x=>x!==o);jcPost('po:'+o.id,null);siteSel=null;changed();renderPOs()},'Delete')}
+async function poPDF(o){const b=$('poPdf');if(b){b.disabled=true;b.textContent='Creating…'}try{const k=await pdfKit('Purchase order');k.title('Purchase Order',o.no?'PO # '+o.no:'');
+ k.table([{w:k.CW/2},{w:k.CW/2}],[['Supplier: '+(o.sup||''),'Order date: '+(o.date||'')],['Job: '+P.name,'Needed on site: '+(o.need?fmtD(o.need):'')],['Ship to: '+(o.ship||P.address||''),'Site contact: '+(ensureSite().sched.lead||BRAND.phone||'')]]);
+ const L=(o.lines||[]).filter(x=>x.n||+x.q);k.table([{w:k.CW*.52},{w:k.CW*.1},{w:k.CW*.12,a:'r'},{w:k.CW*.12,a:'r'},{w:k.CW*.14,a:'r'}],L.map(x=>[x.n||'',x.u||'',String(x.q??''),+x.p?k.pm(+x.p):'',+x.p?k.pm((+x.q||0)*(+x.p||0)):'']).concat([{cells:['Total (before tax)','','','',k.pm(L.reduce((a,x)=>a+(+x.q||0)*(+x.p||0),0))],bold:1}]),{head:['Item','Unit','Qty','Unit price','Amount']});
+ k.para('Prices as quoted. Please confirm availability and delivery date. Call before delivery; deliveries must be scheduled with our foreman.'+(P.taxExempt?' This project is tax exempt: exemption certificate available on request.':''));if(o.note){k.head('Notes');k.para(o.note)}
+ k.signC('Ordered by: '+BRAND.name);await save(fname(P.name)+' PO '+fname(o.sup||'supplier')+' '+(o.date||'')+'.pdf',k.done())}catch(e){toast('Could not create the PDF: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent='Purchase order PDF'}}}
+// ---- Bids page: crew schedule for the next 4 weeks ----
+function renderSchBox(){const el=$('schBox');if(!el)return;const t0=todayStr(),end=dAdd(t0,27),J=Object.values(projects).filter(p=>p.site&&p.site.sched&&p.site.sched.start&&(p.site.sched.st||'')!=='Complete').map(p=>({p,sd:schDates(p)})).filter(x=>x.sd.end>=t0&&x.p.site.sched.start<=end).sort((a,b)=>a.p.site.sched.start.localeCompare(b.p.site.sched.start));
+ if(!J.length||document.body.classList.contains('role-office-no')){el.hidden=true;return}el.hidden=false;const D=[...Array(28)].map((_,i)=>dAdd(t0,i));
+ el.innerHTML=`<details class="ar sch"${localStorage.getItem('trg-sch-open')==='0'?'':' open'}><summary><b>Crew schedule</b> <span class="arS">${J.length} job${J.length>1?'s':''} in the next 4 weeks</span></summary><div class="schG"><div class="schR schH"><span></span>${D.map(d=>`<span class="${isWk(d)?'wk':''}">${new Date(d+'T12:00:00').getDate()}</span>`).join('')}</div>
+ ${J.map(({p,sd})=>{const m={};sd.days.forEach(x=>m[x.d]=x.rain?'rn':'on');return`<button class="schR" data-sch="${esc(p.id)}"><span class="schN">${esc(p.name)}<small>${esc(p.site.sched.lead||'')}</small></span>${D.map(d=>`<span class="${m[d]||''}${isWk(d)?' wk':''}"></span>`).join('')}</button>`}).join('')}</div></details>`;
+ el.querySelector('details').ontoggle=e=>localStorage.setItem('trg-sch-open',e.target.open?'1':'0');
+ el.querySelectorAll('[data-sch]').forEach(b=>b.onclick=async()=>{await openProject(b.dataset.sch);if(P&&P.id===b.dataset.sch)setTab('site')})}
+
+// ---- v2.28 Wind uplift estimate (Joe, Dec 20 2026): ASCE 7-16 components & cladding, low-slope roof (θ ≤ 7°, h ≤ 60 ft) ----
+// qh = 0.00256·Kz·Kzt·Kd·Ke·V² (psf). Net uplift = qh·(GCp − GCpi), GCp at 10 sf (Fig. 30.3-2A): 1′ −0.9, 1 −1.7, 2 −2.3, 3 −3.2.
+// ASD = 0.6 × strength. FM Global needs a tested rating of at least 2 × the ASD pressure, in 15 psf classes (1-60, 1-75 …).
+// An estimate for bidding only: the engineer of record / manufacturer wind design governs.
+const WEXP={B:[7,1200],C:[9.5,900],D:[11.5,700]},WZ=[['1′','Field (interior)',-0.9],['1','Field',-1.7],['2','Perimeter',-2.3],['3','Corners',-3.2]];
+function windCalc(w){const V=+w.V||115,h=Math.max(+w.h||20,0),[a,zg]=WEXP[w.exp]||WEXP.C;let Kz=2.01*Math.pow(Math.max(h,15)/zg,2/a);if((w.exp||'C')==='B')Kz=Math.max(Kz,0.70);
+ const Kzt=+w.kzt||1,Kd=0.85,Ke=+w.ke||1,qh=0.00256*Kz*Kzt*Kd*Ke*V*V,gi=w.enc==='part'?0.55:0.18;
+ const z=WZ.map(([id,n,g])=>{const s=qh*(-g+gi),asd=0.6*s,fm=Math.max(60,Math.ceil(2*asd/15)*15);return{id,n,g,s,asd,fm}});return{V,h,Kz,Kzt,Kd,Ke,qh,gi,z,per:0.6*h,tall:h>60}}
+function renderWind(){const el=$('wdCard');if(!el||!P)return;const cur=el.querySelector('details'),w=P.wind||(P.wind={});if(cur&&el.dataset.pid===P.id)w.open=cur.open;el.dataset.pid=P.id;const r=windCalc(w),f=v=>(Math.round(v*10)/10).toFixed(1);
+ el.innerHTML=`<details${w.open?' open':''}><summary><h3 style="display:inline">Wind uplift (estimate)</h3> <span class="note">${w.V||w.h?`Corners ${f(r.z[3].asd)} psf ASD · FM 1-${r.z[3].fm} needed`:'ASCE 7-16 zones, design pressures and FM rating'}</span></summary>
+ <div class="wdg"><label class="fld">Basic wind speed V (mph)<input type="number" min="85" max="200" step="1" data-wd="V" value="${esc(w.V??'')}" placeholder="115"></label>
+ <label class="fld">Mean roof height (ft)<input type="number" min="0" max="200" step="1" data-wd="h" value="${esc(w.h??'')}" placeholder="20"></label>
+ <label class="fld">Exposure<select data-wd="exp">${['B','C','D'].map(x=>`<option${(w.exp||'C')===x?' selected':''}>${x}</option>`).join('')}</select></label>
+ <label class="fld">Building<select data-wd="enc"><option value="enc"${w.enc!=='part'?' selected':''}>Enclosed</option><option value="part"${w.enc==='part'?' selected':''}>Partially enclosed</option></select></label>
+ <label class="fld">Topography Kzt<input type="number" min="1" max="3" step="0.01" data-wd="kzt" value="${esc(w.kzt??'')}" placeholder="1.00"></label>
+ <label class="fld">Elevation factor Ke<input type="number" min="0.5" max="1" step="0.01" data-wd="ke" value="${esc(w.ke??'')}" placeholder="1.00"></label></div>
+ ${r.tall?'<p class="note arL" style="margin:6px 0">Roof height is over 60 ft: ASCE 7 uses a different method above 60 ft. Have the engineer or manufacturer run the wind design.</p>':''}
+ <table class="wdt"><thead><tr><th>Zone</th><th>GCp</th><th>Uplift (strength)</th><th>Design (ASD)</th><th>FM rating needed</th></tr></thead><tbody>${r.z.map(z=>`<tr><td><b>${z.id}</b> ${z.n}</td><td>${z.g}</td><td>${f(z.s)} psf</td><td><b>${f(z.asd)} psf</b></td><td>1-${z.fm}</td></tr>`).join('')}</tbody></table>
+ <p class="note" style="margin:6px 0 0">qh = ${f(r.qh)} psf (Kz ${r.Kz.toFixed(2)}, Kd 0.85, GCpi ±${r.gi}). Perimeter (zone 2) is about ${f(r.per)} ft wide (0.6h) along every edge, with zone 3 at the corners. Look up V for the address (Risk Category II) on the ASCE Hazard Tool; most of Minnesota is 105 to 115 mph. <b>Estimate for bidding only.</b> The engineer of record or the manufacturer’s wind design governs, and enhanced perimeter/corner fastening is priced separately.</p>
+ <div class="btns"><button id="wdNote">Add wind basis to the proposal</button></div></details>`;
+ el.querySelector('details').ontoggle=e=>{w.open=e.target.open};
+ el.querySelectorAll('[data-wd]').forEach(i=>i.onchange=()=>{const k=i.dataset.wd;w[k]=i.tagName==='SELECT'?i.value:(i.value===''?undefined:+i.value);changed();setTimeout(renderWind)});
+ $('wdNote').onclick=()=>{const pr=P.prop;if(!pr){toast('Open the Proposal tab once first, then add the wind basis');return}const t=`Wind design basis (estimate): ASCE 7-16, V = ${r.V} mph, Exposure ${w.exp||'C'}, mean roof height ${r.h} ft. Design uplift (ASD): field ${f(r.z[1].asd)} psf, perimeter ${f(r.z[2].asd)} psf, corners ${f(r.z[3].asd)} psf. Attachment per the manufacturer’s wind uplift requirements; changes required by a project-specific engineered wind design are priced as a change order.`;
+  pr.inc=String(pr.inc||'').split('\n').filter(l=>!/^Wind design basis \(estimate\)/.test(l)).join('\n').trim();pr.inc=(pr.inc?pr.inc+'\n':'')+t;changed();toast('Added to the proposal inclusions')}}
+
+// ---- v2.28 Sign in person (Joe, Dec 20 2026): the customer signs on the phone / tablet / PC screen. The app appends an
+// "Acceptance & signature record" page (signature, name, title, date/time, who ran the app, SHA-256 fingerprint of the
+// unsigned pages) with pdf-lib, then files the signed PDF in Documents › Contracts. Remote e-signing (customer signs from
+// their own inbox, with an audit trail) needs a service such as DocuSign or Adobe Acrobat Sign: email the PDF for that.
+dialog=(f=>function(){const o=$('dlgOk');if(o)o.disabled=false;return f.apply(this,arguments)})(dialog);
+async function needPDFLib(){if(!window.PDFLib)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js');return window.PDFLib}
+async function sha256hex(buf){try{const h=await crypto.subtle.digest('SHA-256',buf);return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
+function sigPad(cv){const x=cv.getContext('2d'),r=()=>{const b=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=b.width*d;cv.height=b.height*d;x.scale(d,d);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';x.fillStyle='#fff';x.fillRect(0,0,b.width,b.height)};r();
+ let on=false,last=null,ink=0;const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);on=true;last=pt(e)});
+ cv.addEventListener('pointermove',e=>{if(!on)return;e.preventDefault();const p=pt(e);x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();ink+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;cv.dispatchEvent(new Event('ink'))});
+ const up=()=>{on=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ return{clear:()=>{ink=0;r();cv.dispatchEvent(new Event('ink'))},ok:()=>ink>40,png:()=>cv.toDataURL('image/png')}}
+function signDlg(o){// o:{kind,title,amount,who,make:async()=>Blob,fn,done:(rec,blob,fn)=>void}
+ const ct=(P.contacts||[])[0]||{},pr=P.prop||{};
+ dialog('Sign in person: '+o.kind,`<div style="display:grid;gap:8px;min-width:min(560px,76vw);max-width:100%"><p class="note" style="margin:0">Hand the screen to the customer. They review the ${esc(o.kind.toLowerCase())} for <b>${esc(o.title)}</b>${o.amount!==undefined?` (<b>${money2(o.amount)}</b>)`:''}, then sign below. A signature page is added to the PDF and it’s saved in Documents › Contracts.</p>
+ <div class="btns" style="margin:0"><button type="button" id="sgView">Review the ${esc(o.kind.toLowerCase())} first</button></div>
+ <div class="g2s"><label class="fld">Signer’s name<input id="sgN" value="${esc(o.who||pr.attn||ct.name||'')}" autocomplete="off"></label><label class="fld">Title<input id="sgT" value="${esc(ct.role||'')}" placeholder="e.g. Owner, Facilities Manager"></label>
+ <label class="fld">Company<input id="sgC" value="${esc(pr.to||P.client||'')}"></label><label class="fld">Email (for the signed copy)<input id="sgE" type="email" value="${esc(pr.email||ct.email||'')}"></label></div>
+ <div class="sgBox"><canvas id="sgCv" aria-label="Sign here"></canvas><span class="sgX">✕ Sign here</span></div><div class="btns" style="margin:0"><button type="button" id="sgClr">Clear signature</button></div>
+ <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="sgOk" style="width:22px;min-height:22px;flex:none"> I have read and accept this ${esc(o.kind.toLowerCase())}, including its price and Terms &amp; Conditions, and I am authorized to sign for the company named above.</label>
+ <p class="note" style="margin:0">Customer not with you? Email the PDF instead and have them sign and return it, or use DocuSign / Adobe Acrobat Sign for remote signing.</p></div>`,async()=>{
+  const rec={kind:o.kind,title:o.title,amount:o.amount,name:$('sgN').value.trim(),ttl:$('sgT').value.trim(),co:$('sgC').value.trim(),email:$('sgE').value.trim(),png:pad.png(),ts:Date.now(),by:(window.trgUser&&trgUser())||(window.trgFS&&trgFS.who&&trgFS.who())||'',dev:/iPhone|iPad|Android/.test(navigator.userAgent)?(navigator.userAgent.match(/iPhone|iPad|Android/)||[''])[0]:'PC'};
+  setStatus('Adding the signature…');try{const blob=await o.make(),out=await signStamp(blob,rec),fn=o.fn.replace(/\.pdf$/i,'')+' - SIGNED '+todayStr()+'.pdf';
+   await docAdd([new File([out],fn,{type:'application/pdf'})],'Contracts');(P.signs||(P.signs=[])).push({kind:rec.kind,title:rec.title,amount:rec.amount,name:rec.name,ttl:rec.ttl,co:rec.co,email:rec.email,ts:rec.ts,by:rec.by,fn,sha:rec.sha});
+   if(!Array.isArray(P.notes))P.notes=[];P.notes.push({id:uid(),type:'Signed',date:todayStr(),ts:Date.now(),by:rec.by,text:`${rec.kind} signed in person by ${rec.name}${rec.ttl?', '+rec.ttl:''}${rec.co?' ('+rec.co+')':''}${rec.amount!==undefined?' for '+money2(rec.amount):''}.`});
+   const extra=o.done?o.done(rec)||'':'';changed();renderAll();
+   dialog('Signed',`<p style="margin:0"><b>${esc(fn)}</b> is saved in Documents › Contracts.${extra?' '+extra:''}</p>`,()=>{mailOpen(fn,new Blob([out],{type:'application/pdf'}),{label:'Signed '+o.kind});if(rec.email)setTimeout(()=>{const t=$('mlTo');if(t&&!t.value.includes(rec.email))t.value=rec.email},40)},'Email signed copy')}
+  catch(e){toast('Couldn’t add the signature: '+((e&&e.message)||'check your connection'))}finally{setStatus('')}},'Sign & save');
+ const ok=$('dlgOk'),pad=sigPad($('sgCv')),chk=()=>{ok.disabled=!(pad.ok()&&$('sgOk').checked&&$('sgN').value.trim());$('dlgB').querySelector('.sgX').style.opacity=pad.ok()?0:1};chk();
+ $('sgCv').addEventListener('ink',chk);$('sgOk').onchange=chk;$('sgN').oninput=chk;$('sgClr').onclick=()=>{pad.clear();chk()};
+ $('sgView').onclick=async()=>{try{const b=await o.make(),u=URL.createObjectURL(b);const w=window.open(u,'_blank');if(!w)await save(o.fn,b)}catch(e){toast('Couldn’t open it: '+((e&&e.message)||''))}}}
+async function signStamp(blob,rec){const L=await needPDFLib(),src=await blob.arrayBuffer();rec.sha=await sha256hex(src);const doc=await L.PDFDocument.load(src),n0=doc.getPageCount();
+ const pg=doc.addPage([612,792]),F=await doc.embedFont(L.StandardFonts.Helvetica),FB=await doc.embedFont(L.StandardFonts.HelveticaBold),T=pdfTxt,K=L.rgb(.067,.067,.067),G=L.rgb(.79,.64,.15),GR=L.rgb(.35,.35,.35);
+ const tx=(s,x,y,o={})=>pg.drawText(T(s),{x,y,size:o.s||10,font:o.b?FB:F,color:o.c||K,maxWidth:o.w,lineHeight:(o.s||10)*1.35});
+ const wrap=(s,w,sz,f)=>{const out=[];for(const para of T(s).split('\n')){let ln='';for(const wd of para.split(' ')){const t=ln?ln+' '+wd:wd;if(f.widthOfTextAtSize(t,sz)>w&&ln){out.push(ln);ln=wd}else ln=t}out.push(ln)}return out};
+ pg.drawRectangle({x:50,y:712,width:512,height:34,color:K});tx('ACCEPTANCE & SIGNATURE RECORD',62,724,{b:1,s:14,c:G});tx(BRAND.name||'',62,690,{b:1,s:11});tx([BRAND.addr,BRAND.phone].filter(Boolean).join('  |  '),62,676,{s:8.5,c:GR});
+ let y=646;const row=(k,v)=>{tx(k,62,y,{b:1,s:10});const ls=wrap(v||'',360,10,F);ls.forEach((l,i)=>tx(l,190,y-i*13.5,{s:10}));y-=Math.max(1,ls.length)*13.5+6};
+ const d=new Date(rec.ts);row('Document',`${rec.kind}: ${rec.title} (pages 1-${n0} of this file)`);if(rec.amount!==undefined)row('Amount',money2(rec.amount));row('Project',[P.name,P.address].filter(Boolean).join(', '));
+ row('Signed by',[rec.name,rec.ttl].filter(Boolean).join(', '));if(rec.co)row('Company',rec.co);if(rec.email)row('Email',rec.email);
+ row('Date and time',d.toLocaleString('en-US',{dateStyle:'long',timeStyle:'short'})+' ('+(Intl.DateTimeFormat().resolvedOptions().timeZone||'local time')+')');
+ row('How signed',`In person on ${rec.dev==='PC'?'a computer':'an '+rec.dev} running TRG Takeoff${rec.by?', signed in as '+rec.by:''}`);
+ y-=6;for(const l of wrap(`By signing below, the signer accepts the ${rec.kind.toLowerCase()} on pages 1-${n0}, including its scope, price and Terms & Conditions, and confirms they are authorized to sign for the company named above.`,488,9.5,F)){tx(l,62,y,{s:9.5});y-=13}
+ y-=10;const png=await doc.embedPng(rec.png),sw=300,sh=Math.min(110,sw*png.height/png.width);pg.drawRectangle({x:62,y:y-sh-6,width:sw+12,height:sh+12,borderColor:L.rgb(.7,.7,.7),borderWidth:.6});pg.drawImage(png,{x:68,y:y-sh,width:sw,height:sh});
+ y-=sh+22;pg.drawLine({start:{x:62,y},end:{x:380,y},thickness:.8,color:GR});tx('Customer signature',62,y-12,{s:8.5,c:GR});
+ y-=60;pg.drawLine({start:{x:62,y},end:{x:300,y},thickness:.8,color:GR});pg.drawLine({start:{x:330,y},end:{x:550,y},thickness:.8,color:GR});tx('Accepted for '+(BRAND.name||'The Roof Generals'),62,y-12,{s:8.5,c:GR});tx('Date',330,y-12,{s:8.5,c:GR});
+ tx('Fingerprint of the unsigned document (SHA-256): '+(rec.sha||'n/a'),50,60,{s:6.5,c:GR});pg.drawLine({start:{x:50,y:52},end:{x:562,y:52},thickness:.6,color:G});tx([BRAND.name,'Signature record',P.name].filter(Boolean).join('  |  '),50,40,{s:7.5,c:GR});
+ doc.setTitle(T(rec.kind+' - '+rec.title+' - signed'));doc.setModificationDate(d);return new Blob([await doc.save()],{type:'application/pdf'})}
+function signProposal(){if(!P)return;const pr=P.prop||{};signDlg({kind:'Proposal',title:pr.proj||P.name,amount:+pr.base||undefined,make:()=>makePDF(),fn:fname(P.name)+' Proposal.pdf',
+ done:()=>{if(!/^(Won|Lost)$/.test(P.status||'')){P.status='Won';return'The bid is now marked <b>Won</b>.'}return''}})}
+function signCO(i){const j=ensureJob(),c=j.cos[i];if(!c)return;signDlg({kind:'Change order',title:c.t||c.date||'Change order',amount:coAmt(c),make:()=>coPDF(c),fn:fname(P.name)+' Change Order - '+fname(c.t||c.date)+'.pdf',
+ done:r=>{c.st='Approved';c.signed={name:r.name,ts:r.ts};try{renderCOs();renderJobNums()}catch(e){}return'The change order is marked <b>Approved</b>.'}})}
+renderCOs=(f=>function(){const r=f.apply(this,arguments);try{const j=ensureJob();document.querySelectorAll('#coList .co').forEach(el=>{const b=el.querySelector('button[data-c="pdf"]'),c=j.cos[+el.dataset.i];if(!b||el.querySelector('[data-sg]'))return;const s=document.createElement('button');s.type='button';s.dataset.sg=el.dataset.i;s.textContent=c&&c.signed?'✓ Signed by '+c.signed.name:'✍ Sign in person';b.after(s)});
+ const L=$('coList');if(L&&!L.dataset.sg){L.dataset.sg=1;L.addEventListener('click',e=>{const b=e.target.closest('[data-sg]');if(b){e.stopPropagation();signCO(+b.dataset.sg)}},true)}}catch(e){}return r})(renderCOs);
+
+// ---- v2.28 Team roles (Joe, Dec 20 2026): owner / estimator / office / crew. This tidies what each person SEES; it is not
+// security. Anyone with the Generals Team folder can still open the data files, so keep folder sharing as the real control.
+// BRAND.roles = {'name@theroofgenerals.com' or 'Windows user': role}; BRAND.roleDef = role for people not on the list.
+const ROLES={owner:['Owner','Everything, and can change roles'],estimator:['Estimator','Bids, takeoff, estimates, proposals, jobs. No billing or A/R'],office:['Office','Bids, proposals, documents, notes, jobs, billing and A/R. No takeoff, assemblies or price book'],crew:['Crew','Jobsite (schedule, daily logs, deliveries), plans, documents and notes. No prices']};
+const ROLEHIDE={owner:[],estimator:['bill'],office:['takeoff','estimate','conds','prices','insp'],crew:['estimate','summary','proposal','job','bill','conds','prices','insp']};
+function roleMe(){return String((window.trgUser&&trgUser())||(window.trgFS&&trgFS.who&&trgFS.who())||'').trim()}
+function roleOf(u){const R=BRAND.roles||{},k=Object.keys(R);if(!k.length)return'owner';const m=k.find(x=>x.toLowerCase()===String(u||'').toLowerCase());return m?R[m]:(BRAND.roleDef||'estimator')}
+function roleCur(){return roleOf(roleMe())}
+function roleCan(t){return!(ROLEHIDE[roleCur()]||[]).includes(t)}
+function roleApply(){const r=roleCur();document.body.classList.remove(...Object.keys(ROLES).map(x=>'role-'+x));document.body.classList.add('role-'+r);
+ let css=$('roleCss');if(!css){css=document.createElement('style');css.id='roleCss';document.head.appendChild(css)}
+ const H=ROLEHIDE[r]||[];css.textContent=H.map(t=>`#tabs button[data-tab="${t}"],.pm-in button[data-pt="${t}"],#pbar button[data-pt="${t}"]{display:none!important}`).join('')+
+  (r==='crew'||r==='estimator'?'#arBox,#qbAll{display:none!important}':'')+(r==='crew'?'#pstats,.pc .big,.pc .amt,#dueStrip .dsT,#bidLog{display:none!important}':'')+(r!=='owner'?'#featBtn,.pm-in [data-pm="feat"]{display:none!important}':'');
+ if(typeof tab!=='undefined'&&H.includes(tab))setTab('projects');const b=$('rolesB');if(b)b.hidden=r!=='owner'}
+setTab=(f=>function(t){if(!roleCan(t)){toast('Your role ('+ROLES[roleCur()][0]+') doesn’t use that tab. Ask the owner to change your role.');t='projects'}return f.call(this,t)})(setTab);
+function rolesDlg(){const R={...(BRAND.roles||{})},me=roleMe();if(!Object.keys(R).length&&me)R[me]='owner';
+ const opts=v=>Object.entries(ROLES).map(([k,[n]])=>`<option value="${k}"${v===k?' selected':''}>${n}</option>`).join('');
+ const rows=()=>Object.entries(R).map(([u,r],i)=>`<div class="rlr" data-u="${esc(u)}"><span>${esc(u)}${u.toLowerCase()===me.toLowerCase()?' <b>(you)</b>':''}</span><select data-rl="r">${opts(r)}</select><button type="button" data-rl="x" aria-label="Remove">✕</button></div>`).join('');
+ dialog('Team & roles',`<div style="display:grid;gap:8px;min-width:min(560px,86vw)"><p class="note" style="margin:0">Roles decide which tabs each person sees. People sign in with their Roof Generals Microsoft account on the phone/web app (use that email), or by their Windows user name in the exe. <b>This tidies the screens; it is not security.</b> Anyone with the Generals Team folder can still open the data, so folder sharing stays the real control.</p>
+ <div id="rlL" style="display:grid;gap:6px">${rows()}</div>
+ <div class="rlr"><input id="rlU" placeholder="name@theroofgenerals.com or Windows user"><select id="rlR">${opts('estimator')}</select><button type="button" id="rlAdd">Add</button></div>
+ <label class="fld">Anyone not on the list<select id="rlDef">${opts(BRAND.roleDef||'estimator')}</select></label>
+ <div class="note">${Object.entries(ROLES).map(([k,[n,d]])=>`<b>${n}:</b> ${d}`).join('<br>')}</div></div>`,()=>{
+  if(!Object.values(R).includes('owner')){toast('Keep at least one Owner, or you could lock yourself out of this screen');return}
+  BRAND.roles=R;BRAND.roleDef=$('rlDef').value;try{writeDoc('settings/brand',clone(BRAND))}catch(e){}roleApply();renderAll();toast('Roles saved for the team')},'Save roles');
+ const wire=()=>{$('rlL').querySelectorAll('.rlr').forEach(el=>{const u=el.dataset.u;el.querySelector('[data-rl=r]').onchange=e=>{R[u]=e.target.value};el.querySelector('[data-rl=x]').onclick=()=>{delete R[u];$('rlL').innerHTML=rows();wire()}})};wire();
+ $('rlAdd').onclick=()=>{const u=$('rlU').value.trim();if(!u)return;R[u]=$('rlR').value;$('rlU').value='';$('rlL').innerHTML=rows();wire()}}
+
+$('prSign').onclick=()=>signProposal();$('qReq').onclick=()=>quoteRequest();$('qPaste').onclick=()=>quotePaste();$('qbJob').onclick=()=>qbDlg(false);$('qbAll').onclick=()=>qbDlg(true);$('rolesB').onclick=()=>rolesDlg();
+renderProjects=(f=>function(){const r=f.apply(this,arguments);try{renderSchBox()}catch(e){console.warn('schedule',e)}try{roleApply()}catch(e){}return r})(renderProjects);
+renderSummary=(f=>function(){const r=f.apply(this,arguments);try{renderWind()}catch(e){console.warn('wind',e)}return r})(renderSummary);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
@@ -2719,7 +3046,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['bill','Billing & invoices'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite: schedule, logs, orders'],['bill','Billing & invoices'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
