@@ -410,6 +410,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   <button data-tab="proposal">Proposal</button>
   <button data-tab="docs">Documents</button>
   <button data-tab="notes">Notes</button>
+  <button data-tab="insp">Inspection</button>
   <button data-tab="job">Job &amp; changes</button>
   <button data-tab="conds">Assemblies</button>
   <button data-tab="prices">Price book</button>
@@ -806,6 +807,56 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
           <label class="fld">Bid due<input type="date" data-nf="due"></label><label class="fld">Status<select id="ntStatus"></select></label>
           <label class="fld">Estimator<select id="ntEst"></select></label><label class="fld">Lead source<input data-nf="ci.src" placeholder="Referral, repeat customer, plan room…"></label></div></div>
         <div class="card"><h3>Contacts <button data-nt="cadd">+ Add contact</button></h3><div id="ntContacts"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="v-insp" hidden>
+  <style>
+  .ing{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;align-items:start}@media(max-width:1000px){.ing{grid-template-columns:1fr}}
+  .inck{display:grid;grid-template-columns:minmax(150px,1fr) auto minmax(120px,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}.inck input{min-height:34px}
+  .inrt{display:flex;gap:3px}.inrt button{font-size:12px;padding:4px 8px;min-height:32px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer}.inrt button.on.r-G{background:#1e8e3e;color:#fff;border-color:#1e8e3e}.inrt button.on.r-F{background:var(--gold);color:#111;border-color:var(--gold)}.inrt button.on.r-P{background:var(--red);color:#fff;border-color:var(--red)}.inrt button.on.r-NA{background:#777;color:#fff}
+  .infd{border:1px solid var(--line);border-left:5px solid #999;border-radius:8px;padding:8px 10px;margin:8px 0;background:#fff}.infd.p-urgent{border-left-color:var(--red)}.infd.p-year{border-left-color:var(--gold)}.infd.p-monitor{border-left-color:#2e86de}
+  .infh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.infh button{font-size:13px;padding:4px 9px;min-height:32px}.inlab{width:28px;height:28px;border-radius:14px;color:#fff;font:700 12px Arial;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .infr{display:grid;grid-template-columns:150px minmax(0,1fr) 190px auto;gap:8px;align-items:end;margin-top:6px}.infr label{font-size:12px;color:var(--mute,#666);display:grid;gap:3px}.infr label.ck{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:13px;min-height:38px}.infr label.ck input{width:20px;min-height:20px}
+  .inb{display:flex;gap:4px}.inb input{min-width:0;flex:1}.inb button{font-size:12px;padding:4px 7px;white-space:nowrap}
+  .inph{display:flex;justify-content:space-between;margin:14px 0 2px;font-size:15px}.inph.p-urgent{color:var(--red)}.inph.p-monitor{color:#2e86de}
+  .mtv{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.mtv.done b{color:#1e8e3e}.mtv.late b{color:var(--red)}.mtv button{font-size:13px;padding:4px 9px;min-height:32px}
+  .mvck{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.mvck label{font-size:12px;display:grid;gap:2px}@media(max-width:760px){.mvck{grid-template-columns:1fr}}
+  @media(max-width:760px){.inck{grid-template-columns:1fr}.infr{grid-template-columns:1fr 1fr}.infr label.w{grid-column:1/-1}}
+  </style>
+  <div id="inEmpty" class="empty">Open a project first.</div>
+  <div id="inBody" hidden>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px"><h2 id="inTitleH" style="font-size:34px;flex:1"></h2><button data-ina="pdf" class="pri">Inspection report PDF</button></div>
+    <div class="ing">
+      <div>
+        <div class="card"><h3>Repair findings <span style="flex:1"></span><button data-ina="pin">+ Pin on plan</button><button data-ina="add">+ Add finding</button></h3>
+          <p class="note" style="margin:0 0 4px">Every Survey pin can be a finding. Set its priority, the repair and a budget; photos come from the pin.</p>
+          <div id="inFinds"></div><div id="inOther"></div></div>
+        <div class="card"><h3>Condition checklist</h3><div id="inCk"></div></div>
+      </div>
+      <div>
+        <div class="card"><h3>Inspection</h3><div class="g2">
+          <label class="fld">Date<input type="date" data-in="date"></label><label class="fld">Inspected by<input data-in="by"></label>
+          <label class="fld">Roof system<input data-in="sys" placeholder="e.g. 60-mil TPO, mechanically attached"></label><label class="fld">Approx. age (years)<input type="number" min="0" data-in="age"></label>
+          <label class="fld">Overall condition<select id="inCond"></select></label><label class="fld">Remaining life (years)<input type="number" min="0" data-in="life"></label>
+          <label class="fld" style="grid-column:1/-1">Roof area<span id="inSF" class="note" style="padding:6px 0"></span></label>
+          <label class="fld" style="grid-column:1/-1">Summary for the owner<textarea data-in="sum" rows="5" placeholder="Overall the roof is in fair condition. The main concerns are…"></textarea></label></div></div>
+        <div class="card"><h3>Budget</h3><div id="inTot"></div>
+          <label class="ck" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="inRep" style="width:20px;min-height:20px"> Show a full replacement budget for comparison</label>
+          <label class="fld"><input id="inRepAmt" type="number" min="0" step="100"></label>
+          <div style="margin-top:8px"><button data-ina="repair" class="pri">Make repair contract from approved items</button></div></div>
+        <div class="card" id="mtBox"><h3>Maintenance agreement</h3>
+          <label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-mt="on" style="width:20px;min-height:20px"> Offer a preventative maintenance agreement</label>
+          <div id="mtDet"><p id="mtSum" class="note" style="margin:6px 0"></p><div class="g2">
+            <label class="fld">Status<select data-mt="st"><option>Offered</option><option>Active</option><option>Ended</option></select></label><label class="fld">Starts<input type="date" data-mt="start"></label>
+            <label class="fld">Visits per year<select data-mt="freq"><option value="1">1</option><option value="2">2 (twice a year)</option><option value="4">4 (quarterly)</option></select></label><label class="fld">First visit month<select id="mtM1"></select></label>
+            <label class="fld" id="mtM2w">Second visit month<select id="mtM2"></select></label><label class="fld">Price per visit ($)<input type="number" min="0" step="25" data-mt="price"></label>
+            <label class="fld">Billing<select data-mt="bill"><option value="visit">After each visit</option><option value="year">Yearly in advance</option></select></label><label class="fld">Repair man-hours included per visit<input type="number" min="0" step="0.5" data-mt="hrs"></label>
+            <label class="fld">Term (years)<input type="number" min="1" step="1" data-mt="term"></label><label class="ck" style="display:flex;gap:6px;align-items:center;align-self:end;min-height:40px"><input type="checkbox" data-mt="renew" style="width:20px;min-height:20px"> Renews each year</label></div>
+            <div style="margin:8px 0"><button data-mta="pdf" class="pri">Maintenance agreement PDF</button></div>
+            <h4 style="margin:10px 0 4px">Visits</h4><div id="mtVisits"></div></div></div>
+
       </div>
     </div>
   </div>
@@ -1636,7 +1687,7 @@ function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dl
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
-const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','job','conds','prices'];
+const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','conds','prices'];
 function setTab(t){if(t==='projects')calcV++;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));TABS.forEach(x=>$('v-'+x).hidden=x!==t);renderAll();if(t==='takeoff')renderPlan()}
 $('keysBtn').onclick=()=>keysHelp();
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -1792,7 +1843,7 @@ $('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.create
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='job')renderJob();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -1806,11 +1857,13 @@ let calcV=1;const liveC={};
 function renderDue(){const el=$('dueStrip');if(!el)return;const st=p=>p.status||'Bidding';
  const L=Object.values(projects).filter(p=>['Bidding','Submitted'].includes(st(p))).map(p=>({p,d:daysTo(p.due)})).filter(x=>x.d!==null&&x.d<=7&&x.d>=-14).sort((a,b)=>a.d-b.d||String(a.p.name).localeCompare(String(b.p.name)));
  const FU=Object.values(projects).filter(p=>p.follow&&p.follow.next&&!['Lost'].includes(st(p))).map(p=>({p,d:daysTo(p.follow.next)})).filter(x=>x.d!==null&&x.d<=7).sort((a,b)=>a.d-b.d);
- if(!L.length&&!FU.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+ const MV=Object.values(projects).map(p=>({p,n:mtNext(p)})).filter(x=>x.n).map(x=>({...x,d:daysTo(x.n)})).filter(x=>x.d!==null&&x.d<=14).sort((a,b)=>a.d-b.d);
+ if(!L.length&&!FU.length&&!MV.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
  const lbl=d=>d<0?(-d)+' day'+(d<-1?'s':'')+' late':d===0?'today':d===1?'tomorrow':'in '+d+' days';
  el.innerHTML=`<div class="dsH">Bids due this week</div><div class="dsL">${L.map(({p,d})=>`<button class="dsC${d<0?' late':d<=1?' soon':''}" data-id="${esc(p.id)}" title="Open ${esc(p.name)}"><span class="dsD">${esc(lbl(d))}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${p.total?money(p.total):''}${st(p)==='Submitted'?' · submitted':''}</span></button>`).join('')}</div>`;
  if(!L.length)el.innerHTML='';if(FU.length)el.innerHTML+=`<div class="dsH">Follow-ups</div><div class="dsL">${FU.map(({p,d})=>`<button class="dsC${d<0?' late':d<=1?' soon':''}" data-id="${esc(p.id)}" data-fu="1" title="Open ${esc(p.name)} notes"><span class="dsD">${d<0?(-d)+' day'+(d<-1?'s':'')+' overdue':esc(lbl(d))}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${esc(p.follow.what||'Follow up')}</span></button>`).join('')}</div>`;
- el.querySelectorAll('.dsC').forEach(b=>b.onclick=async()=>{const id=b.dataset.id;if(projects[id]){await openProject(id);if(b.dataset.fu&&P&&P.id===id)setTab('notes')}})}
+ if(MV.length)el.innerHTML+=`<div class="dsH">Maintenance visits</div><div class="dsL">${MV.map(({p,d,n})=>`<button class="dsC${d<0?' late':d<=3?' soon':''}" data-id="${esc(p.id)}" data-mv="1" title="Open ${esc(p.name)}"><span class="dsD">${d<0?(-d)+' day'+(d<-1?'s':'')+' overdue':esc(lbl(d))}</span><span class="dsN">${esc(p.name||'Untitled')}</span><span class="dsT">${mtSeason(n)} visit</span></button>`).join('')}</div>`;
+ el.querySelectorAll('.dsC').forEach(b=>b.onclick=async()=>{const id=b.dataset.id;if(projects[id]){await openProject(id);if(b.dataset.fu&&P&&P.id===id)setTab('notes');if(b.dataset.mv&&P&&P.id===id)setTab('insp')}})}
 function liveTotals(){for(const p of Object.values(projects)){if((p.status||'Bidding')!=='Bidding')continue;if(P&&p.id===P.id){const r=compute(P);p.total=Math.round(r.total);p.sf=Math.round(r.tA);continue}const c=liveC[p.id];if(c&&c.v===calcV&&c.u===p.updatedAt){p.total=c.t;p.sf=c.sf;continue}const r=computeFor(p);if(!r)continue;p.total=Math.round(r.total);p.sf=Math.round(r.tA);liveC[p.id]={v:calcV,u:p.updatedAt,t:p.total,sf:p.sf}}}
 const estList=()=>Array.isArray(BRAND.estimators)?BRAND.estimators.filter(Boolean):[];
 const estName=id=>id?(names[id]||id):'';
@@ -2117,7 +2170,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['summary','Summary'],['job','Job & changes'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
@@ -2172,6 +2225,7 @@ ov.addEventListener('contextmenu',e=>{if(!desk||!desk.Menu||e.target.closest('[d
 
 /* ---------- v2.11 site survey: pins on the plan with photos, notes and core cuts; survey report PDF ---------- */
 const SVYT={note:'Photo / note',core:'Core cut',issue:'Issue / damage'};
+const INSPR={'':'Not a repair item',urgent:'Urgent (now)',year:'Within 1 year',monitor:'Monitor'};
 const svyURL={};
 function svyList(){return(P&&Array.isArray(P.survey))?P.survey:[]}
 function svyLab(it){const L=svyList(),core=it.kind==='core',same=L.filter(x=>(x.kind==='core')===core);return(core?'C':'S')+(same.indexOf(it)+1)}
@@ -2197,13 +2251,17 @@ function svyBody(it){const c=it.core||{};return`<div class="rg svy">
   <label>Deck<select id="svD">${opts(Object.assign({'':'Not seen'},DECKN),c.deck||'')}</select></label>
   <label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="svW"${c.wet?' checked':''} style="width:20px;min-height:20px"> Wet insulation</label>
   <label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="svP"${c.patched?' checked':''} style="width:20px;min-height:20px"> Core patched</label></div></div>
+ <div class="full svfd"><div class="rg">
+  <label>Priority<select id="svPr">${opts(INSPR,(it.fd||{}).pri||'')}</select></label>
+  <label>Repair budget ($)<input id="svCo" type="number" min="0" step="25" value="${esc((it.fd||{}).cost??'')}"></label>
+  <label class="full">Recommended repair<input id="svFx" value="${esc((it.fd||{}).fix||'')}" placeholder="e.g. Clean and reflash drain with new clamp ring"></label></div></div>
  <div class="full"><div id="svPh" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0"></div>
   <label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:40px;padding:0 14px;border:1px solid var(--line,#ccc);border-radius:8px;font-weight:600">📷 Add photos<input id="svF" type="file" accept="image/*" multiple hidden></label>
   <button id="svDel" type="button" style="float:right;min-height:40px">Delete pin</button></div></div>`}
-function svyEdit(id,isNew){const it=svyList().find(x=>x.id===id);if(!it)return;const work={...it,photos:[...(it.photos||[])],core:{...(it.core||{})}};
- dialog(`${svyLab(it)} · Site survey`,svyBody(work),()=>{const g=k=>$('dlgB').querySelector(k);Object.assign(it,{kind:work.kind,title:work.title,text:work.text,photos:work.photos,core:work.core,ts:it.ts||Date.now()});changed();drawOverlay();renderSide()},'Save',()=>{if(isNew&&!it.title&&!it.text&&!(it.photos||[]).length){P.survey=svyList().filter(x=>x!==it);changed();drawOverlay();renderSide()}});
+function svyEdit(id,isNew){const it=svyList().find(x=>x.id===id);if(!it)return;const work={...it,photos:[...(it.photos||[])],core:{...(it.core||{})},fd:{...(it.fd||{})}};
+ dialog(`${svyLab(it)} · Site survey`,svyBody(work),()=>{const g=k=>$('dlgB').querySelector(k);Object.assign(it,{kind:work.kind,title:work.title,text:work.text,photos:work.photos,core:work.core,fd:work.fd,ts:it.ts||Date.now()});changed();drawOverlay();renderSide()},'Save',()=>{if(isNew&&!it.title&&!it.text&&!(it.photos||[]).length&&!(it.fd&&(it.fd.fix||it.fd.cost))){P.survey=svyList().filter(x=>x!==it);changed();drawOverlay();renderSide()}});
  const B=$('dlgB'),q=k=>B.querySelector(k);
- const sync=()=>{work.kind=q('#svK').value;work.title=q('#svT').value.trim();work.text=q('#svX').value;work.core={layers:q('#svL').value.trim(),inches:q('#svIn').value===''?null:+q('#svIn').value,deck:q('#svD').value,wet:q('#svW').checked,patched:q('#svP').checked};q('#svCore').hidden=work.kind!=='core'};
+ const sync=()=>{if(!q('#svK')||$('dlg').hidden)return;work.kind=q('#svK').value;work.title=q('#svT').value.trim();work.text=q('#svX').value;work.core={layers:q('#svL').value.trim(),inches:q('#svIn').value===''?null:+q('#svIn').value,deck:q('#svD').value,wet:q('#svW').checked,patched:q('#svP').checked};work.fd={...work.fd,pri:q('#svPr').value,fix:q('#svFx').value.trim(),cost:q('#svCo').value===''?null:+q('#svCo').value};q('#svCore').hidden=work.kind!=='core'};
  B.addEventListener('input',sync);B.addEventListener('change',sync);
  const thumbs=async()=>{const box=q('#svPh');if(!box)return;box.innerHTML=work.photos.map((ph,i)=>`<div style="position:relative"><img data-i="${i}" alt="" style="width:92px;height:92px;object-fit:cover;border-radius:8px;background:#ddd;display:block"><button data-rm="${i}" type="button" aria-label="Remove photo" style="position:absolute;top:2px;right:2px;min-height:26px;width:26px;padding:0;border-radius:13px;background:#111;color:#fff;border:0">✕</button></div>`).join('')||'<span class="note">No photos yet.</span>';
   for(const img of box.querySelectorAll('img[data-i]'))svySrc(work.photos[+img.dataset.i]).then(u=>{if(u)img.src=u})};
@@ -2318,7 +2376,7 @@ function docInit(){if(window.__docInit)return;window.__docInit=1;
 const NTYPES=['Note','Call','Email','Meeting','Site visit','Change','Follow-up'],ADST=['To review','No price change','Priced in bid','Needs pricing'];
 let ntFilter='All';
 function ntWho(){try{const w=window.trgFS&&window.trgFS.who&&window.trgFS.who();if(w)return String(w).replace(/ \(app\)$/,'').replace(/ on [^ ]+$/,'')}catch(e){}return P&&P.estimator||''}
-function ntEns(){if(!Array.isArray(P.contacts))P.contacts=[];if(!Array.isArray(P.notes))P.notes=[];if(!Array.isArray(P.addenda))P.addenda=[];if(!P.follow)P.follow={next:'',what:''};if(!P.custInfo)P.custInfo={owner:'',gc:'',src:''}}
+function ntEns(){if(!Array.isArray(P.contacts))P.contacts=[];if(!Array.isArray(P.notes)){const old=typeof P.notes==='string'?P.notes.trim():'';P.notes=old?[{id:uid(),type:'Note',date:todayStr(),ts:Date.now(),by:'',text:old}]:[]}if(!Array.isArray(P.addenda))P.addenda=[];if(!P.follow)P.follow={next:'',what:''};if(!P.custInfo)P.custInfo={owner:'',gc:'',src:''}}
 function ntDate(s){if(!s)return'';const d=new Date(s+(String(s).length===10?'T12:00:00':''));return isNaN(d)?String(s):d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
 function addAuto(){const L=((P&&P.addenda)||[]).map(a=>String(a.no||'').trim()).filter(Boolean);if(!L.length)return'';const n=L.map(x=>x.replace(/^addend(um|a)\s*/i,''));return(n.length>1?'Addenda ':'Addendum ')+(n.length>2?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n.join(' and '))}
 function ntTel(p){return String(p||'').replace(/[^0-9+]/g,'')}
@@ -2376,6 +2434,127 @@ document.addEventListener('change',e=>{if(!P)return;const el=e.target;
  if(el.matches('[data-nas]')){const ad=P.addenda[+el.closest('tr').dataset.i];if(ad){ad.st=el.value;changed();renderNotes()}}});
 function ntInit(){if(window.__ntInit)return;window.__ntInit=1;$('ntType').innerHTML=NTYPES.map(t=>`<option>${t}</option>`).join('');$('ntDate').value=todayStr();
  $('ntText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();document.querySelector('[data-nt=nadd]').click()}})}
+
+// ---- Inspection tab (v2.14, Joe Dec 20 2026): checklist, findings with priority + budget, report PDF, repair contract from findings ----
+const INSCK=[['membrane','Field membrane'],['seams','Seams and laps'],['flash','Wall and curb flashings'],['edge','Roof edge and sheet metal'],['coping','Coping and counterflashing'],['drains','Drains, scuppers and gutters'],['pen','Pipes and penetrations'],['equip','Rooftop equipment and curbs'],['walk','Walkways and traffic areas'],['pond','Ponding and drainage'],['insul','Insulation (soft or wet areas)'],['debris','Debris and housekeeping'],['interior','Interior leaks and stains']];
+const INSR={'':'—',G:'Good',F:'Fair',P:'Poor',NA:'N/A'},INSCOND=['','Good','Fair','Poor','Critical'],INSPO=['urgent','year','monitor'];
+function inEns(){if(!P.insp)P.insp={date:todayStr(),by:'',sys:'',age:'',cond:'',life:'',sum:'',ck:{},rep:false,repAmt:''};if(!P.insp.ck)P.insp.ck={};return P.insp}
+function inFind(){return svyList().filter(x=>x.fd&&INSPO.includes(x.fd.pri))}
+function inTot(){const t={urgent:0,year:0,monitor:0,ok:0,all:0};for(const f of inFind()){const c=+f.fd.cost||0;t[f.fd.pri]+=c;t.all+=c;if(f.fd.ok)t.ok+=c}return t}
+function inTitle(f){return f.title||f.text&&f.text.split('\n')[0].slice(0,60)||SVYT[f.kind]||'Finding'}
+function inRepDef(){try{const r=compute(P);return r.tA>0?Math.ceil(r.total/100)*100:0}catch(e){return 0}}
+function renderInsp(){inInit();$('inEmpty').hidden=!!P;$('inBody').hidden=!P;if(!P)return;const I=inEns();$('inTitleH').textContent=P.name;
+ $('inBody').querySelectorAll('[data-in]').forEach(el=>{if(document.activeElement!==el)el.value=I[el.dataset.in]??''});
+ $('inCond').innerHTML=INSCOND.map(c=>`<option value="${c}"${I.cond===c?' selected':''}>${c||'—'}</option>`).join('');
+ let sf=0;try{sf=Math.round(compute(P).tA)}catch(e){}$('inSF').textContent=sf?sf.toLocaleString()+' SF (from the takeoff)':'Trace the roof on Takeoff to fill this in';
+ $('inCk').innerHTML=INSCK.map(([k,n])=>{const c=I.ck[k]||{};return`<div class="inck" data-k="${k}"><span>${n}</span><div class="inrt">${['G','F','P','NA'].map(r=>`<button class="r-${r}${c.r===r?' on':''}" data-inr="${r}">${INSR[r]}</button>`).join('')}</div><input data-inn placeholder="Note" value="${esc(c.n||'')}"></div>`}).join('');
+ const L=svyList(),t=inTot(),ext=L.filter(x=>!(x.fd&&INSPO.includes(x.fd.pri)));
+ const row=f=>`<div class="infd p-${(f.fd&&f.fd.pri)||'none'}" data-sid="${esc(f.id)}"><div class="infh"><span class="inlab" style="background:${svyColor(f)}">${svyLab(f)}</span><b>${esc(inTitle(f))}</b>${(f.photos||[]).length?`<span class="note">${f.photos.length} photo${f.photos.length>1?'s':''}</span>`:''}<span style="flex:1"></span>${f.plan?'<button data-ina="go" title="Show on the plan">Plan</button>':''}<button data-ina="edit">Edit</button></div>
+  <div class="infr"><label>Priority<select data-inf="pri">${opts(INSPR,(f.fd&&f.fd.pri)||'')}</select></label><label class="w">Recommended repair<input data-inf="fix" value="${esc((f.fd&&f.fd.fix)||'')}" placeholder="What to do"></label><label>Budget ($)<span class="inb"><input data-inf="cost" type="number" min="0" step="25" value="${esc((f.fd&&f.fd.cost)??'')}"><button data-ina="pb" title="Price it from the price book">Price book</button></span></label><label class="ck"><input type="checkbox" data-inf="ok"${f.fd&&f.fd.ok?' checked':''}> Owner approved</label></div></div>`;
+ $('inFinds').innerHTML=INSPO.map(p=>{const fs=inFind().filter(f=>f.fd.pri===p);return fs.length?`<h4 class="inph p-${p}">${INSPR[p]} <span>${money(t[p])}</span></h4>`+fs.map(row).join(''):''}).join('')||'<p class="note">No repair items yet. Drop Survey pins on the plan (or use + Add finding) and give each one a priority and budget.</p>';
+ $('inOther').innerHTML=ext.length?`<details><summary>${ext.length} other survey pin${ext.length>1?'s':''} (no priority yet)</summary>${ext.map(row).join('')}</details>`:'';
+ $('inTot').innerHTML=`<table class="jt"><tr><td>Urgent (now)</td><td>${money(t.urgent)}</td></tr><tr><td>Within 1 year</td><td>${money(t.year)}</td></tr><tr><td>Monitor</td><td>${money(t.monitor)}</td></tr><tr><td><b>Total repair budget</b></td><td><b>${money(t.all)}</b></td></tr><tr><td>Owner approved</td><td>${money(t.ok)}</td></tr></table>`;
+ $('inRep').checked=!!I.rep;$('inRepAmt').placeholder=inRepDef()?'auto: '+money(inRepDef())+' (estimate total)':'Replacement budget $';$('inRepAmt').disabled=!I.rep;renderMaint()}
+function inSetF(f,k,v){f.fd=f.fd||{};if(k==='cost')f.fd.cost=v===''?null:+v;else if(k==='ok')f.fd.ok=!!v;else f.fd[k]=v;changed()}
+function inAddFinding(){if(!P.survey)P.survey=[];const it={id:uid(),kind:'issue',plan:null,page:null,pt:null,title:'',text:'',photos:[],core:{},fd:{pri:'year'},ts:Date.now()};P.survey.push(it);changed();svyEdit(it.id,true);const o=dlgOk;dlgOk=()=>{o&&o();renderInsp()};const c=dlgCancel;dlgCancel=()=>{c&&c();renderInsp()}}
+function inPB(f){const ks=itemKeys();dialog('Price from the price book',`<label class="fld">Search<input id="ipQ" placeholder="e.g. drain, boot, TPO"></label><label class="fld">Item<select id="ipK" size="7" style="height:auto">${ks.map(k=>`<option value="${esc(k)}">${esc(item(k).n)} — ${money(+item(k).p||0)}/${esc(item(k).u)}</option>`).join('')}</select></label>
+ <div class="g2"><label class="fld">Quantity<input id="ipN" type="number" min="0" step="any" value="1"></label><label class="fld">Labor hours<input id="ipH" type="number" min="0" step="0.5" value="2"></label><label class="fld">Labor $/hr<input id="ipR" type="number" min="0" step="1" value="90"></label><label class="fld">Markup %<input id="ipM" type="number" step="1" value="${esc(String((P.mk&&P.mk.Material)??15))}"></label></div><p class="note" id="ipT" style="margin:4px 0 0"></p>
+ <label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ipA" style="width:20px;min-height:20px"> Add to the current budget instead of replacing it</label>`,()=>{const v=calc();if(v===null)return;const base=$('ipA').checked?(+f.fd.cost||0):0;inSetF(f,'cost',String(Math.round(base+v)));const k=$('ipK').value;if(k&&!(f.fd.fix||'').trim())f.fd.fix=item(k).n;renderInsp()},'Use price');
+ const calc=()=>{if(!$('ipK'))return null;const k=$('ipK').value;if(!k){$('ipT').textContent='Pick an item.';return null}const it=item(k),m=(+$('ipN').value||0)*(+it.p||0)*(1+(+$('ipM').value||0)/100),l=(+$('ipH').value||0)*(+$('ipR').value||0);$('ipT').textContent=`Material ${money(m)} + labor ${money(l)} = ${money(m+l)}`;return m+l};
+ $('ipQ').oninput=()=>{const q=$('ipQ').value.toLowerCase();for(const o of $('ipK').options)o.hidden=!!q&&!o.textContent.toLowerCase().includes(q)};$('dlgB').addEventListener('input',calc);$('dlgB').addEventListener('change',calc)}
+function inRepair(){const fs=inFind().filter(f=>f.fd.ok);if(!fs.length){toast('Check “Owner approved” on the findings the owner wants done first');return}
+ const tot=fs.reduce((s,f)=>s+(+f.fd.cost||0),0),pr=ensureProp();
+ const go=()=>{pr.type='repair';pr.title='Roof Repairs';pr.scope=fs.map((f,i)=>`${i+1}. ${inTitle(f)}${f.text&&f.text.trim()!==inTitle(f)?' ('+f.text.trim().replace(/\s+/g,' ')+')':''}: ${(f.fd.fix||'Repair as needed').replace(/\.$/,'')}. ${money(+f.fd.cost||0)}`).join('\n\n');pr.base=Math.round(tot);P.insp.repDone=Date.now();changed();setTab('proposal');toast('Repair contract filled in: '+fs.length+' item'+(fs.length>1?'s':'')+', '+money(tot))};
+ dialog('Make repair contract?',`<p style="margin:0 0 6px">Set the Proposal tab to a <b>repair contract</b> (no warranty) with <b>${fs.length}</b> approved item${fs.length>1?'s':''} totaling <b>${money(tot)}</b>?</p><p class="note" style="margin:0">This replaces the proposal's current scope and base price. Undo with Ctrl+Z.</p>`,go,'Make contract')}
+async function inPDF(){if(!P)return;const I=inEns(),k=await pdfKit('Roof inspection'),D=k.d,t=inTot(),fs=inFind();
+ k.title('Roof Inspection Report',`${P.name}${P.address?' — '+P.address:''}`);
+ let sf=0;try{sf=Math.round(compute(P).tA)}catch(e){}
+ const info=[['Prepared for',P.client||''],['Building owner',(P.custInfo&&P.custInfo.owner)||''],['Inspection date',I.date?ntDate(I.date):''],['Inspected by',I.by||''],['Roof system',I.sys||''],['Approximate age',I.age?I.age+' years':''],['Roof area',sf?sf.toLocaleString()+' SF':''],['Overall condition',I.cond||''],['Estimated remaining life',I.life?I.life+' years':'']].filter(r=>String(r[1]).trim());
+ k.table([{w:k.CW*.32},{w:k.CW*.68}],info,{boldFirst:true});
+ if(I.sum){k.head('Summary');k.para(I.sum)}
+ k.head('Budget summary');const br=[['Urgent: repair now',k.pm(t.urgent)],['Within 1 year',k.pm(t.year)],['Monitor / future',k.pm(t.monitor)],{cells:['Total repair budget',k.pm(t.all)],bold:true}];
+ if(I.rep){const ra=+I.repAmt||inRepDef();if(ra)br.push(['Full replacement budget (for comparison)',k.pm(ra)])}
+ k.table([{w:k.CW*.65},{w:k.CW*.35,a:'r'}],br);
+ const ck=INSCK.filter(([kk])=>I.ck[kk]&&I.ck[kk].r);if(ck.length){k.head('Condition checklist');k.table([{w:k.CW*.36},{w:k.CW*.14},{w:k.CW*.5}],ck.map(([kk,n])=>[n,INSR[I.ck[kk].r],I.ck[kk].n||'']),{head:['Item','Rating','Notes']})}
+ const pages=[...new Set(svyList().filter(x=>x.plan&&x.pt).map(x=>x.plan+'|'+x.page))];
+ if(pages.length){k.ensure(470);k.head('Roof plan: finding locations');for(const pg of pages){const[pid,pn]=pg.split('|');try{const cv=await markupCanvas(pid,+pn),im=cv.toDataURL('image/jpeg',.82),mw=k.CW,mh=420,sc=Math.min(mw/cv.width,mh/cv.height);k.ensure(cv.height*sc+20);D.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+12}catch(e){}}}
+ for(const p of INSPO){const L=fs.filter(f=>f.fd.pri===p);if(!L.length)continue;k.head(`${INSPR[p]}: ${k.pm(t[p])}`);
+  for(const f of L){k.table([{w:k.CW*.1},{w:k.CW*.68},{w:k.CW*.22,a:'r'}],[{cells:[svyLab(f),inTitle(f),k.pm(+f.fd.cost||0)],bold:true}]);k.y-=8;
+   const rows=[];if(f.text&&f.text.trim()&&f.text.trim()!==inTitle(f))rows.push(['Observed',f.text.trim()]);if(f.fd.fix)rows.push(['Recommended repair',f.fd.fix]);if(f.kind==='core'&&f.core){const c=f.core;rows.push(['Core cut',[c.layers,c.inches?num(c.inches,2)+'″':'',c.wet?'WET insulation':'dry'].filter(Boolean).join(' · ')])}
+   if(rows.length)k.table([{w:k.CW*.28},{w:k.CW*.72}],rows,{boldFirst:true});else k.y+=10;
+   let col=0,rowH=0;const cw=(k.CW-12)/2;for(const ph of(f.photos||[]).slice(0,4)){const u=await svySrc(ph);if(!u)continue;let dd=u;if(!/^data:/.test(u)){try{dd=await b2d(await(await fetch(u)).blob())}catch(e){continue}}const ih=Math.min(cw*(ph.h||3)/(ph.w||4),260);if(col===0)k.ensure(ih+10);D.addImage(dd,'JPEG',k.M+col*(cw+12),k.y,cw,ih,undefined,'FAST');rowH=Math.max(rowH,ih);col++;if(col===2){col=0;k.y+=rowH+10;rowH=0}}if(col)k.y+=rowH+10}}
+ if(typeof inMaintPDFBlurb==='function')inMaintPDFBlurb(k);
+ k.head('Notes');k.para('Budget figures are estimates for planning only and are not a contract or a firm price. Conditions hidden below the roof surface (wet insulation, deck damage) may change the scope and cost. Pricing is good for 30 days. A signed repair contract or proposal from '+(BRAND.name||'us')+' is required before work begins.',8.5);
+ await save(fname(P.name)+' roof inspection report.pdf',k.done())}
+document.addEventListener('click',e=>{if(!P)return;
+ const r=e.target.closest('[data-inr]');if(r){const k=r.closest('.inck').dataset.k,I=inEns(),c=I.ck[k]||(I.ck[k]={});c.r=c.r===r.dataset.inr?'':r.dataset.inr;changed();renderInsp();return}
+ const b=e.target.closest('[data-ina]');if(!b)return;const a=b.dataset.ina;
+ if(a==='add')return inAddFinding();if(a==='pdf'){b.disabled=true;inPDF().catch(err=>{console.error(err);toast('Could not make the report')}).finally(()=>b.disabled=false);return}if(a==='repair')return inRepair();
+ if(a==='pin'){setTool('survey');setTab('takeoff');toast('Tap the plan where the problem is');return}
+ const fr=b.closest('[data-sid]'),f=fr&&svyList().find(x=>x.id===fr.dataset.sid);if(!f)return;
+ if(a==='go')svyGo(f);else if(a==='edit'){svyEdit(f.id);const o=dlgOk;dlgOk=()=>{o&&o();renderInsp()}}else if(a==='pb'){f.fd=f.fd||{};inPB(f)}});
+document.addEventListener('change',e=>{if(!P)return;const el=e.target;
+ const fi=el.closest('[data-inf]');if(fi&&el.closest('#v-insp')){const f=svyList().find(x=>x.id===el.closest('[data-sid]').dataset.sid);if(f){inSetF(f,el.dataset.inf,el.type==='checkbox'?el.checked:el.value);if(el.dataset.inf!=='fix')renderInsp()}return}
+ if(el.matches('#v-insp [data-in]')){inEns()[el.dataset.in]=el.value;changed();return}
+ if(el.matches('#v-insp [data-inn]')){const I=inEns(),k=el.closest('.inck').dataset.k;(I.ck[k]||(I.ck[k]={})).n=el.value.trim();changed();return}
+ if(el.id==='inCond'){inEns().cond=el.value;changed();return}
+ if(el.id==='inRep'){inEns().rep=el.checked;changed();renderInsp();return}
+ if(el.id==='inRepAmt'){inEns().repAmt=el.value;changed();return}});
+function inInit(){if(window.__inInit)return;window.__inInit=1}
+
+// ---- Maintenance agreement + visit tracking (v2.14, Joe Dec 20 2026) ----
+const MTMON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function mtEns(){if(!P.maint)P.maint={on:false,st:'Offered',start:todayStr(),freq:2,m1:4,m2:10,price:'',bill:'visit',hrs:4,term:1,renew:true,visits:[]};if(!Array.isArray(P.maint.visits))P.maint.visits=[];return P.maint}
+function mtMonths(m){const f=+m.freq||2,a=+m.m1||4;if(f===1)return[a];if(f===2)return[a,+m.m2||((a+6-1)%12+1)];return[0,3,6,9].map(k=>(a-1+k)%12+1)}
+function mtSched(m){const s=new Date((m.start||todayStr())+'T12:00:00');if(isNaN(s))return[];const out=[],yrs=Math.max(1,+m.term||1),ms=mtMonths(m);
+ for(let y=0;y<yrs+1&&out.length<(+m.freq||2)*yrs;y++)for(const mo of ms.slice().sort((a,b)=>a-b)){const d=new Date(s.getFullYear()+y,mo-1,15,12);if(d<new Date(s.getFullYear(),s.getMonth(),1))continue;if(out.length<(+m.freq||2)*yrs)out.push(d.toISOString().slice(0,10))}return out}
+function mtNext(p){const m=p.maint;if(!m||!m.on||m.st!=='Active')return null;const done=new Set((m.visits||[]).map(v=>v.due));return mtSched(m).find(d=>!done.has(d))||null}
+function mtAnnual(m){return(+m.price||0)*(+m.freq||2)}
+function mtSeason(d){const mo=+String(d).slice(5,7);return mo>=3&&mo<=5?'Spring':mo>=6&&mo<=8?'Summer':mo>=9&&mo<=11?'Fall':'Winter'}
+function renderMaint(){const el=$('mtBox');if(!el||!P)return;const m=mtEns();
+ el.querySelectorAll('[data-mt]').forEach(x=>{const k=x.dataset.mt;if(x.type==='checkbox')x.checked=!!m[k];else if(document.activeElement!==x)x.value=m[k]??''});
+ $('mtM1').innerHTML=MTMON.map((n,i)=>`<option value="${i+1}"${+m.m1===i+1?' selected':''}>${n}</option>`).join('');$('mtM2').innerHTML=MTMON.map((n,i)=>`<option value="${i+1}"${+m.m2===i+1?' selected':''}>${n}</option>`).join('');
+ $('mtM2w').hidden=+m.freq!==2;$('mtDet').hidden=!m.on;
+ $('mtSum').textContent=m.on?`${m.freq==1?'1 visit':m.freq+' visits'} a year${+m.price?` · ${money(+m.price)} per visit · ${money(mtAnnual(m))} a year`:''} · ${m.hrs||0} man-hours of minor repairs included per visit`:'';
+ const done={};for(const v of m.visits)done[v.due]=v;const sch=mtSched(m);
+ $('mtVisits').innerHTML=m.st==='Active'?sch.map(d=>{const v=done[d],dd=daysTo(d);return`<div class="mtv${v?' done':dd!==null&&dd<0?' late':''}" data-due="${d}"><b>${mtSeason(d)} ${d.slice(0,4)}</b><span class="note">${v?'Done '+ntDate(v.date)+(v.by?' by '+esc(v.by):'')+(v.hrs?' · '+v.hrs+' hrs':''):'Due '+ntDate(d)+(dd!==null&&dd<0?' (overdue)':'')}</span><span style="flex:1"></span>${v?'<button data-mta="vpdf">Visit report</button><button data-mta="vedit">Edit</button>':'<button data-mta="vstart" class="pri">Log visit</button>'}</div>`}).join('')
+  :`<p class="note" style="margin:4px 0">${m.on?'Set the status to Active once the owner signs, and the visits are scheduled here and on the Bids page.':''}</p>`}
+function mtVisit(due){const m=mtEns(),ex=m.visits.find(v=>v.due===due),v=ex?{...ex,ck:{...(ex.ck||{})},photos:[...(ex.photos||[])]}:{id:uid(),due,date:todayStr(),by:ntWho(),hrs:'',work:'',rec:'',ck:{},photos:[]};
+ dialog(`${mtSeason(due)} ${due.slice(0,4)} maintenance visit`,`<div class="g2"><label class="fld">Date<input id="mvD" type="date" value="${esc(v.date)}"></label><label class="fld">Tech<input id="mvB" value="${esc(v.by||'')}"></label><label class="fld">Man-hours used<input id="mvH" type="number" min="0" step="0.5" value="${esc(v.hrs??'')}"></label><span class="note" style="align-self:end">${m.hrs||0} included</span></div>
+ <div class="mvck">${INSCK.map(([k,n])=>`<label>${n}<select data-mv="${k}">${opts(INSR,(v.ck[k]&&v.ck[k].r)||'')}</select></label>`).join('')}</div>
+ <label class="fld">Work done (drains cleaned, minor repairs)<textarea id="mvW" rows="3">${esc(v.work||'')}</textarea></label><label class="fld">Recommendations for the owner<textarea id="mvR" rows="3" placeholder="Anything beyond the included hours, with budgets. Tip: add findings on the Inspection tab.">${esc(v.rec||'')}</textarea></label><div id="mvPh" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0"></div><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:40px;padding:0 14px;border:1px solid var(--line,#ccc);border-radius:8px;font-weight:600">📷 Add photos<input id="mvF" type="file" accept="image/*" multiple hidden></label>`,()=>{
+  v.date=$('mvD').value||todayStr();v.by=$('mvB').value.trim();v.hrs=$('mvH').value===''?'':+$('mvH').value;v.work=$('mvW').value.trim();v.rec=$('mvR').value.trim();$('dlgB').querySelectorAll('[data-mv]').forEach(s=>{if(s.value)v.ck[s.dataset.mv]={r:s.value};else delete v.ck[s.dataset.mv]});
+  if(ex)Object.assign(ex,v);else{m.visits.push(v);ntEns();P.notes.push({id:uid(),type:'Site visit',date:v.date,ts:Date.now(),by:v.by,text:`${mtSeason(due)} ${due.slice(0,4)} maintenance visit${v.work?': '+v.work:''}`})}
+  const over=(+v.hrs||0)>(+m.hrs||0);changed();renderInsp();renderDue();toast(over?`Logged. ${(+v.hrs-(+m.hrs||0))} hrs over the included ${m.hrs}: bill at your service rate.`:'Visit logged')},ex?'Save':'Log visit')
+ const th=()=>{const box=$('mvPh');if(!box)return;box.innerHTML=v.photos.map((ph,i)=>`<div style="position:relative"><img data-i="${i}" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:8px;background:#ddd;display:block"><button data-mvrm="${i}" type="button" aria-label="Remove photo" style="position:absolute;top:2px;right:2px;min-height:24px;width:24px;padding:0;border-radius:12px;background:#111;color:#fff;border:0">✕</button></div>`).join('');for(const im of box.querySelectorAll('img'))svySrc(v.photos[+im.dataset.i]).then(u=>{if(u)im.src=u})};th();
+ $('mvPh').addEventListener('click',e=>{const b=e.target.closest('[data-mvrm]');if(b){v.photos.splice(+b.dataset.mvrm,1);th()}});
+ $('mvF').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){try{v.photos.push(await svyPhoto(f));th()}catch(err){toast(err.message||'Could not add that photo')}}})}
+async function mtAgreementPDF(){const m=mtEns(),k=await pdfKit('Maintenance agreement'),I=P.insp||{};let sf=0;try{sf=Math.round(compute(P).tA)}catch(e){}
+ k.title('Preventative Roof Maintenance Agreement',`${P.name}${P.address?' — '+P.address:''}`);
+ const ms=mtMonths(m).map(x=>MTMON[x-1]);
+ k.table([{w:k.CW*.32},{w:k.CW*.68}],[['Owner / customer',P.client||''],['Property',[P.name,P.address].filter(Boolean).join(', ')],['Roof area',sf?sf.toLocaleString()+' SF':''],['Roof system',I.sys||''],['Agreement starts',m.start?ntDate(m.start):''],['Term',(+m.term||1)+' year'+((+m.term||1)>1?'s':'')+(m.renew?', renews each year unless either party cancels in writing 30 days before renewal':'')],['Visits',`${m.freq==1?'1 visit':m.freq+' visits'} per year (${ms.join(' and ')})`]].filter(r=>String(r[1]).trim()),{boldFirst:true});
+ k.head('Each visit includes');['Walk the entire roof: field membrane, seams, wall and curb flashings, penetrations, sheet metal, coping and rooftop equipment curbs.','Clean drains, scuppers, gutters and downspouts of debris; remove loose debris from the roof.',`Minor repairs found during the visit, up to ${m.hrs||0} man-hours per visit, with standard repair materials.`,'A written visit report with photos, the condition of each item, the work done, and recommendations with budget pricing for anything beyond the included hours.','Priority scheduling for leak calls between visits (billed at the service rates below).'].forEach(t=>k.bullet(t));
+ k.head('Price');const rows=[[`Per visit`,k.pm(+m.price||0)],[`Per year (${m.freq} visit${m.freq>1?'s':''})`,k.pm(mtAnnual(m))]];k.table([{w:k.CW*.65},{w:k.CW*.35,a:'r'}],rows);k.para(m.bill==='year'?'Billed annually in advance at the start of each agreement year.':'Billed after each visit.');
+ k.head('Additional work');k.para('Work beyond the included man-hours, leak calls between visits, and repairs the owner approves from a visit report are billed at $90 per man-hour during regular hours (7 am to 4 pm, Monday to Friday) and $150 per man-hour after hours, on weekends and on holidays, with a 2 man-hour minimum plus drive time, plus materials. Larger repairs are quoted separately for approval before work begins.');
+ k.head('Terms');['Payment is due net 15 days from the invoice date. Past-due balances accrue interest at 2% per month.','No warranty of any kind, express or implied, is provided for maintenance or repair work under this agreement. This agreement does not change or replace any manufacturer warranty on the roof, and the owner remains responsible for meeting that warranty’s requirements.','The owner provides safe roof access at each visit. Visits may move a few weeks for weather.',`${BRAND.name||'The Roof Generals'} carries $1M/$2M general liability, $1M auto, $5M umbrella and statutory workers’ compensation insurance.`].forEach(t=>k.bullet(t));
+ k.sign([P.client||'Owner',BRAND.name||'The Roof Generals']);
+ await save(fname(P.name)+' maintenance agreement.pdf',k.done())}
+async function mtVisitPDF(due){const m=mtEns(),v=m.visits.find(x=>x.due===due);if(!v)return;const k=await pdfKit('Maintenance visit');
+ k.title(`${mtSeason(due)} ${due.slice(0,4)} Maintenance Visit Report`,`${P.name}${P.address?' — '+P.address:''}`);
+ k.table([{w:k.CW*.32},{w:k.CW*.68}],[['Customer',P.client||''],['Visit date',ntDate(v.date)],['Technician',v.by||''],['Man-hours',`${v.hrs||0} used of ${m.hrs||0} included`]].filter(r=>String(r[1]).trim()),{boldFirst:true});
+ const ck=INSCK.filter(([kk])=>v.ck&&v.ck[kk]);if(ck.length){k.head('Condition');k.table([{w:k.CW*.6},{w:k.CW*.4}],ck.map(([kk,n])=>[n,INSR[v.ck[kk].r]]),{head:['Item','Rating']})}
+ if(v.work){k.head('Work done');k.para(v.work)}if(v.rec){k.head('Recommendations');k.para(v.rec)}
+ if((v.photos||[]).length){k.head('Photos');let col=0,rowH=0;const cw=(k.CW-12)/2;for(const ph of v.photos){const u=await svySrc(ph);if(!u)continue;let dd=u;if(!/^data:/.test(u)){try{dd=await b2d(await(await fetch(u)).blob())}catch(e){continue}}const ih=Math.min(cw*(ph.h||3)/(ph.w||4),260);if(col===0)k.ensure(ih+10);k.d.addImage(dd,'JPEG',k.M+col*(cw+12),k.y,cw,ih,undefined,'FAST');rowH=Math.max(rowH,ih);col++;if(col===2){col=0;k.y+=rowH+10;rowH=0}}if(col)k.y+=rowH+10}
+ const open=inFind().filter(f=>!f.fd.ok);if(open.length){k.head('Open repair items and budgets');k.table([{w:k.CW*.1},{w:k.CW*.48},{w:k.CW*.2},{w:k.CW*.22,a:'r'}],open.map(f=>[svyLab(f),inTitle(f)+(f.fd.fix?' — '+f.fd.fix:''),INSPR[f.fd.pri],k.pm(+f.fd.cost||0)]),{head:['#','Item','Priority','Budget']})}
+ k.para('Budgets are estimates for planning only. No warranty is provided for maintenance or repair work.',8.5);
+ await save(fname(P.name)+` maintenance visit ${v.date}.pdf`,k.done())}
+function inMaintPDFBlurb(k){const m=P.maint;if(!m||!m.on||m.st==='Ended')return;k.head('Recommended: preventative maintenance');k.para(`We recommend a preventative maintenance agreement: ${m.freq==1?'one visit':m.freq+' visits'} a year (${mtMonths(m).map(x=>MTMON[x-1]).join(' and ')}) to clean drains, check every seam and flashing, and handle minor repairs (up to ${m.hrs||0} man-hours per visit included)${+m.price?`, for ${k.pm(+m.price)} per visit (${k.pm(mtAnnual(m))} a year)`:''}. Regular maintenance catches small problems before they become leaks and helps extend the roof's life.`)}
+document.addEventListener('click',e=>{if(!P)return;const b=e.target.closest('[data-mta]');if(!b)return;const a=b.dataset.mta,due=b.closest('[data-due]')&&b.closest('[data-due]').dataset.due;
+ if(a==='pdf'){b.disabled=true;mtAgreementPDF().catch(err=>{console.error(err);toast('Could not make the agreement')}).finally(()=>b.disabled=false)}
+ else if(a==='vstart'||a==='vedit')mtVisit(due);else if(a==='vpdf')mtVisitPDF(due).catch(()=>toast('Could not make the visit report'))});
+document.addEventListener('change',e=>{if(!P)return;const el=e.target;if(!el.closest('#mtBox'))return;const m=mtEns();
+ if(el.dataset.mt){const k=el.dataset.mt;m[k]=el.type==='checkbox'?el.checked:['freq','hrs','term'].includes(k)?+el.value:el.value;if(k==='st'&&el.value==='Active'&&!m.on)m.on=true;changed();renderMaint();renderDue();return}
+ if(el.id==='mtM1'||el.id==='mtM2'){m[el.id==='mtM1'?'m1':'m2']=+el.value;if(el.id==='mtM1')m.m2=(+el.value+5)%12+1;changed();renderMaint();renderDue()}});
 
 function drawOverlay(){
  const sv=$('ov');if(!P||!planId||!W){sv.innerHTML='';return}
