@@ -128,6 +128,9 @@ const BK={who:'TRG app',planMax:60e6,root:'',
   BK.root=root;return true},
  listId:async id=>{const out=[];let u=`/drives/${drive}/items/${id}/children?$select=id,name,size,folder,file&$top=999`;while(u){const j=await gj(u);for(const x of j.value)out.push({n:x.name,folder:!!x.folder,size:x.size||0,id:x.id});u=j['@odata.nextLink']}return out},
  readId:async id=>(await gf(`/drives/${drive}/items/${id}/content`,{cache:'no-store'})).text(),
+ odList:async ref=>{if(!ref||!ref.d||!ref.id)throw{code:'scope'};const out=[];let u=`/drives/${ref.d}/items/${ref.id}/children?$select=id,name,size,folder,file,parentReference&$top=999`;
+  while(u){const j=await gj(u);for(const x of j.value)out.push({n:x.name,folder:!!x.folder,size:x.size||0,d:(x.parentReference&&x.parentReference.driveId)||ref.d,id:x.id,mt:x.file&&x.file.mimeType||''});u=j['@odata.nextLink']}return out},
+ odBytes:async(d,id)=>{try{return await(await gf(`/drives/${d}/items/${id}/content`)).arrayBuffer()}catch(e){return null}},
  readBytes:async id=>{try{return await(await gf(`/drives/${drive}/items/${id}/content`)).arrayBuffer()}catch(e){return null}},
  mkdir:async(parent,name)=>{try{return(await gj(`/drives/${drive}/items/${parent}/children`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,folder:{},'@microsoft.graph.conflictBehavior':'fail'})})).id}
   catch(e){if(e&&e.status===409){const f=(await BK.listId(parent)).find(x=>x.folder&&x.n===name);if(f)return f.id}throw e}},
@@ -293,6 +296,12 @@ nav button[data-tab="docs"]::before,nav button[data-tab="conds"]::before{content
 #finish:disabled,#undoPt:disabled{opacity:.45;cursor:default}
 #finish:disabled{background:transparent;color:inherit;border-color:var(--line)}
 .stage .msg .smi{max-width:460px;line-height:1.45}
+</style>
+<style id="od216">
+.odpc{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center}.odpc button{background:none;border:0;padding:4px 6px;min-height:34px;font:inherit;color:var(--mute,#666);cursor:pointer}.odpc button.on{color:var(--ink);font-weight:700}.odpc button[data-odsh]{margin-left:auto;border:1px solid var(--line);border-radius:6px}
+.odpl{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.odpi{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 10px;min-height:48px;font:inherit;color:var(--ink);cursor:pointer}
+.odpi .ic{font-size:11px;font-weight:800;text-align:center}.odpi .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.odpi .sz{font-size:12px;color:var(--mute,#777)}.odpi.on{background:#f4ecd0}.odpi:disabled{opacity:.4;cursor:default}
 </style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
@@ -565,7 +574,7 @@ svg .ai{fill:rgba(142,68,173,.18);stroke:#8e44ad;stroke-width:2.5;stroke-dasharr
 </style>
 <section id="v-takeoff" hidden>
   <div class="tbar">
-    <button id="openPlan" class="pri" title="Add one or more PDFs or images (roof plans, specs, details) to this project">+ Add PDFs</button>
+    <button id="openPlan" class="pri" title="Add one or more PDFs or images (roof plans, specs, details) to this project">+ Add PDFs</button><button class="odbtn" data-odpick="plans" hidden title="Pick plans from the Generals Team folder">Team folder</button>
     <input id="planFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" multiple hidden><input id="specFile" type="file" accept="application/pdf,text/plain" hidden>
     <select id="planSel" aria-label="Plan file"></select><button id="delPlan" title="Remove this file from the project" aria-label="Remove file">✕</button>
     <button id="pgPrev" aria-label="Previous page">‹</button><select id="pgSel" aria-label="Page"><option>–</option></select><button id="pgNext" aria-label="Next page">›</button>
@@ -791,7 +800,7 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
     <h2 id="dcTitle" style="font-size:34px;margin-bottom:4px"></h2>
     <p class="note" style="margin:0 0 12px">Plans, specs, reports, contracts and photos for this bid. Files are saved in the bid's data folder, so the whole team sees them on the PC and the phone. Drag files here or use Add files.</p>
     <div class="card">
-      <div class="dctop"><button id="dcAdd" class="pri">+ Add files</button><label class="fld">Put new files in<select id="dcCat"><option value="">Auto (by file name)</option><option>Plans</option><option>Specs</option><option>Addenda</option><option>Reports</option><option>Contracts</option><option>Photos</option><option>Other</option></select></label><label class="fld" style="flex:1;min-width:180px">Search<input id="dcQ" type="search" placeholder="File name"></label></div>
+      <div class="dctop"><button id="dcAdd" class="pri">+ Add files</button><button class="odbtn pri" data-odpick="docs" hidden>+ From Generals Team</button><label class="fld">Put new files in<select id="dcCat"><option value="">Auto (by file name)</option><option>Plans</option><option>Specs</option><option>Addenda</option><option>Reports</option><option>Contracts</option><option>Photos</option><option>Other</option></select></label><label class="fld" style="flex:1;min-width:180px">Search<input id="dcQ" type="search" placeholder="File name"></label></div>
       <input id="docFile" type="file" multiple hidden>
       <div id="dcChips" class="dchips"></div>
       <div id="dcList"></div>
@@ -1871,7 +1880,7 @@ $('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.create
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -1943,7 +1952,7 @@ async function ensurePlan(plan){
  if(plan.kind==='pdf'){if(!window.pdfjsLib)throw new Error('no pdf');let src={url};if(/^data:/i.test(url)){const b=atob(url.slice(url.indexOf(',')+1)),u8=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u8[i]=b.charCodeAt(i);src={data:u8}}const doc=await window.pdfjsLib.getDocument(src).promise;cache[plan.id]={doc,pages:doc.numPages}}
  else cache[plan.id]={img:await loadImg(url),pages:1};
  return cache[plan.id]}
-function stageMsg(t){$('stageMsg').innerHTML=t?'<div class="smi">'+t+'</div>':'';$('stageMsg').hidden=!t;$('pg').hidden=!!t}
+function stageMsg(t){$('stageMsg').innerHTML=t?'<div class="smi">'+t+'</div>':'';odButtons();$('stageMsg').hidden=!t;$('pg').hidden=!!t}
 /* ---------- PDF content: vector snapping, text, scale, sheet titles ---------- */
 const pdat={};
 async function pageVectors(page){const L=window.pdfjsLib,OPS=L.OPS,U=L.Util,ol=await page.getOperatorList(),vt=page.getViewport({scale:1}).transform;let ctm=[1,0,0,1,0,0],m=U.transform(vt,ctm);const st=[],segs=[],MAX=1600000;
@@ -1978,7 +1987,7 @@ function snapVector(p,tol){const d=pdat[planId+':'+pageNo],v=d&&d.vec;if(!v||v==
 async function renderPlan(){
  updateToolUI();const plan=curPlan();
  if(!P){stageMsg('Open a project from the Projects tab first.');return}
- if(!plan){W=0;stageMsg('<div style="font:700 20px/1.3 var(--hfont,inherit);color:var(--ink);margin-bottom:6px">Add the roof plan to start the takeoff</div>PDF plans, sheets or an aerial photo all work.<div style="margin:14px 0"><button class="pri" type="button" onclick="$(\'openPlan\').click()" style="min-height:46px;padding:0 22px;font-size:16px">+ Add plan PDFs</button></div><span style="font-size:13px">No plans? Use “+ Enter SF” in the panel to type in areas. Plans saved on the Documents tab can be sent here with “Use in Takeoff”.</span>');$('pgSel').innerHTML='<option>–</option>';updateScaleLbl();return}
+ if(!plan){W=0;stageMsg('<div style="font:700 20px/1.3 var(--hfont,inherit);color:var(--ink);margin-bottom:6px">Add the roof plan to start the takeoff</div>PDF plans, sheets or an aerial photo all work.<div style="margin:14px 0"><button class="pri" type="button" onclick="$(\'openPlan\').click()" style="min-height:46px;padding:0 22px;font-size:16px">+ Add plan PDFs</button> <button class="odbtn" data-odpick="plans" type="button" hidden style="min-height:46px;padding:0 18px;font-size:16px">From Team folder</button></div><span style="font-size:13px">No plans? Use “+ Enter SF” in the panel to type in areas. Plans saved on the Documents tab can be sent here with “Use in Takeoff”.</span>');$('pgSel').innerHTML='<option>–</option>';updateScaleLbl();return}
  const seq=++renderSeq;let c;
  try{if(!cache[plan.id])stageMsg('Loading plan…');c=await ensurePlan(plan)}catch(e){stageMsg('This plan could not be loaded.');return}
  if(seq!==renderSeq)return;
@@ -2590,6 +2599,36 @@ document.addEventListener('click',e=>{if(!P)return;const b=e.target.closest('[da
 document.addEventListener('change',e=>{if(!P)return;const el=e.target;if(!el.closest('#mtBox'))return;const m=mtEns();
  if(el.dataset.mt){const k=el.dataset.mt;m[k]=el.type==='checkbox'?el.checked:['freq','hrs','term'].includes(k)?+el.value:el.value;if(k==='st'&&el.value==='Active'&&!m.on)m.on=true;changed();renderMaint();renderDue();return}
  if(el.id==='mtM1'||el.id==='mtM2'){m[el.id==='mtM1'?'m1':'m2']=+el.value;if(el.id==='mtM1')m.m2=(+el.value+5)%12+1;changed();renderMaint();renderDue()}});
+
+// Joe (Dec 20 2026): the picker may only show the Generals Team folder, never his personal OneDrive or anything else.
+const OD_TEAM={t:'Generals Team',ref:{d:'b!mNecpc5E3EiUQ_3ubQ21q-N66xxEl3hImtsXeHTK59irZ3n8GfRaSIkDJ6EPGBeV',id:'01WY4A24G235YKQKVWKVF3GJVYU5M6Q3HZ'}};
+// ---- v2.16: built-in OneDrive picker for the phone/home-screen app (Joe, Dec 20 2026: the iPhone file picker would not open his OneDrive) ----
+function odOK(){return!!(window.TRG_BACKEND&&window.TRG_BACKEND.odList)}
+function odIsPlan(it){return/\.(pdf|png|jpe?g|webp)$/i.test(it.n)}
+function odType(n){return/\.pdf$/i.test(n)?'application/pdf':/\.png$/i.test(n)?'image/png':/\.jpe?g$/i.test(n)?'image/jpeg':/\.webp$/i.test(n)?'image/webp':/\.docx$/i.test(n)?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':/\.xlsx$/i.test(n)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':''}
+async function odPick(opt){if(!odOK()){toast('OneDrive browsing works in the phone app. On the PC, use Add files.');return}
+ const BK=window.TRG_BACKEND,plans=!!opt.plans;let stack=[{t:OD_TEAM.t,ref:OD_TEAM.ref}],items=[],picked=new Map(),q='';
+ dialog(plans?'Add plans from Generals Team':'Add files from Generals Team','<div id="odpCrumb" class="odpc"></div><input id="odpQ" type="search" placeholder="Filter this folder" style="margin:6px 0"><div id="odpL" class="odpl"><div class="note">Loading…</div></div><p id="odpN" class="note" style="margin:6px 0 0"></p>',async()=>{
+   const L=[...picked.values()];if(!L.length)return;const files=[];
+   for(const it of L){setStatus('Downloading '+it.n+'…');const buf=await BK.odBytes(it.d,it.id);if(!buf){toast('Could not download '+it.n);continue}files.push(new File([buf],it.n,{type:it.mt||odType(it.n)}))}
+   setStatus('');if(files.length)await opt.onFiles(files)},'Add');
+ const ok=$('dlgOk');
+ const draw=()=>{const box=$('odpL');if(!box)return;$('odpCrumb').innerHTML=stack.map((s,i)=>`<button type="button" data-odc="${i}"${i===stack.length-1?' class="on"':''}>${esc(s.t)}</button>`).join('<span>›</span>');
+  const f=q.toLowerCase(),L=items.filter(it=>!f||it.n.toLowerCase().includes(f)).sort((a,b)=>(b.folder-a.folder)||a.n.localeCompare(b.n));
+  box.innerHTML=L.length?L.map((it,i)=>{const ok2=it.folder||!plans||odIsPlan(it);return`<button type="button" class="odpi${it.folder?' fo':''}${picked.has(it.id)?' on':''}" data-odi="${items.indexOf(it)}"${ok2?'':' disabled'}><span class="ic">${it.folder?'📁':/\.pdf$/i.test(it.n)?'PDF':/\.(png|jpe?g|webp|heic)$/i.test(it.n)?'IMG':'📄'}</span><span class="nm">${esc(it.n)}</span><span class="sz">${it.folder?'':docSz(it.size)}${picked.has(it.id)?' ✓':''}</span></button>`}).join(''):'<div class="note">Nothing here.</div>';
+  $('odpN').textContent=picked.size?picked.size+' selected':(plans?'PDFs and images only.':'Tap files to select them.');ok.disabled=!picked.size};
+ const load=async()=>{const box=$('odpL');if(box)box.innerHTML='<div class="note">Loading…</div>';try{items=await BK.odList(stack[stack.length-1].ref)}catch(e){items=[];if(box)box.innerHTML=`<div class="note">${e&&e.code==='offline'?'You’re offline. Connect to browse OneDrive.':(e&&(e.status===403||e.status===404))?'Your account can’t see the Generals Team folder. Ask Joe to share it with you.':'Couldn’t open this folder.'}</div>`;return}q='';const qi=$('odpQ');if(qi)qi.value='';draw()};
+ $('dlgB').onclick=e=>{const c=e.target.closest('[data-odc]');if(c){stack=stack.slice(0,+c.dataset.odc+1);load();return}
+  const b=e.target.closest('[data-odi]');if(!b||b.disabled)return;const it=items[+b.dataset.odi];if(!it)return;
+  if(it.folder){stack.push({t:it.n,ref:{d:it.d,id:it.id}});load();return}
+  if(picked.has(it.id))picked.delete(it.id);else picked.set(it.id,it);draw()};
+ $('odpQ').oninput=e=>{q=e.target.value;draw()};
+ const dlgClose=()=>{$('dlgB').onclick=null;ok.disabled=false};const o0=dlgOk,c0=dlgCancel;dlgOk=async()=>{dlgClose();await o0()};dlgCancel=()=>{dlgClose();c0&&c0()};
+ ok.disabled=true;load()}
+async function odPlans(files){let first=null;for(const f of files){const id0=await addPlanFile(f);if(id0&&!first)first=id0}if(first){planId=first;pageNo=1;zoom=0;if(tab!=='takeoff')setTab('takeoff');renderPlanSel();renderPlan();toast(files.length>1?files.length+' plans added':'Plan added')}}
+function odButtons(){const on=odOK();document.querySelectorAll('.odbtn').forEach(b=>b.hidden=!on)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-odpick]');if(!b)return;if(!P){toast('Open or create a project first');return}
+ if(b.dataset.odpick==='plans')odPick({plans:true,onFiles:odPlans});else odPick({plans:false,onFiles:fs=>docAdd(fs,$('dcCat')?$('dcCat').value:'')})});
 
 function drawOverlay(){
  const sv=$('ov');if(!P||!planId||!W){sv.innerHTML='';return}
