@@ -2178,6 +2178,9 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
  function fire(x,y){synth=true;try{$('ov').dispatchEvent(new PointerEvent('pointerdown',{clientX:x,clientY:y,bubbles:true,cancelable:true,pointerType:'pen',pointerId:9999,button:0,isPrimary:true}))}finally{synth=false}}
  const mid=()=>{const a=[...pts.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1}};
  st.addEventListener('pointerdown',e=>{if(synth||e.pointerType!=='touch'||e.target.closest('#tchBar,.aibar'))return;
+  /* a first finger (isPrimary) means no other finger is on the glass: forget any lift we never saw (finger slid off the plan,
+     iOS dropped a pointerup). Otherwise every later tap looked like the 2nd finger of a pinch and nothing registered. */
+  if(e.isPrimary&&(pts.size||pinching)){pts.clear();pinching=false;pin=null;pan=null;if(cur)endCur()}
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pts.size===2){if(cur){endCur();mouse=null;drawOverlay()}pan=null;pinching=true;const m=mid();pin={d0:m.d,z0:zoom,lx:m.x,ly:m.y};
    if(typeof vdrag!=='undefined'&&vdrag){const v=vdrag;vdrag=null;clearTimeout(pressT);if(v.moved)changed();drawOverlay()}
@@ -2199,6 +2202,8 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
   if(pan){pan=null}}
  st.addEventListener('pointerup',e=>up(e,false),true);
  st.addEventListener('pointercancel',e=>up(e,true),true);
+ const lost=e=>{if(e.pointerType!=='touch'||!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(cur&&cur.id===e.pointerId){endCur();mouse=null;drawOverlay()}if(!pts.size){pinching=false;pin=null;pan=null}};
+ window.addEventListener('pointerup',lost);window.addEventListener('pointercancel',lost);
  st.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
  window.addEventListener('blur',()=>{pts.clear();pinching=false;pin=null;pan=null;endCur()});
 })();
