@@ -1706,7 +1706,7 @@ function compute(p){ADH_CTX='';
  for(const a of p.areas){ADH_CTX=a.adh||'';
   const A=areaSF(a);if(!A)continue;const sg=a.deduct?-1:1,c=condOf('area',a),L=+a.layers||0,bpl=Math.ceil(A*1.05/32),f=famOf(c),at=attOf(c),mil=f?effMil(f,a.mil,w):0,cov=!!a.cover||(f&&hailCover(w,f));tA+=sg*A;if(f&&!a.deduct)famA[f]=(famA[f]||0)+A;
   const rcB=c.comps.some(m=>m.k==='cover'&&m.b==='sf');const B={sf:A,sq:A/100,perim:a.deduct?0:perimLF(a),insBoards:bpl*L,topBoards:(L+(cov?1:0))>0?bpl:0,coverBoards:cov&&!rcB?bpl:0,vbSF:a.vb&&!a.deduct?A:0,vbSq:a.vb&&!a.deduct?A/100:0,tearSq:A/100*(+a.tear||0),each:1};
-  if(a.tb&&L+(cov?1:0)>=0){add('tb_dens',sg*bpl);add(swapK(p,'fast_ins',1)[0],sg*bpl*5);add('plate_ins',sg*bpl*5)}
+  if(a.tb&&L+(cov?1:0)>=0){add('tb_dens',sg*bpl);if(aiIns(c)||JOB(p).deck==='conc')add('fast_adh',sg*bpl*0.0128*zFac(p,a));else{add(swapK(p,'fast_ins',1)[0],sg*bpl*5);add('plate_ins',sg*bpl*5)}}
   if(f==='tpo'){add('tjc',sg*A*0.0022);add('cut_edge',sg*A/100/250+(a.deduct?0:perimLF(a)||4*Math.sqrt(A))/250)}
   if(f==='epdm')add('lap_sealant',sg*A/1000);
   if(f==='pvc')add('tjc_pvc',sg*A*0.0022);if(f==='epdm'&&c.comps.some(m=>m.k==='seam_tape'))add('tjc_epdm',sg*A*2.2/(epW(a,c)*100));
@@ -1723,7 +1723,7 @@ function compute(p){ADH_CTX='';
    add(k,sg*(B[m.b]||0)*r*(1+(+m.w||0)/100))}
   if(wt>=25&&!a.deduct)add('det_2530',A/100);
   if(wt&&!a.deduct)add('warr_'+wt,A/100);
-  const tr=taperCalc(a);if(tr&&!tr.err){tapAdd(tr,a.taper,add);tapers.push({a,tr})}else if(tr)tapers.push({a,tr})}
+  const tr=taperCalc(a);if(tr&&!tr.err){const ai_=aiIns(c);tapAdd(tr,a.taper,(k,n)=>{if(k==='fast_ins'||k==='plate_ins'){if(ai_)return;if(k==='fast_ins')k=swapK(p,k,1)[0]}add(k,n)});if(ai_&&!tr.manual)add('fast_adh',sg*(bpl+tapFillBoards(tr,a.taper))*0.0128*zFac(p,a));tapers.push({a,tr})}else if(tr)tapers.push({a,tr})}
  ADH_CTX=JOB(p).adhF||'';for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};for(const m of c.comps){let k=m.k,r=+m.r||0;if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);if(k==='walk_roll'){const bf=topFam(famA);if(bf&&bf!=='tpo')k='walk_roll_'+bf}add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
  for(const ct of p.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct);for(const m of c.comps){const[k,r]=swapK(p,m.k,+m.r||0);add(k,n*r*(1+(+m.w||0)/100))}}
  ADH_CTX='';const rows=[],cc={Material:0,Labor:0,Tools:0,Equipment:0,Subcontractor:0,Other:0};let hrs=0;
@@ -3228,6 +3228,8 @@ function curbAdd(x0,y0,x1,y1){if(!(Math.abs(x1-x0)>1&&Math.abs(y1-y0)>1))return;
  const s=scO(l);if(!s)return;const msg=`${c.name}: ${num(Math.abs(x1-x0)*s,1)}′ × ${num(Math.abs(y1-y0)*s,1)}′, ${num(lineLF(l),1)} LF. Tap the next curb.`,bar=$('tchBar'),tip=bar&&!bar.hidden&&bar.querySelector('.tip');
  if(tip){if(!tip.dataset.o)tip.dataset.o=tip.innerHTML;tip.textContent='✓ '+msg;tip.classList.add('phLow')}else toast(msg)}
 
+function aiIns(c){return!!c&&(/_ai$/.test(c.id)||c.comps.some(m=>m.k==='fast_adh'&&m.b==='insBoards'))}
+function zFac(p,a){const z=zones(p,a);return z.f+2*z.p+3*z.c}
 function memPhrase(a){const c=condOf('area',a),f=famOf(c),w=W_(P);if(!f)return c.desc||c.name;const pn=w.mfr==='none'?f.toUpperCase():`${MFR[w.mfr].n} ${MFR[w.mfr][f]}`;if(fixOf(c))return`${w.mfr==='none'?'':MFR[w.mfr].n+' '}${c.comps.some(m=>m.k==='mem_epdm_nr')?(c.desc||c.name).replace(/\b(45|60)-mil non-reinforced EPDM/,nrMil(a)+'-mil non-reinforced EPDM ('+epW(a,c)+'′ wide'+(epPT(a)?', factory-applied seam tape':'')+')'):(c.desc||c.name)}`;const std=/^(tpo|pvc|epdm)_(ma|ad|rb)$/.test(c.id);return`${pn} ${effMil(f,a.mil,w)}-mil membrane${f==='epdm'&&c.comps.some(z=>EPF[z.k])?`, ${epW(a,c)}′ wide${epPT(a)?' with factory-applied seam tape':''}`:''}, ${std?ATTW[attOf(c)]+(attOf(c)==='rb'?'':' over mechanically fastened insulation'):String(c.desc||c.name).replace(/^(TPO|PVC|EPDM) membrane\s*/i,'')}`}
 function renderProposal(){$('prEmpty').hidden=!!P;$('prBody').hidden=!P;if(!P)return;upgradeTerms();const pr=ensureProp();{const t=$('pr-title');if(t)t.placeholder='auto: '+autoTitle();const wv=$('pr-water');if(wv)wv.placeholder=autoWater()?'auto: '+autoWater():'e.g. Internal drains / scuppers';const dy=$('pr-days');if(dy)dy.placeholder='auto: '+(autoDays()||'–');const tm=$('pr-tm');if(tm)tm.placeholder=pr.type==='gc'?'85':'90'}$('prTitle').textContent='Proposal: '+P.name;{const ai=document.querySelector('[data-pr=addenda]');if(ai)ai.placeholder=addAuto()?'auto: '+addAuto():'e.g. Addendum 1 (or log them on the Notes tab)'}
  document.querySelectorAll('[data-pr]').forEach(f=>{if(document.activeElement===f)return;const v=pr[f.dataset.pr];if(f.type==='checkbox')f.checked=!!v;else{f.value=v??'';if(f.tagName==='SELECT'&&f.selectedIndex<0)f.selectedIndex=0}});
