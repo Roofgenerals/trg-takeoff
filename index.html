@@ -282,6 +282,18 @@ details summary{cursor:pointer;font-weight:600}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr.grp td{padding-inline-start:0}.stack tr.grp td::before{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style id="ux215">
+/* bid card status menu was cut off ("Biddi") */
+select.st{flex:none;width:auto;min-width:118px;padding-right:28px}
+/* tabs: workflow groups, compact on laptops */
+nav button[data-tab="docs"],nav button[data-tab="conds"]{margin-left:14px;position:relative}
+nav button[data-tab="docs"]::before,nav button[data-tab="conds"]::before{content:"";position:absolute;left:-9px;top:25%;bottom:25%;border-left:1px solid #444}
+@media(max-width:1380px){nav button{padding-left:9px;padding-right:9px}}
+/* drawing buttons look off until there is something to finish */
+#finish:disabled,#undoPt:disabled{opacity:.45;cursor:default}
+#finish:disabled{background:transparent;color:inherit;border-color:var(--line)}
+.stage .msg .smi{max-width:460px;line-height:1.45}
+</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -374,6 +386,22 @@ details summary{cursor:pointer;font-weight:600}
 .dlg{max-width:none!important;z-index:90!important}
 /* v2.10.1: area/line/count card header wraps on phones so the name box isn't squeezed to nothing */
 @media (max-width:700px){.row>.rt{flex-wrap:wrap;row-gap:6px}.row>.rt>input[data-k=name]{flex:1 1 calc(100% - 40px);min-width:0}}
+/* v2.15 phone polish */
+@media(max-width:760px){
+ section h2[id]{font-size:24px!important;line-height:1.15}
+ #pnew{display:block;width:100%;min-height:48px;margin:0 0 12px;font-weight:700;background:#c9a227;color:#111;border:0;border-radius:10px;font-size:16px}
+ #newForm.pcol{display:none}
+ #pqa{position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:65;background:#c9a227;color:#111;border:0;border-radius:24px;padding:0 18px;min-height:46px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+ #pqa[hidden]{display:none}
+ #pstats{grid-template-columns:1fr 1fr!important;gap:8px}
+ #pstats div{padding:8px 10px;font-size:12px}
+ #pstats b{font-size:22px}
+ body:not(.ptools) #bidLog,body:not(.ptools) #estMgr,body:not(.ptools) #fsDel,body:not(.ptools) #fsDir,body:not(.ptools) #bkOut,body:not(.ptools) #bkIn{display:none!important}
+ #ptools{min-height:40px}
+ #psearch{max-width:none!important;flex:1 1 100%}
+}
+@media(min-width:761px){#ptools{display:none!important}}
+@media(min-width:761px){#pnew,#pqa{display:none!important}}
 </style>
 </head>
 <body>
@@ -1915,7 +1943,7 @@ async function ensurePlan(plan){
  if(plan.kind==='pdf'){if(!window.pdfjsLib)throw new Error('no pdf');let src={url};if(/^data:/i.test(url)){const b=atob(url.slice(url.indexOf(',')+1)),u8=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u8[i]=b.charCodeAt(i);src={data:u8}}const doc=await window.pdfjsLib.getDocument(src).promise;cache[plan.id]={doc,pages:doc.numPages}}
  else cache[plan.id]={img:await loadImg(url),pages:1};
  return cache[plan.id]}
-function stageMsg(t){$('stageMsg').innerHTML=t;$('stageMsg').hidden=!t;$('pg').hidden=!!t}
+function stageMsg(t){$('stageMsg').innerHTML=t?'<div class="smi">'+t+'</div>':'';$('stageMsg').hidden=!t;$('pg').hidden=!!t}
 /* ---------- PDF content: vector snapping, text, scale, sheet titles ---------- */
 const pdat={};
 async function pageVectors(page){const L=window.pdfjsLib,OPS=L.OPS,U=L.Util,ol=await page.getOperatorList(),vt=page.getViewport({scale:1}).transform;let ctm=[1,0,0,1,0,0],m=U.transform(vt,ctm);const st=[],segs=[],MAX=1600000;
@@ -1950,7 +1978,7 @@ function snapVector(p,tol){const d=pdat[planId+':'+pageNo],v=d&&d.vec;if(!v||v==
 async function renderPlan(){
  updateToolUI();const plan=curPlan();
  if(!P){stageMsg('Open a project from the Projects tab first.');return}
- if(!plan){W=0;stageMsg('Open a PDF plan or aerial image with <b>Open plan</b>.<br>No plans? Use “+ Enter SF” in the list to type in measurements.');$('pgSel').innerHTML='<option>–</option>';updateScaleLbl();return}
+ if(!plan){W=0;stageMsg('<div style="font:700 20px/1.3 var(--hfont,inherit);color:var(--ink);margin-bottom:6px">Add the roof plan to start the takeoff</div>PDF plans, sheets or an aerial photo all work.<div style="margin:14px 0"><button class="pri" type="button" onclick="$(\'openPlan\').click()" style="min-height:46px;padding:0 22px;font-size:16px">+ Add plan PDFs</button></div><span style="font-size:13px">No plans? Use “+ Enter SF” in the panel to type in areas. Plans saved on the Documents tab can be sent here with “Use in Takeoff”.</span>');$('pgSel').innerHTML='<option>–</option>';updateScaleLbl();return}
  const seq=++renderSeq;let c;
  try{if(!cache[plan.id])stageMsg('Loading plan…');c=await ensurePlan(plan)}catch(e){stageMsg('This plan could not be loaded.');return}
  if(seq!==renderSeq)return;
@@ -2003,7 +2031,8 @@ const HINT={pan:'',scale:'Click two ends of a known dimension.',area:'Click each
 function setTool(t){if(!P&&t!=='pan'){toast('Open a project first');return}if(t!=='pan'&&!curPlan()){toast('Open a plan first');return}
  if(!['pan','scale','vp','survey'].includes(t)&&!pageHasScale(planId,pageNo)){toast('Set the scale for this page first');t='scale'}if(t!=='line'&&edgePick){edgePick=false;$('edgePick').classList.remove('on')}
  tool=t;temp=[];countGroup=null;snapPt=null;if(t!=='lowedge')lowArea=null;updateToolUI();drawOverlay();if(t==='scale'&&curPlan().kind==='pdf'&&!sc(planId,pageNo))scaleDialog(0)}
-function updateToolUI(){document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));const h=$('hint');const txt=tool==='pan'?(sel&&sel.col!=='counts'?'Drag the white points to move corners, drag gold points to add a corner, right-click or long-press a point to remove it.':''):HINT[tool];h.hidden=!txt;h.textContent=txt;$('ov').style.touchAction=tool==='pan'?'auto':'none';$('ov').style.cursor=tool==='pan'?'default':'crosshair'}
+function updToolBtns(){const f=$('finish'),u=$('undoPt');if(!f||!u)return;const busy=(typeof temp!=='undefined'&&temp.length>0)||tool==='lowedge'||(tool==='line'&&typeof edgePick!=='undefined'&&edgePick);f.disabled=!busy;u.disabled=!(typeof temp!=='undefined'&&temp.length>0)}
+function updateToolUI(){updToolBtns();document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));const h=$('hint');const txt=tool==='pan'?(sel&&sel.col!=='counts'?'Drag the white points to move corners, drag gold points to add a corner, right-click or long-press a point to remove it.':''):HINT[tool];h.hidden=!txt;h.textContent=txt;$('ov').style.touchAction=tool==='pan'?'auto':'none';$('ov').style.cursor=tool==='pan'?'default':'crosshair'}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{if(b.dataset.tool==='scale'&&tool==='scale'){scaleDialog(0);return}setTool(b.dataset.tool)});
 function fillTypeSels(){$('lineType').innerHTML=CONDS.line.map(c=>`<option value="${esc(c.id)}"${c.id===lineType?' selected':''}>${esc(c.name)}</option>`).join('');$('countType').innerHTML=CONDS.count.map(c=>`<option value="${esc(c.id)}"${c.id===countType?' selected':''}>${esc(c.name)}</option>`).join('');if(!CONDS.line.find(c=>c.id===lineType))lineType=CONDS.line[0]?.id;if(!CONDS.count.find(c=>c.id===countType))countType=CONDS.count[0]?.id}
 $('lineType').onchange=e=>{lineType=e.target.value;if(tool!=='line')setTool('line')};
@@ -2180,7 +2209,13 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
  const go=t=>{const b=document.querySelector(`#tabs [data-tab="${t}"]`);if(b)b.click();else setTab(t);sheet.hidden=true;window.scrollTo(0,0)};
  bar.onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;if(b.dataset.pt==='more'){sheet.hidden=!sheet.hidden;return}go(b.dataset.pt)};
  sheet.onclick=e=>{const b=e.target.closest('[data-pt],[data-pm]');if(e.target===sheet||(b&&b.dataset.pm==='close')){sheet.hidden=true;return}if(!b)return;if(b.dataset.pm==='feat'){sheet.hidden=true;$('featBtn').click();return}go(b.dataset.pt)};
- const sync=()=>{const t=tab;bar.querySelectorAll('[data-pt]').forEach(b=>b.classList.toggle('on',b.dataset.pt===t||(b.dataset.pt==='more'&&!MAIN.includes(t))));document.body.classList.toggle('on-takeoff',t==='takeoff');if(t!=='takeoff')full(false)};
+ /* v2.15: new-bid form folds away so the bid list shows first; quick Create PDF button on Proposal */
+ const nf=$('newForm');if(nf){const nb=document.createElement('button');nb.id='pnew';nb.type='button';nb.textContent='+ New bid';nf.parentNode.insertBefore(nb,nf);nf.classList.add('pcol');
+  nb.onclick=()=>{const c=nf.classList.toggle('pcol');nb.textContent=c?'+ New bid':'Cancel new bid';if(!c)setTimeout(()=>{const i=nf.querySelector('input');if(i)i.focus()},50)};
+  nf.addEventListener('submit',()=>{nf.classList.add('pcol');nb.textContent='+ New bid'})}
+ {const tb=$('bidLog')&&$('bidLog').parentNode;if(tb){const pt=document.createElement('button');pt.id='ptools';pt.type='button';pt.textContent='More tools';tb.appendChild(pt);pt.onclick=()=>{const on=document.body.classList.toggle('ptools');pt.textContent=on?'Fewer tools':'More tools'}}}
+ const qa=document.createElement('button');qa.id='pqa';qa.type='button';qa.hidden=true;qa.textContent='Create proposal PDF';document.body.appendChild(qa);qa.onclick=()=>{const b=$('prPdf');if(b&&!b.disabled)b.click()};
+ const sync=()=>{const t=tab;qa.hidden=!(t==='proposal'&&typeof P!=='undefined'&&P);bar.querySelectorAll('[data-pt]').forEach(b=>b.classList.toggle('on',b.dataset.pt===t||(b.dataset.pt==='more'&&!MAIN.includes(t))));document.body.classList.toggle('on-takeoff',t==='takeoff');if(t!=='takeoff')full(false)};
  const _st=setTab;setTab=function(t){const was=typeof tab!=='undefined'?tab:null;_st.apply(this,arguments);sync();if(was!==t&&innerWidth<=760)window.scrollTo(0,0)};
  /* full-screen plan */
  const fb=document.createElement('button');fb.id='tkFull';fb.title='Full screen plan';fb.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -2587,7 +2622,7 @@ function drawOverlay(){
   for(const g of aiProp.counts)for(const p of pairs(g.pts))h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${9/zoom}" fill="none" stroke="#8e44ad" stroke-width="${3/zoom}" stroke-dasharray="${4/zoom}"/>`}
  if(snapPt&&tool!=='pan'){const q=snapPt,r=8/zoom;h+=snapKind==='edge'?`<path class="snap" d="M${q[0]-r},${q[1]-r}L${q[0]+r},${q[1]+r}M${q[0]-r},${q[1]+r}L${q[0]+r},${q[1]-r}"/>`:snapKind==='int'?`<rect class="snap" x="${q[0]-r}" y="${q[1]-r}" width="${2*r}" height="${2*r}" transform="rotate(45 ${q[0]} ${q[1]})"/>`:`<rect class="snap" x="${q[0]-r}" y="${q[1]-r}" width="${2*r}" height="${2*r}"/>`}
  if(tool==='line'&&edgePick&&temp.length>=4){h+=`<polyline class="tmp" points="${pairs(temp).map(p=>p.join(',')).join(' ')}"/>`}
- sv.innerHTML=h+svyPins()+hd}
+ sv.innerHTML=h+svyPins()+hd;updToolBtns()}
 const PAL=['#c9a227','#2e86de','#27ae60','#e67e22','#8e44ad','#16a085','#d35400','#c0392b'];
 function areaColor(a){const i=CONDS.area.findIndex(c=>c.id===a.cond);return PAL[(i<0?0:i)%PAL.length]}
 function edgeDims(pp,closed,s){let h='';const n=pp.length,fs=11/zoom,sw=3/zoom;for(let i=0;i<(closed?n:n-1);i++){const a=pp[i],b=pp[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L*zoom<40)continue;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L,off=24/zoom;h+=`<text class="lb dim" x="${mx+nx*off}" y="${my+ny*off+fs*.35}" font-size="${fs}" stroke-width="${sw}">${ftin(L*s)}</text>`}return h}
