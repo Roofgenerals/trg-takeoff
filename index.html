@@ -85,8 +85,9 @@ const btnCss='background:#c9a227;color:#111;border:0;border-radius:8px;padding:1
 const lnkCss='background:none;border:0;color:#c9a227;text-decoration:underline;font:14px system-ui;margin-top:8px';
 const sub=h=>{const e=document.getElementById('odSub');if(e)e.innerHTML=h};
 async function token(){
+ if(!navigator.onLine)throw{code:'offline'};
  try{return(await pca.acquireTokenSilent({scopes:SC,account:acct})).accessToken}
- catch(e){if(e instanceof msal.InteractionRequiredAuthError||/interaction_required|login_required|consent_required|no_tokens_found/.test(e&&e.errorCode||'')){await pca.acquireTokenRedirect({scopes:SC,account:acct,loginHint:acct&&acct.username});await new Promise(()=>{})}throw e}}
+ catch(e){if(!navigator.onLine||/network|no_network|post_request_failed|endpoints_resolution|timed_out/i.test((e&&(e.errorCode||e.message))||''))throw{code:'offline'};if(e instanceof msal.InteractionRequiredAuthError||/interaction_required|login_required|consent_required|no_tokens_found/.test(e&&e.errorCode||'')){await pca.acquireTokenRedirect({scopes:SC,account:acct,loginHint:acct&&acct.username});await new Promise(()=>{})}throw e}}
 async function gf(path,opt={}){
  for(let i=0;;i++){const t=await token();let r;
   try{r=await fetch(path.startsWith('http')?path:G+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}})}catch(e){if(i<2){await new Promise(z=>setTimeout(z,1500));continue}throw{code:'offline'}}
@@ -122,7 +123,7 @@ const BK={who:'TRG app',planMax:60e6,root:'',
   drive=localStorage.getItem(LS+'drive')||CFG.drive;root=localStorage.getItem(LS+'root')||CFG.root;
   msg('Opening the TRG Takeoff Data folder…','');
   try{await gj(`/drives/${drive}/items/${root}?$select=id,name`)}
-  catch(e){if(e&&(e.status===403||e.status===404||e.status===400)){msg('Can’t open the TRG Takeoff Data folder.','');folderForm(`Signed in as ${acct.username}. This account can’t see the folder yet. Ask Joe to share the "TRG Takeoff Data" folder with you (Can edit), then tap Try again.`);
+  catch(e){if(e&&e.code==='offline'){BK.root=root;BK.offline=true;return true}if(e&&(e.status===403||e.status===404||e.status===400)){msg('Can’t open the TRG Takeoff Data folder.','');folderForm(`Signed in as ${acct.username}. This account can’t see the folder yet. Ask Joe to share the "TRG Takeoff Data" folder with you (Can edit), then tap Try again.`);
     const b=document.getElementById('odRetry');b.hidden=false;b.onclick=()=>location.reload();return false}throw e}
   BK.root=root;return true},
  listId:async id=>{const out=[];let u=`/drives/${drive}/items/${id}/children?$select=id,name,size,folder,file&$top=999`;while(u){const j=await gj(u);for(const x of j.value)out.push({n:x.name,folder:!!x.folder,size:x.size||0,id:x.id});u=j['@odata.nextLink']}return out},
@@ -149,6 +150,14 @@ window.TRG_BACKEND=BK;window.trgSignOut=signOut;
 const SRV='Microsoft 365',DRIVE='b!mNecpc5E3EiUQ_3ubQ21q-N66xxEl3hImtsXeHTK59irZ3n8GfRaSIkDJ6EPGBeV',MAIN='trg-takeoff-data.json',SUBS=['projects','revs','locks','deleted','backups','plans'];
 let ROOT='01WY4A24GM6PJ5EZFHZZE23CWORTN7XIAL';const C={t:{},id:{},sz:{},m:{}},F={},Q=new Map();let mcp=null,BK=null,mainT='',mainId='',mainM=0,busy=false,lastErr='',ready=false,authErr='';
 const now=()=>Date.now();
+/* v2.11 offline: everything the app has loaded, plus unsent changes, is kept in IndexedDB so the app opens and saves with no signal */
+let offline=false;const IDBN='trg-offline';
+function idb(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej('no idb');const r=indexedDB.open(IDBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kvGet(k){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)})}catch(e){return undefined}}
+async function kvSet(k,v){try{const d=await idb();await new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=res})}catch(e){}}
+let snT=0;function snap(d=1500){clearTimeout(snT);snT=setTimeout(()=>{if(!ready)return;kvSet('snap:'+ROOT,{v:1,ts:now(),mainT,mainId,mainM,F:{...F},C:{t:C.t,id:C.id,sz:C.sz,m:C.m},Q:[...Q.entries()]})},d)}
+const isNet=e=>!navigator.onLine||!!(e&&(e.code==='offline'||e.code==='server_unavailable'||/Failed to fetch|NetworkError|network connection|internet/i.test(e.message||'')));
+const offMsg=()=>say(Q.size?`Offline: ${Q.size} change${Q.size>1?'s':''} saved on this device. They sync when you're back online.`:'Offline: working from this device. Changes sync when you\u2019re back online.');
 const bar=document.createElement('div');bar.id='odBar';bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#111;color:#c9a227;font:600 13px system-ui,sans-serif;padding:8px 12px;display:none;gap:10px;align-items:center;justify-content:space-between;border-top:2px solid #c9a227';
 const say=(t,btn,fn)=>{bar.innerHTML='';const s=document.createElement('span');s.textContent=t;bar.appendChild(s);if(btn){const b=document.createElement('button');b.textContent=btn;b.style.cssText='background:#c9a227;color:#111;border:0;border-radius:6px;padding:6px 12px;font-weight:700';b.onclick=fn;bar.appendChild(b)}bar.style.display=t?'flex':'none'};
 const ov=document.createElement('div');ov.id='odLoad';ov.style.cssText='position:fixed;inset:0;z-index:9998;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:16px system-ui,sans-serif;text-align:center;padding:24px';
@@ -175,19 +184,26 @@ async function folder(sub){if(F[sub])return F[sub];F[sub]=await BK.mkdir(ROOT,su
 const b64=s=>{const u=new TextEncoder().encode(s);let o='';for(let i=0;i<u.length;i+=0x8000)o+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(o)};
 async function upload(rel,text){const sl=rel.lastIndexOf('/'),sub=sl>0?rel.slice(0,sl):'',name=rel.slice(sl+1),parent=sub?await folder(sub):ROOT;const id=await BK.put(parent,name,text);if(id){if(rel===MAIN)mainId=id;else C.id[rel]=id}C.sz[rel]=new TextEncoder().encode(text).length}
 /* write queue: latest content per path, one upload at a time, merged while typing */
-function enqueue(rel,op){Q.set(rel,op);kick()}
+function enqueue(rel,op){const prev=Q.get(rel);op.base=prev&&prev.base!==undefined?prev.base:C.sz[rel];op.off=!!(offline||(prev&&prev.off));Q.set(rel,op);snap(300);if(offline)offMsg();else kick()}
 let kT=0;function kick(d=2500){clearTimeout(kT);kT=setTimeout(drain,d)}
-async function drain(){if(busy||!Q.size||!ready)return;busy=true;say('Saving to OneDrive…');try{while(Q.size){const[rel,op]=Q.entries().next().value;Q.delete(rel);try{if(op.del){const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.trash){await upload('deleted/'+op.trash,op.t);const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.bin){const sl=rel.lastIndexOf('/'),parent=await folder(rel.slice(0,sl));const id=await BK.put(parent,rel.slice(sl+1),op.bin);if(id)C.id[rel]=id}else await upload(rel,op.t);lastErr=''}
-  catch(e){if(!Q.has(rel))Q.set(rel,op);lastErr=e&&e.code||'error';const t=BK.errText(e)||('Could not save to OneDrive'+(e&&e.message?': '+e.message:'')+'.');say(t+' Your changes are kept on this device until it works.','Retry',()=>{say('Saving to OneDrive…');busy=false;drain()});busy=false;return}}
+async function drain(){if(busy||!Q.size||!ready)return;if(offline){offMsg();return}busy=true;say('Saving to OneDrive…');try{while(Q.size){const[rel,op]=Q.entries().next().value;Q.delete(rel);try{if(op.del){const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.trash){await upload('deleted/'+op.trash,op.t);const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.bin){const sl=rel.lastIndexOf('/'),parent=await folder(rel.slice(0,sl));const id=await BK.put(parent,rel.slice(sl+1),op.bin);if(id)C.id[rel]=id}else{if(op.off&&/^projects\//.test(rel))await guard(rel,op);await upload(rel,op.t)}lastErr='';snap(300)}
+  catch(e){if(!Q.has(rel))Q.set(rel,op);snap(300);if(isNet(e)){goOffline();busy=false;return}lastErr=e&&e.code||'error';const t=BK.errText(e)||('Could not save to OneDrive'+(e&&e.message?': '+e.message:'')+'.');say(t+' Your changes are kept on this device until it works.','Retry',()=>{say('Saving to OneDrive…');busy=false;drain()});busy=false;return}}
   say('');}finally{busy=false}if(Q.size)kick(500)}
+/* a bid changed offline: if someone also saved it on OneDrive meanwhile, keep their copy in Deleted bids (restorable) before ours replaces it */
+async function guard(rel,op){const sl=rel.lastIndexOf('/'),sub=rel.slice(0,sl),name=rel.slice(sl+1);if(!F[sub])return;const f=(await BK.listId(F[sub])).find(x=>!x.folder&&x.n===name);if(!f||op.base===undefined||f.size===op.base)return;
+ const theirs=await BK.readId(f.id);if(theirs===op.t)return;const d=new Date(),p=n=>String(n).padStart(2,'0'),n=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_conflict_`+name;
+ await upload('deleted/'+n,theirs);C.id['deleted/'+n]=C.id['deleted/'+n]||'';try{toast('Someone also changed this bid while you were offline. Your version is saved; theirs is in Deleted bids as a conflict copy.')}catch(e){}}
+function goOffline(){if(!offline){offline=true}offMsg()}
+function goOnline(){if(!offline)return;offline=false;say(Q.size?'Back online: syncing your changes…':'');kick(200);setTimeout(refresh,1500)}
+addEventListener('online',()=>{setTimeout(goOnline,800)});addEventListener('offline',goOffline);
 /* background refresh: pick up changes saved on the PC */
 let rT=0,lkT=0,refreshing=false;
-async function refresh(){if(refreshing||!ready||document.hidden)return;refreshing=true;try{
-  const root=await BK.listId(ROOT);const mf=root.find(x=>!x.folder&&x.n===MAIN);if(mf){mainId=mf.id;const t=await readId(mf.id);if(t&&t!==mainT&&!Q.has(MAIN)){mainT=t;mainM=now()}}
+async function refresh(){if(refreshing||!ready||document.hidden||offline)return;refreshing=true;try{
+  const root=await BK.listId(ROOT);const mf=root.find(x=>!x.folder&&x.n===MAIN);if(mf){mainId=mf.id;const t=await BK.readId(mf.id);if(t&&t!==mainT&&!Q.has(MAIN)){mainT=t;mainM=now()}}
   for(const f of root)if(f.folder&&SUBS.includes(f.n))F[f.n]=f.id;
   for(const sub of['projects','locks']){if(!F[sub])continue;const L=await BK.listId(F[sub]),seen=new Set();for(const f of L){if(f.folder)continue;const rel=sub+'/'+f.n;seen.add(rel);C.id[rel]=f.id;const cur=window.trgCurId&&window.trgCurId(),open=sub==='projects'&&cur&&rel==='projects/'+String(cur).replace(/[^A-Za-z0-9_-]/g,'_')+'.json';if(Q.has(rel))continue;if(C.t[rel]===undefined||C.sz[rel]!==f.size||sub==='locks'||open){const t=await BK.readId(f.id);if(t!==C.t[rel]){C.t[rel]=t;C.m[rel]=now()}C.sz[rel]=f.size}}
    for(const rel of Object.keys(C.t))if(rel.startsWith(sub+'/')&&!seen.has(rel)&&!Q.has(rel)){delete C.t[rel];delete C.m[rel];delete C.id[rel]}}
-  if(!lastErr)say('')}catch(e){const c=e&&e.code,t=BK.errText(e);if(t&&c!=='server_unavailable')say(t)}finally{refreshing=false}}
+  if(!lastErr&&!Q.size)say('');snap()}catch(e){if(isNet(e)){goOffline()}else{const t=BK.errText(e);if(t)say(t)}}finally{refreshing=false}}
 function sched(){clearInterval(rT);rT=setInterval(refresh,45000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();if(Q.size)kick(300)}});
 /* the synchronous bridge the app expects (same shape as the exe's) */
@@ -195,6 +211,7 @@ const known=rel=>C.t[rel]!==undefined;
 window.trgFS={
  read:()=>mainT,
  write:t=>{mainT=t;mainM=now();enqueue(MAIN,{t});return true},
+ offline:()=>offline,
  readText:rel=>{if(known(rel))return C.t[rel];if(C.id[rel])fetchLater(rel);return''},
  writeText:(rel,t)=>{if(!/^(projects|revs|locks|backups)\/[^\/]+$/.test(rel))return -1;C.t[rel]=t;C.m[rel]=now();enqueue(rel,{t});if(rel.startsWith('locks/')){clearTimeout(lkT);lkT=setTimeout(refresh,300)}return C.m[rel]},
  list:sub=>{const out=[];const pre=sub+'/';const names=new Set();for(const rel of Object.keys(C.t))if(rel.startsWith(pre)&&rel.indexOf('/',pre.length)<0){names.add(rel);out.push({n:rel.slice(pre.length),m:C.m[rel]||1})}for(const rel of Object.keys(C.id))if(rel.startsWith(pre)&&!names.has(rel)&&rel.indexOf('/',pre.length)<0){out.push({n:rel.slice(pre.length),m:C.m[rel]||1});fetchLater(rel)}return JSON.stringify(out)},
@@ -204,26 +221,31 @@ window.trgFS={
  who:()=>BK.who,
  dir:()=>'OneDrive › .Generals › Software › TRG Takeoff Data',
  openFolder:()=>{try{toast('Your data is in OneDrive › .Generals › Software › TRG Takeoff Data')}catch(e){}},
- planPut:async(id,buf,type)=>{const s=String(id).replace(/[^A-Za-z0-9_.-]/g,'_');if(buf.byteLength>BK.planMax){try{toast('This PDF is too large to save to OneDrive from here. Add it from the PC.')}catch(e){}return false}enqueue('plans/'+s,{bin:buf});enqueue('plans/'+s+'.type',{t:type||'application/pdf'});C.t['plans/'+s+'.type']=type||'';planMem[s]={buf,type};return true},
- planGet:async id=>{const s=String(id).replace(/[^A-Za-z0-9_.-]/g,'_');if(planMem[s])return planMem[s];if(!F.plans)return null;if(!planIdx){try{planIdx={};for(const f of await BK.listId(F.plans))planIdx[f.n]=f.id}catch(e){planIdx=null;return null}}const fid=planIdx[s];if(!fid)return null;const buf=await BK.readBytes(fid);if(!buf){try{toast('Couldn’t download this plan to the phone. Open it on the PC.')}catch(e){}return null}let type='application/pdf';if(planIdx[s+'.type']){try{type=(await BK.readId(planIdx[s+'.type'])).trim()||type}catch(e){}}planMem[s]={buf,type};return planMem[s]}};
+ planPut:async(id,buf,type)=>{const s=String(id).replace(/[^A-Za-z0-9_.-]/g,'_');if(buf.byteLength>BK.planMax){try{toast('This PDF is too large to save to OneDrive from here. Add it from the PC.')}catch(e){}return false}enqueue('plans/'+s,{bin:buf});enqueue('plans/'+s+'.type',{t:type||'application/pdf'});C.t['plans/'+s+'.type']=type||'';planMem[s]={buf,type};kvSet('plan:'+s,{buf,type});return true},
+ planGet:async id=>{const s=String(id).replace(/[^A-Za-z0-9_.-]/g,'_');if(planMem[s])return planMem[s];const kp=await kvGet('plan:'+s);if(kp&&kp.buf){planMem[s]=kp;return kp}if(offline)return null;if(!F.plans)return null;if(!planIdx){try{planIdx={};for(const f of await BK.listId(F.plans))planIdx[f.n]=f.id}catch(e){planIdx=null;return null}}const fid=planIdx[s];if(!fid)return null;const buf=await BK.readBytes(fid);if(!buf){try{toast('Couldn’t download this plan to the phone. Open it on the PC.')}catch(e){}return null}let type='application/pdf';if(planIdx[s+'.type']){try{type=(await BK.readId(planIdx[s+'.type'])).trim()||type}catch(e){}}planMem[s]={buf,type};kvSet('plan:'+s,planMem[s]);return planMem[s]}};
 const planMem={};let planIdx=null;
 const pend=new Set();function fetchLater(rel){if(pend.has(rel)||!C.id[rel]||!ready)return;pend.add(rel);BK.readId(C.id[rel]).then(t=>{C.t[rel]=t;C.m[rel]=now()}).catch(()=>{}).finally(()=>pend.delete(rel))}
 /* boot: load the whole data folder before the app starts */
 async function boot(){document.getElementById('odRetry').hidden=true;msg('Connecting to OneDrive…','');
  BK=window.TRG_BACKEND||MCPBK;
  try{const r=await BK.init(msg);if(r===false)return false;if(BK.root)ROOT=BK.root}catch(e){if(e&&e.code==='no_host'){msg(...BK.noHost);return false}const b=document.getElementById('odRetry');msg('Couldn’t sign in.',BK.errText(e)||(e&&e.message)||'Unknown error');b.hidden=false;b.onclick=()=>location.reload();return false}
+ const sv=await kvGet('snap:'+ROOT);
+ const fromSnap=()=>{mainT=sv.mainT;mainId=sv.mainId;mainM=sv.mainM||1;Object.assign(F,sv.F||{});Object.assign(C.t,sv.C.t);Object.assign(C.id,sv.C.id);Object.assign(C.sz,sv.C.sz);Object.assign(C.m,sv.C.m);for(const[k,v]of sv.Q||[])Q.set(k,v)};
+ const openOffline=()=>{fromSnap();offline=true;ready=true;ov.remove();sched();offMsg();return true};
+ if(BK.offline&&sv)return openOffline();
  try{msg('Opening the TRG Takeoff Data folder…','');const root=await BK.listId(ROOT);const mf=root.find(x=>!x.folder&&x.n===MAIN);for(const f of root)if(f.folder)F[f.n]=f.id;
   if(mf){mainId=mf.id;mainT=await BK.readId(mf.id);mainM=now()}
   const jobs=[];for(const sub of['projects','revs','locks','deleted']){if(!F[sub])continue;for(const f of await BK.listId(F[sub])){if(f.folder)continue;const rel=sub+'/'+f.n;C.id[rel]=f.id;C.sz[rel]=f.size;if(sub!=='deleted')jobs.push(rel)}}
   let done=0;msg('Loading bids from OneDrive…',`0 of ${jobs.length}`);
   const worker=async()=>{while(jobs.length){const rel=jobs.shift();try{C.t[rel]=await BK.readId(C.id[rel]);C.m[rel]=1}catch(e){if(e&&BK.errText(e))throw e}msg('Loading bids from OneDrive…',`${++done} of ${done+jobs.length}`)}};
   await Promise.all([worker(),worker(),worker(),worker()]);
-  ready=true;ov.remove();sched();return true}
- catch(e){msg('Couldn’t open your OneDrive data.',BK.errText(e)||((e&&e.message)||'Unknown error')+'. Check your signal and try again.');const b=document.getElementById('odRetry');b.hidden=false;b.onclick=()=>{location.reload()};return false}}
+  if(sv&&sv.Q&&sv.Q.length){for(const[k,v]of sv.Q){Q.set(k,v);if(v.t!==undefined&&!v.del&&!v.trash){if(k===MAIN)mainT=v.t;else{C.t[k]=v.t;C.m[k]=now()}}}}
+  ready=true;ov.remove();sched();snap(500);if(Q.size){say('Syncing changes saved on this device…');kick(800)}return true}
+ catch(e){if(sv&&isNet(e))return openOffline();msg('Couldn’t open your OneDrive data.',BK.errText(e)||((e&&e.message)||'Unknown error')+'. Check your signal and try again.');const b=document.getElementById('odRetry');b.hidden=false;b.onclick=()=>{location.reload()};return false}}
 window.trgReady=new Promise(res=>{const go=()=>boot().then(res,()=>res(false));if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()});
-window.addEventListener('beforeunload',e=>{if(Q.size){drain();e.preventDefault();e.returnValue='Changes are still saving to OneDrive.'}});
+window.addEventListener('beforeunload',e=>{if(Q.size&&!offline){drain();e.preventDefault();e.returnValue='Changes are still saving to OneDrive.'}});
 async function fresh(rel){if(!ready)return;const sl=rel.indexOf('/'),sub=rel.slice(0,sl);if(!F[sub]){const d=(await BK.listId(ROOT)).find(x=>x.folder&&x.n===sub);if(!d)return;F[sub]=d.id}const f=(await BK.listId(F[sub])).find(x=>!x.folder&&x.n===rel.slice(sl+1));if(!f){if(!Q.has(rel)){delete C.t[rel];delete C.id[rel]}return}C.id[rel]=f.id;if(Q.has(rel))return;const t=await BK.readId(f.id);C.t[rel]=t;C.m[rel]=now();C.sz[rel]=f.size}
-window.trgOD={Q,C,refresh,drain,fresh,get BK(){return BK}};
+window.trgOD={Q,C,refresh,drain,fresh,get BK(){return BK},get offline(){return offline},goOffline,goOnline,snapNow:()=>snap(0)};
 })();
 </script>
 
@@ -533,6 +555,7 @@ svg .ai{fill:rgba(142,68,173,.18);stroke:#8e44ad;stroke-width:2.5;stroke-dasharr
     <select id="lineType" aria-label="Linear assembly"></select>
     <button data-tool="count">Count</button>
     <select id="countType" aria-label="Count assembly"></select>
+    <button data-tool="survey" title="Drop a site-survey pin: photos, notes, core cuts (V)">Survey</button>
     <span class="sep"></span>
     <button data-tool="measure" title="Quick dimension, not saved (M)">Measure</button>
     <button data-tool="fill" title="Click inside a roof area to trace it automatically (W)">Auto area</button>
@@ -1192,11 +1215,11 @@ function tapVec(a,tr,o){o=o||{};const G=tr.grid,s=scO(a);if(!G||!s)return'';cons
  // band (panel) lines and ridge lines, merged into runs
  const hb={},vb={},hr={},vr={};const put=(m,key2,i)=>{(m[key2]=m[key2]||[]).push(i)};
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const k=j*cols+i;if(!ins(k))continue;
-  if(i+1<cols&&ins(k+1)){if(S[k]!==S[k+1])put(vr,i+1,j);else if(C[k]!==C[k+1])put(vb,i+1,j)}
-  if(j+1<rows&&ins(k+cols)){if(S[k]!==S[k+cols])put(hr,j+1,i);else if(C[k]!==C[k+cols])put(hb,j+1,i)}}
+  if(i+1<cols&&ins(k+1)){if(C[k]!==C[k+1])put(vb,i+1,j)}
+  if(j+1<rows&&ins(k+cols)){if(C[k]!==C[k+cols])put(hb,j+1,i)}}
  const runs=(m,vert)=>{let d='';for(const[l,arr]of Object.entries(m)){arr.sort((p,q)=>p-q);let st=arr[0],pv=arr[0];const emit=(a1,b1)=>{if(vert){const x=x0+l*g;d+=`M${(x).toFixed(1)} ${(y0+a1*g).toFixed(1)}V${(y0+(b1+1)*g).toFixed(1)}`}else{const y=y0+l*g;d+=`M${(x0+a1*g).toFixed(1)} ${y.toFixed(1)}H${(x0+(b1+1)*g).toFixed(1)}`}};for(let q=1;q<arr.length;q++){if(arr[q]===pv+1){pv=arr[q];continue}emit(st,pv);st=pv=arr[q]}emit(st,pv)}return d};
  const sw=Math.max(.4,.12*ft),fsz=Math.min(3.2*ft,Math.max(1.6*ft,Math.sqrt(G.sf||1)/70*ft));
- let h=`<g class="tpv" pointer-events="none">${tapJoints(G,s)}<path d="${runs(hb,0)}${runs(vb,1)}" fill="none" stroke="#1d1d1d" stroke-width="${sw}" stroke-opacity=".75"/><path d="${runs(hr,0)}${runs(vr,1)}" fill="none" stroke="#b3261e" stroke-width="${sw*2.2}" stroke-dasharray="${(1.2*ft).toFixed(1)} ${(.7*ft).toFixed(1)}"/>`;
+ let h=`<g class="tpv" pointer-events="none">${tapJoints(G,s)}<path d="${runs(hb,0)}${runs(vb,1)}" fill="none" stroke="#1d1d1d" stroke-width="${sw}" stroke-opacity=".75"/><path d="${tapRidges(G)}" fill="none" stroke="#b3261e" stroke-width="${sw*2.2}" stroke-dasharray="${(1.2*ft).toFixed(1)} ${(.7*ft).toFixed(1)}"/>`;
  // labels (board designation + fill) and flow arrows on a lattice
  const sp=Math.max(10,Math.min(40,Math.sqrt(G.sf||1)/9)),st=Math.max(2,Math.round(sp/G.gF)),slope=G.slope;
  const lab=k=>{const pi=C[k]%16,fl=C[k]>>4;return tapL(slope,pi)+(fl?' +'+inch(fl*G.cyc):'')};
@@ -1266,8 +1289,37 @@ function tapJoints(G,s){if(!G||!s)return'';const{cols,rows,g,x0,y0,T,S,sinks}=G,
   else{const xl=x0+i*g,a1=Math.floor((xl-px)/F4),b1=Math.floor((xl+g-px)/F4);if(a1!==b1){const xj=(px+b1*F4).toFixed(1);(vt[xj]=vt[xj]||[]).push(j)}}
   if(Math.abs(Math.abs(dx)-Math.abs(dy))<g*.75){const q=si+':'+(dx>0?1:0)+(dy>0?1:0),d=Math.max(Math.abs(dx),Math.abs(dy));if(!hips[q]||d>hips[q].d)hips[q]={d,x,y,px,py}}}
  const run=(m,horiz)=>{let d='';for(const[c,arr]of Object.entries(m)){arr.sort((p,q)=>p-q);let st=arr[0],pv=arr[0];const emit=(a1,b1)=>{d+=horiz?`M${(x0+a1*g).toFixed(1)} ${c}H${(x0+(b1+1)*g).toFixed(1)}`:`M${c} ${(y0+a1*g).toFixed(1)}V${(y0+(b1+1)*g).toFixed(1)}`};for(let q=1;q<arr.length;q++){if(arr[q]===pv+1){pv=arr[q];continue}emit(st,pv);st=pv=arr[q]}emit(st,pv)}return d};
- const sw=Math.max(.3,.08/s);let hp='';for(const v of Object.values(hips))hp+=`M${v.px.toFixed(1)} ${v.py.toFixed(1)}L${v.x.toFixed(1)} ${v.y.toFixed(1)}`;
+ const sw=Math.max(.3,.08/s);const hp=tapHips(G,s);
  return`<path d="${run(hz,1)}${run(vt,0)}" fill="none" stroke="#333" stroke-opacity=".45" stroke-width="${sw}"/><path d="${hp}" fill="none" stroke="#1d1d1d" stroke-width="${sw*2}"/>`}
+
+/* ---------- v2.11 tapered: true ridge lines (contoured, not stair-stepped) and exact hip-miter counts ---------- */
+function tapDq(G,q,x,y){const n=G.sinks.length;if(q<n){const[px,py]=G.sinks[q];return Math.max(Math.abs(x-px),Math.abs(y-py))}const[[ax,ay],[bx,by]]=G.segs[q-n];return(G.ow?lineDist:segDist)(x,y,ax,ay,bx,by)}
+function tapRidges(G){if(!G||G._rd!==undefined)return G?G._rd:'';const{cols,rows,g,x0,y0,T,S}=G,eps=g*1e-3,segsOut=[];
+ const P=(i,j)=>[x0+(i+.5)*g,y0+(j+.5)*g];
+ for(let j=0;j+1<rows;j++)for(let i=0;i+1<cols;i++){const ks=[j*cols+i,j*cols+i+1,(j+1)*cols+i+1,(j+1)*cols+i];if(ks.some(k=>T[k]<0))continue;const L=ks.map(k=>S[k]);if(L[0]===L[1]&&L[1]===L[2]&&L[2]===L[3])continue;
+  const U=[...new Set(L)],cs=ks.map((k,q)=>P(i+(q===1||q===2?1:0),j+(q>=2?1:0)));
+  const pairs2=[];for(let u=0;u<U.length;u++)for(let v=u+1;v<U.length;v++)pairs2.push([U[u],U[v]]);
+  for(const[a,b]of pairs2){const gv=cs.map(([x,y])=>{const d=tapDq(G,a,x,y)-tapDq(G,b,x,y);return Math.abs(d)<eps?0:d});
+   // only a real crease: strictly closer to a on one side and strictly closer to b on the other
+   const pts=[];for(let e=0;e<4;e++){const p=gv[e],q=gv[(e+1)%4];if((p<0&&q>0)||(p>0&&q<0)){const t=p/(p-q),[xa,ya]=cs[e],[xb,yb]=cs[(e+1)%4];pts.push([xa+t*(xb-xa),ya+t*(yb-ya)])}else if(p===0&&q!==0&&gv[(e+3)%4]*q<0)pts.push(cs[e])}
+   if(pts.length===2)segsOut.push(pts);else if(pts.length===4){segsOut.push([pts[0],pts[1]]);segsOut.push([pts[2],pts[3]])}else if(pts.length===3){const c=[(pts[0][0]+pts[1][0]+pts[2][0])/3,(pts[0][1]+pts[1][1]+pts[2][1])/3];pts.forEach(p=>segsOut.push([p,c]))}}}
+ // chain the little pieces into polylines and drop collinear points, so dashes run evenly and lines are straight
+ const key=p=>(Math.round(p[0]/eps/10))+','+(Math.round(p[1]/eps/10)),adj=new Map();segsOut.forEach((sg,n)=>{for(const p of sg){const k=key(p);if(!adj.has(k))adj.set(k,[]);adj.get(k).push(n)}});
+ const used=new Uint8Array(segsOut.length);let d='';
+ const simp=pl=>{if(pl.length<3)return pl;const out=[pl[0]];for(let n=1;n<pl.length-1;n++){const a=out[out.length-1],b=pl[n],c=pl[n+1],cr=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/(Math.hypot(c[0]-a[0],c[1]-a[1])||1);if(cr>g*.08)out.push(b)}out.push(pl[pl.length-1]);return out};
+ for(let n=0;n<segsOut.length;n++){if(used[n])continue;used[n]=1;let pl=[segsOut[n][0],segsOut[n][1]];
+  for(const end of[1,0]){let guard=0;while(guard++<1e5){const tip=end?pl[pl.length-1]:pl[0],nb=(adj.get(key(tip))||[]).find(m=>!used[m]);if(nb===undefined)break;used[nb]=1;const[p,q]=segsOut[nb],nx=key(p)===key(tip)?q:p;if(end)pl.push(nx);else pl.unshift(nx)}}
+  pl=simp(pl);d+='M'+pl.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')}
+ G._rd=d;return d}
+function tapMiters(G,pp,s,slope,n,cyc){const out={},rise=slope*4,step=Math.max(.25,G.gF/3);if(!G.sinks.length)return out;
+ for(let si=0;si<G.sinks.length;si++){const[px,py]=G.sinks[si];for(const[sx,sy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const seen=new Set();
+  for(let t=.5;t<1e4;t+=step){const x=px+sx*t/s,y=py+sy*t/s;if(!pip(x,y,pp))break;let other=false;for(let q=0;q<G.sinks.length+G.segs.length;q++){if(q!==si&&tapDq(G,q,x,y)<=tapDq(G,si,x,y)+1e-6){other=true;break}}if(other)break;
+   const b=Math.floor(t/4);if(seen.has(b))continue;seen.add(b);const off=slope*t,fT=Math.floor(off/cyc+1e-9)*cyc,pi=Math.min(n-1,Math.floor((off-fT)/rise+1e-9)),L=tapL(slope,pi);out[L]=(out[L]||0)+1}}}
+ return out}
+function tapHips(G,s){let d='';const step=Math.max(.25,G.gF/4)/s,nq=G.sinks.length+G.segs.length;
+ for(let si=0;si<G.sinks.length;si++){const[px,py]=G.sinks[si];for(const[sx,sy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){let ex=null;
+  for(let t=step;t<1e6;t+=step){const x=px+sx*t,y=py+sy*t;if(tapAt(G,x,y)==null)break;let stop=false;const dm=tapDq(G,si,x,y);for(let q=0;q<nq;q++)if(q!==si&&tapDq(G,q,x,y)<=dm+1e-6){stop=true;break}if(stop)break;ex=[x,y]}
+  if(ex)d+=`M${px.toFixed(1)} ${py.toFixed(1)}L${ex[0].toFixed(1)} ${ex[1].toFixed(1)}`}}return d}
 
 function tapL(s,i){return Math.abs(s-.25)<1e-6?(['X','Y','Z','ZZ','ZZZ','ZZZZ'][i]||('P'+(i+1))):String.fromCharCode(65+i)}
 function tapXY(t){if(!t)return true;if(t.sys)return t.sys==='xy';return Math.abs((+t.slope||.25)-.25)<1e-6&&(+t.min||.5)===.5&&[2.5,4.5].includes(+t.maxp||4.5)}
@@ -1283,7 +1335,7 @@ function taperGrid(a,s,slope,mn,n,sinks,segs,ow){
   const off=t-mn,fl=Math.floor(off/cyc+1e-9),fT=fl*cyc,pi=Math.min(n-1,Math.floor((off-fT)/rise+1e-9));
   tap+=cell*(t-fT);fill+=cell*fT;const lab=tapL(slope,pi)+'  '+inch(mn+pi*rise)+' – '+inch(mn+(pi+1)*rise);panels[lab]=(panels[lab]||0)+cell;pt[lab]=mn+(pi+.5)*rise;C[j*cols+i]=fl*16+pi;if(si>=0&&si<sinks.length){const hx=x-sinks[si][0],hy=y-sinks[si][1];if(Math.abs(Math.abs(hx)-Math.abs(hy))<g*.75&&d*s>=0.5)hipS[si+':'+Math.floor(d*s/4)+':'+(hx>0?1:0)+(hy>0?1:0)]=tapL(slope,pi)}if(fT>0){const fk=inch(fT);fills[fk]=(fills[fk]||0)+cell;const fn=String(Math.round(fT*1000)/1000);fillN[fn]=(fillN[fn]||0)+cell}}}
  let url='';try{const cv=document.createElement('canvas');cv.width=cols;cv.height=rows;const cx=cv.getContext('2d'),im=cx.createImageData(cols,rows);for(let k=0;k<T.length;k++){if(T[k]<0)continue;const cd=C[k],pi=cd%16,fl=cd>>4,ii=k%cols,ed=(ii+1<cols&&T[k+1]>=0&&C[k+1]!==cd)||(k+cols<T.length&&T[k+cols]>=0&&C[k+cols]!==cd);const b=TAPC[pi%TAPC.length],dk=Math.max(.45,1-fl*.17);const c=[b[0]*dk,b[1]*dk,b[2]*dk];im.data[k*4]=c[0];im.data[k*4+1]=c[1];im.data[k*4+2]=c[2];im.data[k*4+3]=150}cx.putImageData(im,0,0);url=cv.toDataURL()}catch(e){}
- return{sf:cnt*cell,tap,fill,mx,panels,fills,fillN,pt,url,box:[x0,y0,cols*g,rows*g],grid:{cols,rows,g,gF,x0,y0,T,C,S,sinks,segs,slope,mn,n,cyc,sf:cnt*cell},miters:Object.values(hipS).reduce((m,L)=>(m[L]=(m[L]||0)+1,m),{})}}
+ return{sf:cnt*cell,tap,fill,mx,panels,fills,fillN,pt,url,box:[x0,y0,cols*g,rows*g],grid:{cols,rows,g,gF,x0,y0,T,C,S,sinks,segs,ow:!!ow,slope,mn,n,cyc,sf:cnt*cell},miters:Object.values(hipS).reduce((m,L)=>(m[L]=(m[L]||0)+1,m),{})}}
 function taperCalc(a){
  const t=a.taper;if(!t||!t.on||a.deduct)return null;
  const A=areaSF(a);if(!A)return{err:'Measure or enter this area first.'};
@@ -1298,7 +1350,7 @@ function taperCalc(a){
  const ow=!!(t.oneway&&segs.length);const key=JSON.stringify([a.pts,s,slope,mn,n,sinks,segs,ow]);
  if(!memo[a.id]||memo[a.id].key!==key)memo[a.id]={key,g:taperGrid(a,s,slope,mn,n,sinks,segs,ow)};
  const g=memo[a.id].g,f=g.sf?A/g.sf:1,sc2=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v*f]));
- return{xy,tapBF:g.tap*f,fillBF:g.fill*f,avg:g.sf?(g.tap+g.fill)/g.sf:0,mx:g.mx,mn,panels:sc2(g.panels),fills:sc2(g.fills),fillN:sc2(g.fillN),pt:g.pt,url:g.url,box:g.box,grid:g.grid,miters:g.miters||{},crk:tapCrickets(a,g.grid,s),drains:sinks.length,edges:segs.length,ow}}
+ return{xy,tapBF:g.tap*f,fillBF:g.fill*f,avg:g.sf?(g.tap+g.fill)/g.sf:0,mx:g.mx,mn,panels:sc2(g.panels),fills:sc2(g.fills),fillN:sc2(g.fillN),pt:g.pt,url:g.url,box:g.box,grid:g.grid,miters:g.mit||(g.mit=tapMiters(g.grid,pairs(a.pts),s,slope,n,g.grid.cyc)),crk:tapCrickets(a,g.grid,s),drains:sinks.length,edges:segs.length,ow}}
 function tapScope(a,tag){const t=a.taper||{},xy=tapXY(t);let r=null;try{r=taperCalc(a)}catch(e){}const ok=r&&!r.err&&!r.manual,dr=ok?r.drains:0,ed=ok?r.edges:0;
  const to=ok&&r.ow?`sloped one way to the low roof edge${ed>1?'s':''}`:dr&&ed?'to roof drains and low roof edges':ed&&!dr?`to the low roof edge${ed>1?'s':''}`:'to roof drains';
  const parts=[];if(t.sumps&&dr)parts.push(`${sumpSz(t)}′ × ${sumpSz(t)}′ tapered drain sumps at each drain (½″ per foot)`);if(ok&&r.crk&&r.crk.length)parts.push(`crickets on the high side of rooftop curbs (½″ per foot)`);else parts.push('crickets and saddles as shown');
@@ -1369,7 +1421,7 @@ function zones(p,a){const A=areaSF(a);if(a.deduct||!A)return{f:1,p:0,c:0,zw:0,pe
 function perimSheets(p,w){const j=JOB(p);if(j.perimSheets!=='auto'&&+j.perimSheets)return +j.perimSheets;const wd=+w.wind||90,h=+j.h||20;let n=wd<=80?1:wd<=90?2:3;if(h>60)n++;if((+w.term||0)>=25)n++;return n}
 function maSheetW(p,w){const j=JOB(p);let W=+j.sheetW||10;if((+w.term||0)>=25&&W>10)W=10;return W}
 function maFasteners(p,a,w){const A=areaSF(a);if(!A)return 0;const j=JOB(p),W=maSheetW(p,w),s=(+j.seamSp||12)/12,ov=5.5/12,df=1/((W-ov)*s),dp=1/((W/2-ov)*s);if(a.deduct)return A*df;const z=zones(p,a),n=perimSheets(p,w),Ap=Math.min(A,z.perim*n*W/2);return((A-Ap)*df+Ap*dp)*1.03}
-function swapK(p,k,r){const j=JOB(p);
+let ADH_CTX='';function swapK(p,k,r){const j0=JOB(p),j=ADH_CTX&&ADH_CTX!==j0.adh?Object.assign({},j0,{adh:ADH_CTX}):j0;
  if(/^adh_(tpo|epdm|pvc)$/.test(k)){const pvc=k==='adh_pvc';if(j.adh==='water')return[pvc?'adh_hydro':'adh_aqua',r*60/(pvc?115:120)];if(j.adh==='cav')return[pvc?'adh_cavpvc':'adh_cav3',r*300/(pvc?750:1000)];if(j.adh==='lowvoc'&&!pvc)return[k+'_lv',r]}
  if(j.primer==='lv'){if(k==='tpo_primer')return['primer_lv',r*250/700];if(k==='epdm_primer')return['primer_lv',r*450/700]}
  if(k==='fast_ins'||k==='fast_mem'){if(j.deck==='conc')return[k==='fast_ins'?'fast_cd10':'fast_hd1410',r];if(['lwc','gyp','cwf'].includes(j.deck))return['fast_spec',r]}
@@ -1379,10 +1431,10 @@ function plies(p,l){return l.ply!==null&&l.ply!==undefined&&l.ply!==''?Math.max(
 function stackIn(a){const rc=/_rc$/.test(a.cond||'');return(+a.layers||0)*insT(a)+(a.cover||rc?0.5:0)+(a.tb?0.5:0)}
 function fastNote(k){if(!P)return'';const st=Math.max(0,...P.areas.filter(a=>!a.deduct&&areaSF(a)).map(stackIn));if(!st)return'';const j=JOB(P),pen=j.deck==='conc'?1.25:1,L=Math.ceil(st+pen);if(['fast_ins','fast_cd10','fast_spec'].includes(k))return` · length ≈ ${L}″ (${num(st,1)}″ stack + deck; longer at tapered)`;if(['fast_mem','fast_hd1410'].includes(k))return` · length ≈ ${L}″ (through ${num(st,1)}″ stack)`;return''}
 function labArea(p,a){if(!a.deduct)return a;const pp=a.pts&&a.pts.length>=6?pairs(a.pts):null,c=pp?centroid(pp):null;const host=(c&&p.areas.find(b=>!b.deduct&&b.plan===a.plan&&b.page===a.page&&b.pts&&b.pts.length>=6&&pip(c[0],c[1],pairs(b.pts))))||p.areas.find(b=>!b.deduct&&b.cond===a.cond);return host||a}
-function compute(p){
+function compute(p){ADH_CTX='';
  const q={},add=(k,n)=>{if(n)q[k]=(q[k]||0)+n};
  let tA=0,edgeLF=0,wallLF=0;const tapers=[],w=W_(p),wt=+w.term||0,famA={},mlab={};
- for(const a of p.areas){
+ for(const a of p.areas){ADH_CTX=a.adh||'';
   const A=areaSF(a);if(!A)continue;const sg=a.deduct?-1:1,c=condOf('area',a),L=+a.layers||0,bpl=Math.ceil(A*1.05/32),f=famOf(c),at=attOf(c),mil=f?effMil(f,a.mil,w):0,cov=!!a.cover||(f&&hailCover(w,f));tA+=sg*A;if(f&&!a.deduct)famA[f]=(famA[f]||0)+A;
   const rcB=c.comps.some(m=>m.k==='cover'&&m.b==='sf');const B={sf:A,sq:A/100,perim:a.deduct?0:perimLF(a),insBoards:bpl*L,topBoards:(L+(cov?1:0))>0?bpl:0,coverBoards:cov&&!rcB?bpl:0,vbSF:a.vb&&!a.deduct?A:0,vbSq:a.vb&&!a.deduct?A/100:0,tearSq:A/100*(+a.tear||0),each:1};
   if(a.tb&&L+(cov?1:0)>=0){add('tb_dens',sg*bpl);add(swapK(p,'fast_ins',1)[0],sg*bpl*5);add('plate_ins',sg*bpl*5)}
@@ -1403,9 +1455,9 @@ function compute(p){
   if(wt>=25&&!a.deduct)add('det_2530',A/100);
   if(wt&&!a.deduct)add('warr_'+wt,A/100);
   const tr=taperCalc(a);if(tr&&!tr.err){tapAdd(tr,a.taper,add);tapers.push({a,tr})}else if(tr)tapers.push({a,tr})}
- for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};for(const m of c.comps){let k=m.k,r=+m.r||0;if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
+ ADH_CTX=JOB(p).adhF||'';for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};for(const m of c.comps){let k=m.k,r=+m.r||0;if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
  for(const ct of p.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct);for(const m of c.comps){const[k,r]=swapK(p,m.k,+m.r||0);add(k,n*r*(1+(+m.w||0)/100))}}
- const rows=[],cc={Material:0,Labor:0,Tools:0,Equipment:0,Subcontractor:0,Other:0};let hrs=0;
+ ADH_CTX='';const rows=[],cc={Material:0,Labor:0,Tools:0,Equipment:0,Subcontractor:0,Other:0};let hrs=0;
  const hrMode=p.labMode==='hr',rate=+p.labRate||0;
  for(const g of Object.values(mlab)){const qty=Math.round(g.q*100)/100;if(!(qty>0))continue;const it=item(g.k),hh=qty*(+it.hr||0),t=qty*g.rt;rows.push({k:g.k,n:it.n+(g.own?' · '+g.own:''),u:it.u,qty,p:g.rt,t,c:'Labor',h:hh});cc.Labor+=t;hrs+=hh}
  for(const k of itemKeys()){if(!(q[k]>0))continue;const it=item(k);let qty=/^(sq|hr|SF)$/.test(it.u)?Math.round(q[k]*100)/100:Math.ceil(q[k]-1e-6);const pk=+it.pk||1;if(pk>1)qty=Math.ceil(qty/pk-1e-9)*pk;const cat=(it.c in cc)?it.c:'Material';
@@ -1819,9 +1871,9 @@ function scaleDialog(dist){const plan=curPlan();if(!plan)return;const pdf=plan.k
   temp=[];setTool('pan');changed();updateScaleLbl();drawOverlay();renderSide()},'Set scale',()=>{if(dist){temp=[];drawOverlay()}})}
 
 /* ---------- tools ---------- */
-const HINT={pan:'',scale:'Click two ends of a known dimension.',area:'Click each roof corner. Click the first point, double-click or press Finish to close. Hold Shift for square lines.',rect:'Click two opposite corners.',line:'Click along the run. Double-click or press Finish when done. Hold Shift for square lines.',count:'Click each item. Press Finish when done.',measure:'Click points to measure. Nothing is saved. Press Esc to clear.',fill:'Click inside a roof area to trace it. Shift+click inside an area to make a cutout.',cut:'Click two opposite corners of the opening. It is deducted from the roof area it sits in.',vp:'Click two opposite corners around the view that has a different scale.',vis:'Click two opposite corners tightly around ONE symbol. Matching symbols on this sheet are found and shown for you to accept.',lowedge:'Click the low edges of the selected area (where it drains to). Press Finish when done.'};
+const HINT={pan:'',scale:'Click two ends of a known dimension.',area:'Click each roof corner. Click the first point, double-click or press Finish to close. Hold Shift for square lines.',rect:'Click two opposite corners.',line:'Click along the run. Double-click or press Finish when done. Hold Shift for square lines.',count:'Click each item. Press Finish when done.',measure:'Click points to measure. Nothing is saved. Press Esc to clear.',fill:'Click inside a roof area to trace it. Shift+click inside an area to make a cutout.',cut:'Click two opposite corners of the opening. It is deducted from the roof area it sits in.',vp:'Click two opposite corners around the view that has a different scale.',vis:'Click two opposite corners tightly around ONE symbol. Matching symbols on this sheet are found and shown for you to accept.',lowedge:'Click the low edges of the selected area (where it drains to). Press Finish when done.',survey:'Tap the plan where you want a survey pin (photos, notes, core cut).'};
 function setTool(t){if(!P&&t!=='pan'){toast('Open a project first');return}if(t!=='pan'&&!curPlan()){toast('Open a plan first');return}
- if(!['pan','scale','vp'].includes(t)&&!pageHasScale(planId,pageNo)){toast('Set the scale for this page first');t='scale'}if(t!=='line'&&edgePick){edgePick=false;$('edgePick').classList.remove('on')}
+ if(!['pan','scale','vp','survey'].includes(t)&&!pageHasScale(planId,pageNo)){toast('Set the scale for this page first');t='scale'}if(t!=='line'&&edgePick){edgePick=false;$('edgePick').classList.remove('on')}
  tool=t;temp=[];countGroup=null;snapPt=null;if(t!=='lowedge')lowArea=null;updateToolUI();drawOverlay();if(t==='scale'&&curPlan().kind==='pdf'&&!sc(planId,pageNo))scaleDialog(0)}
 function updateToolUI(){document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));const h=$('hint');const txt=tool==='pan'?(sel&&sel.col!=='counts'?'Drag the white points to move corners, drag gold points to add a corner, right-click or long-press a point to remove it.':''):HINT[tool];h.hidden=!txt;h.textContent=txt;$('ov').style.touchAction=tool==='pan'?'auto':'none';$('ov').style.cursor=tool==='pan'?'default':'crosshair'}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{if(b.dataset.tool==='scale'&&tool==='scale'){scaleDialog(0);return}setTool(b.dataset.tool)});
@@ -1907,7 +1959,8 @@ ov.addEventListener('pointerdown',e=>{
  if(tool==='area'){if(temp.length>=6){const f=pairs(temp)[0];if(Math.hypot(f[0]-p[0],f[1]-p[1])*zoom<12*TCH){finish();return}}if(dbl&&temp.length>=6){temp=temp.slice(0,-2);finish();return}temp.push(...p);drawOverlay();return}
  if(tool==='line'){if(dbl&&temp.length>=4){finish();return}temp.push(...p);drawOverlay();return}
  if(tool==='measure'){temp.push(...p);drawOverlay();return}
- if(tool==='count'){let g=countGroup&&P.counts.find(c=>c.id===countGroup);if(!g){g={id:uid(),cond:countType,plan:planId,page:pageNo,pts:[],manual:null};P.counts.push(g);countGroup=g.id}g.pts.push(...p);changed();renderSide();drawOverlay()}
+ if(tool==='survey'){svyAdd(p);setTool('pan');return}
+  if(tool==='count'){let g=countGroup&&P.counts.find(c=>c.id===countGroup);if(!g){g={id:uid(),cond:countType,plan:planId,page:pageNo,pts:[],manual:null};P.counts.push(g);countGroup=g.id}g.pts.push(...p);changed();renderSide();drawOverlay()}
 });
 ov.addEventListener('pointermove',e=>{
  if(vdrag){const p=rawPt(e);vdrag.o.pts[vdrag.i*2]=r1(p[0]);vdrag.o.pts[vdrag.i*2+1]=r1(p[1]);vdrag.moved=true;clearTimeout(pressT);drawOverlay();return}
@@ -2039,6 +2092,67 @@ function dupSel(){const o=selObj();if(!o)return;const c=clone(o);c.id=uid();c.pt
 ov.addEventListener('contextmenu',e=>{if(!desk||!desk.Menu||e.target.closest('[data-h],[data-pi],[data-m]'))return;const t=e.target.closest('[data-id]');if(!t)return;e.preventDefault();sel={col:t.dataset.col,id:t.dataset.id};drawOverlay();renderSide();
  desk.Menu.popup([{label:'Duplicate',click:dupSel},{label:'Show in list',click:()=>{const r=$('r-'+sel.id);if(r)r.scrollIntoView({block:'center'})}},{type:'separator'},{label:'Delete',click:deleteSel}]).catch(()=>{})});
 
+/* ---------- v2.11 site survey: pins on the plan with photos, notes and core cuts; survey report PDF ---------- */
+const SVYT={note:'Photo / note',core:'Core cut',issue:'Issue / damage'};
+const svyURL={};
+function svyList(){return(P&&Array.isArray(P.survey))?P.survey:[]}
+function svyLab(it){const L=svyList(),core=it.kind==='core',same=L.filter(x=>(x.kind==='core')===core);return(core?'C':'S')+(same.indexOf(it)+1)}
+function svyColor(it){return it.kind==='core'?(it.core&&it.core.wet?'#c0392b':'#2e86de'):it.kind==='issue'?'#e67e22':'#c9a227'}
+function svyPins(){if(!P||!P.survey||!showMk)return'';const z=zoom||1,r=13/z;let h='';
+ for(const it of P.survey){if(it.plan!==planId||it.page!==pageNo||!it.pt)continue;const[x,y]=it.pt,np=(it.photos||[]).length;
+  h+=`<g data-svy="${esc(it.id)}" style="pointer-events:all;cursor:pointer"><circle cx="${x}" cy="${y}" r="${r*1.6}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${svyColor(it)}" stroke="#fff" stroke-width="${2.5/z}"/><text x="${x}" y="${y}" font-size="${11/z}" font-family="Arial,sans-serif" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central" style="pointer-events:none">${svyLab(it)}</text>${np?`<circle cx="${x+r*.9}" cy="${y-r*.9}" r="${r*.5}" fill="#111" stroke="#fff" stroke-width="${1.2/z}"/><text x="${x+r*.9}" y="${y-r*.9}" font-size="${8/z}" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central" style="pointer-events:none">${np}</text>`:''}</g>`}
+ return h}
+function svyAdd(p){if(!P.survey)P.survey=[];const it={id:uid(),kind:'note',plan:planId,page:pageNo,pt:[p[0],p[1]],title:'',text:'',photos:[],core:{},ts:Date.now()};P.survey.push(it);changed();drawOverlay();renderSide();svyEdit(it.id,true)}
+async function svyPhoto(file){const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('That file is not a photo this device can read.'));i.src=URL.createObjectURL(file)});
+ const M=1600,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.naturalWidth*s));cv.height=Math.max(1,Math.round(im.naturalHeight*s));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(im.src);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.72)),id='svy_'+uid(),ph={id,w:cv.width,h:cv.height,ts:Date.now()};
+ let ok=true;try{const r=await PDB.put(id,blob);if(r===false)ok=false}catch(e){ok=false}
+ if(!ok)ph.url=cv.toDataURL('image/jpeg',.6);svyURL[id]=URL.createObjectURL(blob);return ph}
+async function svySrc(ph){if(ph.url)return ph.url;if(svyURL[ph.id])return svyURL[ph.id];try{const b=await PDB.get(ph.id);if(b){svyURL[ph.id]=URL.createObjectURL(b);return svyURL[ph.id]}}catch(e){}return''}
+function svyBody(it){const c=it.core||{};return`<div class="rg svy">
+ <label>Type<select id="svK">${Object.entries(SVYT).map(([k,n])=>`<option value="${k}"${it.kind===k?' selected':''}>${n}</option>`).join('')}</select></label>
+ <label>Title<input id="svT" value="${esc(it.title||'')}" placeholder="e.g. Ponding at RTU-2"></label>
+ <label class="full">Notes<textarea id="svX" rows="3" placeholder="What you saw, measurements, what to price">${esc(it.text||'')}</textarea></label>
+ <div class="full" id="svCore"${it.kind==='core'?'':' hidden'}><div class="rg">
+  <label class="full">Layers found, top to bottom<input id="svL" value="${esc(c.layers||'')}" placeholder="e.g. 45-mil EPDM, ½″ fiberboard, 2″ polyiso"></label>
+  <label>Total thickness (in)<input id="svIn" type="number" min="0" step="0.25" value="${esc(c.inches??'')}"></label>
+  <label>Deck<select id="svD">${opts(Object.assign({'':'Not seen'},DECKN),c.deck||'')}</select></label>
+  <label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="svW"${c.wet?' checked':''} style="width:20px;min-height:20px"> Wet insulation</label>
+  <label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="svP"${c.patched?' checked':''} style="width:20px;min-height:20px"> Core patched</label></div></div>
+ <div class="full"><div id="svPh" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0"></div>
+  <label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:40px;padding:0 14px;border:1px solid var(--line,#ccc);border-radius:8px;font-weight:600">📷 Add photos<input id="svF" type="file" accept="image/*" multiple hidden></label>
+  <button id="svDel" type="button" style="float:right;min-height:40px">Delete pin</button></div></div>`}
+function svyEdit(id,isNew){const it=svyList().find(x=>x.id===id);if(!it)return;const work={...it,photos:[...(it.photos||[])],core:{...(it.core||{})}};
+ dialog(`${svyLab(it)} · Site survey`,svyBody(work),()=>{const g=k=>$('dlgB').querySelector(k);Object.assign(it,{kind:work.kind,title:work.title,text:work.text,photos:work.photos,core:work.core,ts:it.ts||Date.now()});changed();drawOverlay();renderSide()},'Save',()=>{if(isNew&&!it.title&&!it.text&&!(it.photos||[]).length){P.survey=svyList().filter(x=>x!==it);changed();drawOverlay();renderSide()}});
+ const B=$('dlgB'),q=k=>B.querySelector(k);
+ const sync=()=>{work.kind=q('#svK').value;work.title=q('#svT').value.trim();work.text=q('#svX').value;work.core={layers:q('#svL').value.trim(),inches:q('#svIn').value===''?null:+q('#svIn').value,deck:q('#svD').value,wet:q('#svW').checked,patched:q('#svP').checked};q('#svCore').hidden=work.kind!=='core'};
+ B.addEventListener('input',sync);B.addEventListener('change',sync);
+ const thumbs=async()=>{const box=q('#svPh');if(!box)return;box.innerHTML=work.photos.map((ph,i)=>`<div style="position:relative"><img data-i="${i}" alt="" style="width:92px;height:92px;object-fit:cover;border-radius:8px;background:#ddd;display:block"><button data-rm="${i}" type="button" aria-label="Remove photo" style="position:absolute;top:2px;right:2px;min-height:26px;width:26px;padding:0;border-radius:13px;background:#111;color:#fff;border:0">✕</button></div>`).join('')||'<span class="note">No photos yet.</span>';
+  for(const img of box.querySelectorAll('img[data-i]'))svySrc(work.photos[+img.dataset.i]).then(u=>{if(u)img.src=u})};
+ thumbs();
+ q('#svPh').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){work.photos.splice(+b.dataset.rm,1);thumbs();return}const im=e.target.closest('img[data-i]');if(im&&im.src)window.open(im.src,'_blank')});
+ q('#svF').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){try{work.photos.push(await svyPhoto(f));thumbs()}catch(err){toast(err.message||'Could not add that photo')}}});
+ q('#svDel').onclick=()=>{$('dlg').hidden=true;dlgOk=null;dlgCancel=null;P.survey=svyList().filter(x=>x!==it);changed();drawOverlay();renderSide();toast(`${svyLab(it)} deleted`)}}
+function svyGo(it){if(!it)return;try{if(tab!=='takeoff')setTab('takeoff')}catch(e){}if(planId!==it.plan||pageNo!==it.page){planId=it.plan;pageNo=it.page;zoom=0;renderPlanSel();renderPlan()}else drawOverlay();setTimeout(()=>{const g=document.querySelector(`[data-svy="${it.id}"]`);if(g&&g.scrollIntoView)g.scrollIntoView({block:'center',inline:'center'})},500)}
+function svyHTML(){const L=svyList();return`<h3>Site survey<span style="flex:1"></span>${L.length?'<button data-svact="pdf">Survey PDF</button>':''}<button data-svact="tool">+ Pin</button></h3>${L.length?L.map(it=>`<div class="row svyrow" data-svid="${esc(it.id)}" style="display:flex;gap:8px;align-items:center;padding:6px 0"><span style="flex:none;width:28px;height:28px;border-radius:14px;background:${svyColor(it)};color:#fff;font:700 12px Arial;display:flex;align-items:center;justify-content:center">${svyLab(it)}</span><span style="flex:1;min-width:0"><b>${esc(it.title||SVYT[it.kind]||'Pin')}</b><br><span class="note">${esc(SVYT[it.kind]||'')}${it.kind==='core'&&it.core?` · ${it.core.wet?'<b style="color:#c0392b">WET</b>':'dry'}${it.core.inches?` · ${num(it.core.inches,2)}″`:''}`:''}${(it.photos||[]).length?` · ${it.photos.length} photo${it.photos.length>1?'s':''}`:''}</span></span><button data-svact="go">View</button><button data-svact="edit">Edit</button></div>`).join(''):'<p class="note" style="margin:0">On the roof, tap <b>Survey</b>, then tap the plan to drop a pin with photos, notes or a core cut.</p>'}`}
+async function svyPDF(){if(!P)return;const L=svyList();if(!L.length){toast('No survey pins yet');return}const k2=await pdfKit('Site survey'),D=k2.d;
+ k2.title('Site Survey',`${P.name}${P.address?' — '+P.address:''}`);
+ const wet=L.filter(x=>x.kind==='core'&&x.core&&x.core.wet).length,cores=L.filter(x=>x.kind==='core').length,phc=L.reduce((s,x)=>s+(x.photos||[]).length,0);
+ k2.table([{w:k2.CW*.35},{w:k2.CW*.65}],[['Date',todayStr()],['Pins',`${L.length} (${cores} core cut${cores===1?'':'s'}${cores?`, ${wet} wet`:''})`],['Photos',String(phc)]],{boldFirst:true});
+ const pages=[...new Set(L.filter(x=>x.plan).map(x=>x.plan+'|'+x.page))];
+ for(const pg of pages){const[pid,pn]=pg.split('|');try{const cv=await markupCanvas(pid,+pn),im=cv.toDataURL('image/jpeg',.82),mw=k2.CW,mh=420,sc=Math.min(mw/cv.width,mh/cv.height);k2.ensure(cv.height*sc+30);k2.y+=6;D.addImage(im,'JPEG',k2.M+(mw-cv.width*sc)/2,k2.y,cv.width*sc,cv.height*sc,undefined,'FAST');k2.y+=cv.height*sc+12}catch(e){}}
+ for(const it of L){k2.head(`${svyLab(it)} · ${it.title||SVYT[it.kind]||'Pin'}`);const rows=[['Type',SVYT[it.kind]||'']];
+  if(it.kind==='core'){const c=it.core||{};rows.push(['Layers found',c.layers||'—'],['Total thickness',c.inches?num(c.inches,2)+'″':'—'],['Deck',DECKN[c.deck]||'Not seen'],['Insulation',c.wet?'WET':'Dry'],['Core patched',c.patched?'Yes':'No'])}
+  k2.table([{w:k2.CW*.3},{w:k2.CW*.7}],rows,{boldFirst:true});if(it.text)k2.para(it.text);
+  const ph=it.photos||[];let col=0,rowH=0;const cw=(k2.CW-12)/2;
+  for(const p of ph){const u=await svySrc(p);if(!u)continue;let d=u;if(!/^data:/.test(u)){try{const b=await(await fetch(u)).blob();d=await b2d(b)}catch(e){continue}}const ih=cw*(p.h||3)/(p.w||4);if(col===0){k2.ensure(ih+10)}D.addImage(d,'JPEG',k2.M+col*(cw+12),k2.y,cw,ih,undefined,'FAST');rowH=Math.max(rowH,ih);col++;if(col===2){col=0;k2.y+=rowH+10;rowH=0}}
+  if(col)k2.y+=rowH+10}
+ const blob=k2.done();await save(fname(P.name)+' site survey.pdf',blob)}
+
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-svact]');if(!b||!P)return;const a=b.dataset.svact,row=b.closest('[data-svid]'),it=row&&svyList().find(x=>x.id===row.dataset.svid);
+ if(a==='tool'){setTool('survey');try{if(tab!=='takeoff')setTab('takeoff')}catch(e2){}}else if(a==='pdf')svyPDF().catch(err=>toast('Could not make the survey PDF'));else if(a==='go')svyGo(it);else if(a==='edit'&&it)svyEdit(it.id)});
+document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('[data-svy]');if(!g||!P||(tool!=='pan'&&tool!=='survey'))return;e.stopPropagation();e.preventDefault();svyEdit(g.dataset.svy)},true);
+
 function drawOverlay(){
  const sv=$('ov');if(!P||!planId||!W){sv.innerHTML='';return}
  const fs=13/zoom,sw=3/zoom,s=temp.length?scAt(planId,pageNo,temp[0],temp[1]):sc(planId,pageNo);let h='',hd='';
@@ -2070,7 +2184,7 @@ function drawOverlay(){
   for(const g of aiProp.counts)for(const p of pairs(g.pts))h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${9/zoom}" fill="none" stroke="#8e44ad" stroke-width="${3/zoom}" stroke-dasharray="${4/zoom}"/>`}
  if(snapPt&&tool!=='pan'){const q=snapPt,r=8/zoom;h+=snapKind==='edge'?`<path class="snap" d="M${q[0]-r},${q[1]-r}L${q[0]+r},${q[1]+r}M${q[0]-r},${q[1]+r}L${q[0]+r},${q[1]-r}"/>`:snapKind==='int'?`<rect class="snap" x="${q[0]-r}" y="${q[1]-r}" width="${2*r}" height="${2*r}" transform="rotate(45 ${q[0]} ${q[1]})"/>`:`<rect class="snap" x="${q[0]-r}" y="${q[1]-r}" width="${2*r}" height="${2*r}"/>`}
  if(tool==='line'&&edgePick&&temp.length>=4){h+=`<polyline class="tmp" points="${pairs(temp).map(p=>p.join(',')).join(' ')}"/>`}
- sv.innerHTML=h+hd}
+ sv.innerHTML=h+svyPins()+hd}
 const PAL=['#c9a227','#2e86de','#27ae60','#e67e22','#8e44ad','#16a085','#d35400','#c0392b'];
 function areaColor(a){const i=CONDS.area.findIndex(c=>c.id===a.cond);return PAL[(i<0?0:i)%PAL.length]}
 function edgeDims(pp,closed,s){let h='';const n=pp.length,fs=11/zoom,sw=3/zoom;for(let i=0;i<(closed?n:n-1);i++){const a=pp[i],b=pp[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L*zoom<40)continue;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L,off=24/zoom;h+=`<text class="lb dim" x="${mx+nx*off}" y="${my+ny*off+fs*.35}" font-size="${fs}" stroke-width="${sw}">${ftin(L*s)}</text>`}return h}
@@ -2092,13 +2206,17 @@ function tapHTML(a){const t=a.taper||{};if(a.deduct)return'';const xy=tapXY(t),o
  <label class="ck" style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px"><input type="checkbox" data-k="taper.sumps"${t.sumps?' checked':''} style="width:18px;min-height:18px"> Add a drain sump at each drain (½″ per ft Q panels)</label>${t.sumps?`<div class="rg"><label style="grid-column:1/-1">Sump size<select data-k="taper.sumpSz"><option value="4"${sumpSz(t)===4?' selected':''}>4′ × 4′ Q1 (1″ deep)</option><option value="8"${sumpSz(t)===8?' selected':''}>8′ × 8′ Q1 + Q2 (2″ deep)</option></select></label></div>`:''}${(t.edges||[]).length?`<label class="ck" style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px"><input type="checkbox" data-k="taper.oneway"${t.oneway?' checked':''} style="width:18px;min-height:18px"> One-way slope: run straight across from the low edge(s), no wrap at the corners</label>`:''}
  <label class="ck" style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px"><input type="checkbox" data-k="taper.crk"${t.crk!==false?' checked':''} style="width:18px;min-height:18px"> Crickets behind curbs (½″ per ft, from the curbs you traced)</label>
  <div class="rg"><label>Max. thickness allowed (in)<input type="number" min="0" step="0.5" data-k="taper.maxT" placeholder="no limit" value="${esc(t.maxT||'')}"></label></div>${res}`:''}</div>`}
+function adhWords(L){const j=JOB(P),W={solvent:'solvent-based bonding adhesive',lowvoc:'low-VOC bonding adhesive',water:'water-based bonding adhesive',cav:'CAV-GRIP spray adhesive'};
+ const ad=L.filter(a=>attOf(condOf('area',a))==='ad'),g={};ad.forEach(a=>{const k=W[a.adh||j.adh]?(a.adh||j.adh):'solvent';(g[k]=g[k]||[]).push(a.name||'roof')});const ks=Object.keys(g);
+ const s=ks.length>1?ks.map(k=>`${W[k]} (${g[k].join(', ')})`).join(' and '):W[ks[0]||'solvent'];const fl=j.adhF&&W[j.adhF]&&!ks.every(k=>k===j.adhF)?`; ${W[j.adhF]} at wall and curb flashings`:'';return s+' applied to both membrane and substrate'+fl}
+function adhSel(a){const c=condOf('area',a);if(!c||!c.comps.some(m=>/^adh_(tpo|epdm|pvc)$/.test(m.k)))return'';const j=JOB(P);return`<label class="full">Membrane adhesive (this area)<select data-k="adh">${opts(Object.assign({'':'Job setting: '+(ADHS[j.adh]||ADHS.solvent).split(' (')[0]},ADHS),a.adh||'')}</select></label>`}
 function memSel(a){const c=condOf('area',a),f=famOf(c);if(!f)return'';const fx=fixOf(c);if(fx)return`<div class="full note">Membrane: <b>${esc(item(c.comps.find(m=>FIXMEM[m.k]).k).n)}</b> (set by this roof system)</div>`;const w=W_(P),eff=effMil(f,a.mil,w),need=reqMil(f,w),pn=w.mfr==='none'?f.toUpperCase():MFR[w.mfr][f];return`<label class="full">Membrane${a.deduct?'':` · using <b style="color:var(--gold2)">${esc(pn)} ${eff}-mil</b>${(+w.term)?` (warranty min. ${need})`:''}`}<select data-k="mil"><option value=""${a.mil?'':' selected'}>Auto: warranty minimum (60-mil default)</option>${Object.keys(MILS[f]).map(m=>`<option value="${m}"${+a.mil===+m?' selected':''}>${m}-mil</option>`).join('')}</select></label>`}
 const FOLD=new Set();
 function foldSum(a){if(a.deduct)return'Deduct (opening)';const c=condOf('area',a);return[c.name,+a.layers?a.layers+' × '+insT(a)+'″ polyiso (R-'+num(areaR(a),1)+')':'no insulation',a.cover==='dens'?'DensDeck':a.cover?'HD cover':'',+a.tear?'tear-off '+a.tear:'recover / new',a.taper&&a.taper.on?'tapered':'',+a.labSq>0?'$'+num(a.labSq)+'/sq':''].filter(Boolean).join(' · ')}
 function areaRow(a){const sf=areaSF(a);return`<div class="row${sel&&sel.id===a.id?' on':''}${FOLD.has(a.id)&&!(sel&&sel.id===a.id)?' fold':''}" id="r-${esc(a.id)}" data-col="areas" data-id="${esc(a.id)}">
  <div class="rt"><span class="sw" style="background:${a.deduct?'#b3261e':areaColor(a)}"></span><input data-k="name" value="${esc(a.name)}" aria-label="Area name"><span class="v" data-v>${a.deduct?'− ':''}${num(sf)} SF</span>${a.pts.length&&!a.deduct&&sf?`<span class="note" style="flex:none">${num(perimLF(a))} LF</span>`:''}${a.pts.length?'<button data-act="go">View</button>':''}<button data-act="cust" title="See or change the parts list for this job only (for example when the spec calls for a different detail)">${condOf('area',a).custom?'Parts ✎':'Parts'}</button><button data-act="fold" title="Show or hide this area's settings" aria-label="Show or hide settings">${FOLD.has(a.id)&&!(sel&&sel.id===a.id)?'▸':'▾'}</button><button data-act="del" aria-label="Delete">✕</button></div>
  <div class="fsum note">${esc(foldSum(a))}</div>
- <div class="rg"><label class="full">Roof system<select data-k="cond">${condOpts('area',a.cond)}</select></label>${memSel(a)}
+ <div class="rg"><label class="full">Roof system<select data-k="cond">${condOpts('area',a.cond)}</select></label>${memSel(a)}${adhSel(a)}
  <label>Insulation layers<select data-k="layers">${opts({0:'None',1:'1 layer',2:'2 layers',3:'3 layers'},a.layers)}</select></label>${+a.layers?`<label>Polyiso thickness · R-${num(areaR(a),1)}<select data-k="insT">${opts(Object.fromEntries(ISOT.map(t=>[t,t+'″ (R-'+LTTR[t]+' each)'])),insT(a))}</select></label>`:''}<label>Tear-off<select data-k="tear">${opts({0:'None (new / recover)',1:'1 layer',2:'2 layers'},a.tear)}</select></label>${+a.tear&&!a.deduct?`<label>Existing roof<select data-k="tearType">${opts(TEARS,a.tearType||'sp')}</select></label>`:''}
  <label>Cover board<select data-k="cover">${opts({'':'None',hd:'½″ HD polyiso',dens:'½″ DensDeck Prime'},a.cover===true?'hd':(a.cover||''))}</select></label>${a.deduct?'':`<label>Labor $/sq (this area)<input type="number" min="0" step="1" data-k="labSq" value="${+a.labSq>0?esc(a.labSq):''}" placeholder="${+P.labSq>0?'job rate $'+num(P.labSq):'price book'}"></label>`}<label class="ck full"><input type="checkbox" data-k="tb"${a.tb?' checked':''}> ½″ DensDeck thermal barrier (on deck, under insulation)</label><label class="ck"><input type="checkbox" data-k="vb"${a.vb?' checked':''}> Vapor barrier (725TR)</label><label class="ck"><input type="checkbox" data-k="deduct"${a.deduct?' checked':''}> Deduct (opening)</label>
  <label class="full">${a.pts.length?'Override SF':'Area SF'}<input type="number" min="0" data-k="manual" value="${hasManual(a.manual)?esc(a.manual):''}" placeholder="${a.pts.length?'measured':'0'}"></label>${!a.deduct&&P.areas.filter(x=>!x.deduct).length>1?'<button data-act="copyall" class="full" style="min-height:34px" title="Use this roof system, insulation, cover board, tear-off and labor rate on every other roof area">Copy this build-up to the other roof areas</button>':''}</div>${tapHTML(a)}</div>`}
@@ -2119,7 +2237,7 @@ function warrHTML(){const w=P.warr||(P.warr=defWarr()),off=w.mfr==='none'?' disa
 function jobHTML(){const j=JOB(P),w=W_(P),z=0.6*(+j.h||20),ma=P.areas.some(a=>!a.deduct&&attOf(condOf('area',a))==='ma');return`<div class="warr"><h3 style="margin:0 0 6px">Job conditions</h3><div class="rg">
  <label>Building height (ft)<input type="number" min="8" step="1" data-j="h" value="${esc(j.h)}"></label>
  <label>Roof deck<select data-j="deck">${opts(DECKS,j.deck)}</select></label>
- <label class="full">Membrane adhesive<select data-j="adh">${opts(ADHS,j.adh)}</select></label>
+ <label class="full">Membrane adhesive (field)<select data-j="adh">${opts(ADHS,j.adh)}</select></label><label class="full">Flashing adhesive (walls, curbs, details)<select data-j="adhF">${opts(Object.assign({"":"Same as the field"},ADHS),j.adhF||"")}</select></label>
  <label class="full">Primer<select data-j="primer">${opts({std:'Standard: TPO primer ≈250 SF/gal, HP-250 ≈450 SF/gal',lv:'Low-VOC EPDM & TPO primer ≈700 SF/gal'},j.primer)}</select></label>
  ${ma?`<label>MA field sheet<select data-j="sheetW">${opts({8:'8′ wide',10:'10′ wide',12:'12′ wide'},j.sheetW)}</select></label><label>MA seam fastening<select data-j="seamSp">${opts({12:'12″ o.c.',6:'6″ o.c.'},j.seamSp)}</select></label><label class="full">MA perimeter half-sheets<select data-j="perimSheets">${opts({auto:'Auto: '+perimSheets({job:{...j,perimSheets:'auto'}},w)+' (wind, height, term)',1:'1',2:'2',3:'3',4:'4'},j.perimSheets)}</select></label>`:''}</div>
  <div class="note" style="margin-top:6px">Wind zones (ASCE 7-16): perimeter and corner width ≈ ${num(Math.max(3,z),0)}′ (0.6 × height). Adhered and RhinoBond insulation fastening is enhanced ×1.5 at perimeters and ×2 at corners; FAST ribbons go 12″ / 6″ / 4″ o.c.${ma?` Mechanically attached: ${maSheetW(P,w)}′ field sheets, ${perimSheets(P,w)} perimeter half-sheet${perimSheets(P,w)>1?'s':''}, fasteners ${j.seamSp}″ o.c.`:''}</div></div>`}
@@ -2128,7 +2246,7 @@ function renderSide(){const el=$('side');if(!P){el.innerHTML='<div class="empty"
  el.innerHTML=`<div class="sum" id="sum">${sumHTML()}</div>${warrHTML()}${jobHTML()}${specHTML()}
  <h3>Roof areas<span style="flex:1"></span>${P.areas.length>1?`<button data-act="foldall">${P.areas.every(a=>FOLD.has(a.id))?'Expand all':'Collapse all'}</button>`:''}<button data-act="addArea">+ Enter SF</button></h3>${P.areas.map(areaRow).join('')||'<p class="note" style="margin:0">Trace with <b>Roof area</b> or <b>Rectangle</b>, or enter SF from an aerial report.</p>'}
  <h3>Linear<button data-act="addLine">+ Enter LF</button></h3>${P.lines.map(lineRow).join('')||'<p class="note" style="margin:0">Edges, parapets, coping, gutters, curbs.</p>'}
- <h3>Counts<button data-act="addCount">+ Enter count</button></h3>${P.counts.map(countRow).join('')||'<p class="note" style="margin:0">Drains, pipe boots, scuppers, pitch pans.</p>'}`;el.scrollTop=st}
+ <h3>Counts<button data-act="addCount">+ Enter count</button></h3>${P.counts.map(countRow).join('')||'<p class="note" style="margin:0">Drains, pipe boots, scuppers, pitch pans.</p>'}${svyHTML()}`;el.scrollTop=st}
 function findObj(row){return P[row.dataset.col].find(x=>x.id===row.dataset.id)}
 function onField(e,commit){const f=e.target,k=f.dataset.k,row=f.closest('.row');if(!k||!row||!P)return;const o=findObj(row);if(!o)return;
  let v=f.type==='checkbox'?f.checked:f.value;
@@ -2384,6 +2502,7 @@ async function markupCanvas(pid,pg){
   const c=centroid(pp);label(a.name,c[0],c[1],16);label((a.deduct?'− ':'')+num(areaSF(a))+' SF',c[0],c[1]+19*u,15)}
  for(const l of P.lines){if(!here(l)||l.pts.length<4)continue;const pp=pairs(l.pts),c=condOf('line',l);path(pp,false);x.strokeStyle=c.color||'#333';x.lineWidth=5*u;x.stroke();label(num(lineLF(l))+' LF',(pp[0][0]+pp[1][0])/2,(pp[0][1]+pp[1][1])/2-6*u,13)}
  for(const ct of P.counts){if(!here(ct))continue;const c=condOf('count',ct);for(const p of pairs(ct.pts)){x.beginPath();x.arc(p[0],p[1],9*u,0,7);x.fillStyle=c.color||'#333';x.fill();x.lineWidth=2*u;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font=`bold ${11*u}px Arial`;x.textAlign='center';x.fillText(symOf(c),p[0],p[1]+4*u)}}
+ for(const it of svyList()){if(it.plan!==pid||it.page!==pg||!it.pt)continue;const[px,py]=it.pt;x.beginPath();x.arc(px,py,12*u,0,7);x.fillStyle=svyColor(it);x.fill();x.lineWidth=2.5*u;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font=`bold ${11*u}px Arial`;x.textAlign='center';x.fillText(svyLab(it),px,py+4*u)}
  x.setTransform(1,0,0,1,0,0);
  const rows=[];for(const a of P.areas)if(here(a)&&areaSF(a))rows.push([a.name,(a.deduct?'− ':'')+num(areaSF(a))+' SF',a.deduct?'Deduct':condOf('area',a).name]);
  const lt={};for(const l of P.lines)if(here(l)){const c=condOf('line',l);lt[c.name]=(lt[c.name]||0)+lineLF(l)}for(const[k2,v]of Object.entries(lt))rows.push([k2,num(v)+' LF','']);
@@ -2442,7 +2561,7 @@ function scopeText(){const pr=P.prop||{},type=pr.type||'owner',gc=type==='gc',rp
  const blk=P.lines.filter(l=>lineLF(l)&&condOf('line',l).comps.some(m=>m.b==='plyLF')&&plies(P,l)>0);
  if(blk.length)sec('Perimeter Wood Blocking',[`Furnish and install treated wood blocking (${[...new Set(blk.map(l=>plies(P,l)))].join(' / ')} plies of 2×) at ${[...new Set(blk.map(l=>/^curbraise/.test(condOf('line',l).id)?'curbs and hatches':'roof edges'))].join(' and ')}, fastened to match the new roof height.`]);
  for(const f of prFams()){const L=live.filter(a=>famOf(condOf('area',a))===f),att=[...new Set(L.map(a=>attOf(condOf('area',a))))],mil=effMil(f,L[0].mil,w),F=FAMN[f];
-  const b=[`${M.n&&w.mfr!=='none'?M.n+' '+M[f]:F} ${mil}-mil membrane, ${att.map(t=>t==='ma'?'mechanically attached in the seams at the spacing required by the approved wind-uplift design, with perimeter half sheets':t==='rb'?'induction welded (RhinoBond) to the insulation plates':'fully adhered with bonding adhesive applied to both membrane and substrate at manufacturer coverage rates').join('; ')}.`,'Stage and relax sheets to minimize stress and wrinkling; orient splices with drainage in mind.'];
+  const b=[`${M.n&&w.mfr!=='none'?M.n+' '+M[f]:F} ${mil}-mil membrane, ${att.map(t=>t==='ma'?'mechanically attached in the seams at the spacing required by the approved wind-uplift design, with perimeter half sheets':t==='rb'?'induction welded (RhinoBond) to the insulation plates':'fully adhered with '+adhWords(L)+' at manufacturer coverage rates').join('; ')}.`,'Stage and relax sheets to minimize stress and wrinkling; orient splices with drainage in mind.'];
   if(f==='epdm')b.push('Splices: clean and prime per specification, install splice tape per manufacturer instructions, and apply lap sealant at all splice edges. Inspect 100% and repair as needed.');else b.push(`Seams: hot-air welded${f==='tpo'?' with cut edges of reinforced membrane sealed':''}, probed 100% at the end of each day and repaired as needed.`);
   b.push(`Flashings: fully adhered ${F} at walls, curbs, and penetrations with RUSS base securement${f==='epdm'?', cover tape at base seams and uncured EPDM at corners':''}; prefabricated boots and pre-molded corners where practical.`);
   sec(`Membrane — ${mil} Mil ${F} ${att.length===1?(att[0]==='ma'?'Mechanically Attached':att[0]==='rb'?'RhinoBond':'Adhered'):''}${many&&prFams().length>1?tag(L):''}`.trim(),b)}
