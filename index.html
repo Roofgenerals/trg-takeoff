@@ -514,8 +514,8 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
     <button class="pri" type="submit">+ New project</button>
   </form>
   <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
-  <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><button id="qbAll" title="QuickBooks Online invoice import file for every job">QuickBooks export</button><button id="rolesB" title="Who sees which tabs">Team &amp; roles</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
-  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.29.0</div><div hidden></div>
+  <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><button id="qbAll" title="QuickBooks Online invoice import file for every job">QuickBooks export</button><button id="crwTop" title="Set up crews and who is on them">Crews</button><button id="rolesB" title="Who sees which tabs">Team &amp; roles</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
+  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.29.1</div><div hidden></div>
 </section>
 
 <style>
@@ -964,6 +964,12 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 .g2s{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.rlr{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:6px;align-items:center}.rlr>span{overflow-wrap:anywhere}
 </style>
 <section id="v-fin" hidden><style>
+.pmT{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.pmT table{width:100%}.pmT td,.pmT th{padding:5px 8px}.pmT input{width:22px;height:22px}
+.crwE{border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}.crwG{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.crwW{margin:6px 0;padding:6px 10px;border-radius:6px;background:rgba(179,38,30,.1);color:var(--red,#b3261e);font-size:14px}
+.schR>span.dbl{background:#111;box-shadow:inset 0 0 0 2px var(--red,#b3261e)}
+@media(max-width:760px){.crwG{grid-template-columns:1fr}}
+
 .finst{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}.finst .st{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg,#fff)}.finst .st span{display:block;font-size:12px;opacity:.7}.finst .st b{font-size:20px}.finst .st.late b{color:var(--red,#b3261e)}
 .finsvg{width:100%;height:auto;max-height:240px;display:block}.finlg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin:4px 0 8px}.finlg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .finT{overflow-x:auto}.finT table{min-width:640px}.fint td,.fint th,.finT td,.finT th{text-align:right;white-space:nowrap}.fint td:first-child,.fint th:first-child,.finT td:first-child{text-align:left}
@@ -2731,29 +2737,36 @@ renderCOs=(f=>function(){const r=f.apply(this,arguments);try{const j=ensureJob()
 // ---- v2.28 Team roles (Joe, Dec 20 2026): owner / estimator / office / crew. This tidies what each person SEES; it is not
 // security. Anyone with the Generals Team folder can still open the data files, so keep folder sharing as the real control.
 // BRAND.roles = {'name@theroofgenerals.com' or 'Windows user': role}; BRAND.roleDef = role for people not on the list.
-const ROLES={owner:['Owner','Everything, and can change roles'],estimator:['Estimator','Bids, takeoff, estimates, proposals, jobs. No billing or A/R'],office:['Office','Bids, proposals, documents, notes, jobs, billing and A/R. No takeoff, assemblies or price book'],crew:['Crew','Jobsite (schedule, daily logs, deliveries), approved repairs, plans, documents and notes']};
-const ROLEHIDE={owner:[],estimator:['bill','fin'],office:['takeoff','estimate','conds','prices'],crew:['estimate','summary','proposal','job','bill','fin','conds','prices']};
+const ROLES={owner:['Owner','Everything, and can change roles'],estimator:['Estimator','Bids, takeoff, estimates, proposals, jobs. No billing, A/R or Finances'],office:['Office','Bids, proposals, documents, notes, jobs, billing and A/R. No takeoff, assemblies, price book or Finances'],crew:['Crew','Jobsite (schedule, daily logs, deliveries), approved repairs, plans, documents and notes']};
+// v2.29.1: the owner can change what each role sees (BRAND.perm {role:[hidden keys]}); 'ar' = A/R box + QuickBooks, 'money' = bid dollars on the Bids page
+const ROLEDEF={owner:[],estimator:['bill','fin','ar'],office:['takeoff','estimate','conds','prices','fin'],crew:['estimate','summary','proposal','job','bill','fin','ar','money','conds','prices']};
+const ROLEHIDE={owner:[]};function permLoad(){let pm=null;try{pm=BRAND.perm}catch(e){}for(const r of['estimator','office','crew'])ROLEHIDE[r]=[...((pm&&Array.isArray(pm[r]))?pm[r]:ROLEDEF[r])]}permLoad();
+const PERMS=[['takeoff','Takeoff'],['estimate','Estimate'],['summary','Summary'],['proposal','Proposal'],['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection & approved repairs'],['job','Job & changes'],['site','Jobsite (schedule, logs, orders)'],['bill','Billing & invoices'],['fin','Finances (cash, A/R totals, forecast)'],['ar','A/R list and QuickBooks export on the Bids page'],['money','Bid dollar amounts on the Bids page'],['conds','Assemblies'],['prices','Price book']];
 function roleMe(){return String((window.trgUser&&trgUser())||(window.trgFS&&trgFS.who&&trgFS.who())||'').trim()}
 function roleOf(u){const R=BRAND.roles||{},k=Object.keys(R);if(!k.length)return'owner';const m=k.find(x=>x.toLowerCase()===String(u||'').toLowerCase());return m?R[m]:(BRAND.roleDef||'estimator')}
 function roleCur(){return roleOf(roleMe())}
 function roleCan(t){return!(ROLEHIDE[roleCur()]||[]).includes(t)}
-function roleApply(){const r=roleCur();document.body.classList.remove(...Object.keys(ROLES).map(x=>'role-'+x));document.body.classList.add('role-'+r);
+function roleApply(){permLoad();const r=roleCur();document.body.classList.remove(...Object.keys(ROLES).map(x=>'role-'+x));document.body.classList.add('role-'+r);
  let css=$('roleCss');if(!css){css=document.createElement('style');css.id='roleCss';document.head.appendChild(css)}
  const H=ROLEHIDE[r]||[];css.textContent=H.map(t=>`#tabs button[data-tab="${t}"],.pm-in button[data-pt="${t}"],#pbar button[data-pt="${t}"]{display:none!important}`).join('')+
-  (r==='crew'||r==='estimator'?'#arBox,#qbAll{display:none!important}':'')+(r==='crew'?'#pstats,.pc .big,.pc .amt,#dueStrip .dsT,#bidLog{display:none!important}':'')+(r!=='owner'?'#featBtn,.pm-in [data-pm="feat"]{display:none!important}':'');
+  (H.includes('ar')?'#arBox,#qbAll{display:none!important}':'')+(H.includes('money')?'#pstats,.pc .big,.pc .amt,#dueStrip .dsT,#bidLog{display:none!important}':'')+(r!=='owner'?'#featBtn,.pm-in [data-pm="feat"]{display:none!important}':'');
  if(typeof tab!=='undefined'&&H.includes(tab))setTab('projects');const b=$('rolesB');if(b)b.hidden=r!=='owner'}
 setTab=(f=>function(t){if(!roleCan(t)){toast('Your role ('+ROLES[roleCur()][0]+') doesn’t use that tab. Ask the owner to change your role.');t='projects'}return f.call(this,t)})(setTab);
-function rolesDlg(){const R={...(BRAND.roles||{})},me=roleMe();if(!Object.keys(R).length&&me)R[me]='owner';
+function rolesDlg(){const R={...(BRAND.roles||{})},me=roleMe(),PM={estimator:[...ROLEHIDE.estimator],office:[...ROLEHIDE.office],crew:[...ROLEHIDE.crew]};if(!Object.keys(R).length&&me)R[me]='owner';
  const opts=v=>Object.entries(ROLES).map(([k,[n]])=>`<option value="${k}"${v===k?' selected':''}>${n}</option>`).join('');
  const rows=()=>Object.entries(R).map(([u,r],i)=>`<div class="rlr" data-u="${esc(u)}"><span>${esc(u)}${u.toLowerCase()===me.toLowerCase()?' <b>(you)</b>':''}</span><select data-rl="r">${opts(r)}</select><button type="button" data-rl="x" aria-label="Remove">✕</button></div>`).join('');
  dialog('Team & roles',`<div style="display:grid;gap:8px;min-width:min(560px,86vw)"><p class="note" style="margin:0">Roles decide which tabs each person sees. People sign in with their Roof Generals Microsoft account on the phone/web app (use that email), or by their Windows user name in the exe. <b>This tidies the screens; it is not security.</b> Anyone with the Generals Team folder can still open the data, so folder sharing stays the real control.</p>
  <div id="rlL" style="display:grid;gap:6px">${rows()}</div>
  <div class="rlr"><input id="rlU" placeholder="name@theroofgenerals.com or Windows user"><select id="rlR">${opts('estimator')}</select><button type="button" id="rlAdd">Add</button></div>
  <label class="fld">Anyone not on the list<select id="rlDef">${opts(BRAND.roleDef||'estimator')}</select></label>
- <div class="note">${Object.entries(ROLES).map(([k,[n,d]])=>`<b>${n}:</b> ${d}`).join('<br>')}</div></div>`,()=>{
+ <h4 style="margin:8px 0 0">What each role can see</h4><p class="note" style="margin:0">Owner always sees everything. Uncheck to hide a section from that role.</p>
+ <div class="pmT"><table class="jt" id="pmT"><tr><th>Section</th><th>Estimator</th><th>Office</th><th>Crew</th></tr>${PERMS.map(([k,n])=>`<tr><td>${n}</td>${['estimator','office','crew'].map(r=>`<td style="text-align:center"><input type="checkbox" data-pr="${r}" data-pk="${k}" aria-label="${esc(ROLES[r][0]+': '+n)}"${PM[r].includes(k)?'':' checked'}></td>`).join('')}</tr>`).join('')}</table></div>
+ <button type="button" id="pmDef" style="justify-self:start">Back to the default permissions</button></div>`,()=>{
   if(!Object.values(R).includes('owner')){toast('Keep at least one Owner, or you could lock yourself out of this screen');return}
-  BRAND.roles=R;BRAND.roleDef=$('rlDef').value;try{writeDoc('settings/brand',clone(BRAND))}catch(e){}roleApply();renderAll();toast('Roles saved for the team')},'Save roles');
+  BRAND.roles=R;BRAND.roleDef=$('rlDef').value;BRAND.perm=PM;try{writeDoc('settings/brand',clone(BRAND))}catch(e){}roleApply();renderAll();toast('Roles saved for the team')},'Save roles');
  const wire=()=>{$('rlL').querySelectorAll('.rlr').forEach(el=>{const u=el.dataset.u;el.querySelector('[data-rl=r]').onchange=e=>{R[u]=e.target.value};el.querySelector('[data-rl=x]').onclick=()=>{delete R[u];$('rlL').innerHTML=rows();wire()}})};wire();
+ $('pmT').onchange=e=>{const c=e.target.closest('[data-pr]');if(!c)return;const L=PM[c.dataset.pr],k=c.dataset.pk;if(c.checked){const i=L.indexOf(k);if(i>=0)L.splice(i,1)}else if(!L.includes(k))L.push(k)};
+ $('pmDef').onclick=()=>{for(const r of['estimator','office','crew']){PM[r]=[...ROLEDEF[r]]}$('pmT').querySelectorAll('[data-pr]').forEach(c=>c.checked=!PM[c.dataset.pr].includes(c.dataset.pk))};
  $('rlAdd').onclick=()=>{const u=$('rlU').value.trim();if(!u)return;R[u]=$('rlR').value;$('rlU').value='';$('rlL').innerHTML=rows();wire()}}
 
 $('prSign').onclick=()=>signProposal();$('qReq').onclick=()=>quoteRequest();$('qPaste').onclick=()=>quotePaste();$('qbJob').onclick=()=>qbDlg(false);$('qbAll').onclick=()=>qbDlg(true);$('rolesB').onclick=()=>rolesDlg();
@@ -2891,6 +2904,51 @@ function renderFin(){const el=$('finBody');if(!el)return;const D=finData(),now=t
 
 $('plist').addEventListener('change',e=>{const s=e.target.closest('[data-a=status]');if(!s)return;const p=projects[s.closest('.pc').dataset.id];if(!p)return;if(s.value==='Won'&&!p.wonAt)p.wonAt=todayStr();if(s.value!=='Won')delete p.wonAt},true);
 
+// ---- v2.29.1 Crews (Joe, Dec 21 2026: "how do I assign crews?") ----
+// BRAND.crews=[{id,name,lead,members:[names],logins:[email or Windows user]}]. A job's schedule gets s.crewId; s.lead keeps the
+// display text ("Crew 1 – Mike") so the calendar, logs and Bids page keep working. Crew-role people on a crew see only that crew's jobs
+// in the Bids page crew schedule. Double-booked crew days show red-outlined.
+function crewList(){return Array.isArray(BRAND.crews)?BRAND.crews:[]}
+function crewById(id){return crewList().find(c=>c.id===id)}
+function crewLabel(c){return c?c.name+(c.lead?' – '+c.lead:''):''}
+function crewMine(){const me=roleMe().toLowerCase();return me?crewList().filter(c=>(c.logins||[]).some(x=>x.toLowerCase()===me)):[]}
+function crewEditOk(){const r=roleCur();return r==='owner'||r==='office'}
+function crewsDlg(){if(!crewEditOk()){toast('Only the owner or office can change crews');return}
+ const C=JSON.parse(JSON.stringify(crewList()));const L=s=>String(s||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
+ const rows=()=>C.length?C.map((c,i)=>`<div class="crwE" data-i="${i}"><div class="crwG"><label class="fld">Crew name<input data-cw="name" value="${esc(c.name||'')}" placeholder="Crew 1"></label><label class="fld">Foreman<input data-cw="lead" value="${esc(c.lead||'')}" placeholder="Name"></label><button type="button" data-cw="x" aria-label="Remove crew">✕</button></div>
+  <label class="fld">Crew members (one per line or commas)<textarea data-cw="members" style="min-height:52px">${esc((c.members||[]).join('\n'))}</textarea></label>
+  <label class="fld">Their sign-ins, optional (email for the phone app, Windows user for the exe). Lets them see their own crew’s jobs<input data-cw="logins" value="${esc((c.logins||[]).join(', '))}" placeholder="mike@theroofgenerals.com, mike"></label></div>`).join(''):'<p class="note">No crews yet. Add your first crew below.</p>';
+ dialog('Crews',`<div style="display:grid;gap:8px;min-width:min(560px,86vw)"><p class="note" style="margin:0">Set up your crews once. Then pick the crew on each job’s <b>Jobsite</b> tab. Daily logs fill in that crew’s members, and the Bids page crew schedule flags a crew booked on two jobs the same day.</p><div id="crwL">${rows()}</div><button type="button" id="crwAdd" style="justify-self:start">+ Add crew</button></div>`,()=>{
+  const out=C.filter(c=>String(c.name||'').trim()).map(c=>({id:c.id||uid(),name:String(c.name).trim(),lead:String(c.lead||'').trim(),members:c.members||[],logins:c.logins||[]}));
+  BRAND.crews=out;try{writeDoc('settings/brand',clone(BRAND))}catch(e){}
+  for(const p of Object.values(projects||{})){const s=p.site&&p.site.sched;if(s&&s.crewId){const c=crewById(s.crewId);if(c&&s.lead!==crewLabel(c)){s.lead=crewLabel(c);if(p===P)changed();else{p.updatedAt=Date.now();try{writeDoc('projects/'+p.id,clone(p))}catch(e){}}}}}
+  renderAll();toast('Crews saved for the team')},'Save crews');
+ const wire=()=>{$('crwL').oninput=e=>{const f=e.target,i=+(f.closest('.crwE')||{dataset:{}}).dataset.i,k=f.dataset.cw;if(!C[i]||!k||k==='x')return;C[i][k]=k==='members'||k==='logins'?L(f.value):f.value};
+  $('crwL').onclick=e=>{const b=e.target.closest('[data-cw=x]');if(!b)return;C.splice(+b.closest('.crwE').dataset.i,1);$('crwL').innerHTML=rows()}};wire();
+ $('crwAdd').onclick=()=>{C.push({id:uid(),name:'Crew '+(C.length+1),lead:'',members:[],logins:[]});$('crwL').innerHTML=rows();const x=[...$('crwL').querySelectorAll('[data-cw=name]')].pop();if(x){x.focus();x.select()}}}
+// jobs a crew is on, overlapping a date range
+function crewClash(p){const s=p.site&&p.site.sched;if(!s||!s.crewId||!s.start)return[];let a;try{a=new Set(schDates(p).days.filter(x=>!x.rain).map(x=>x.d))}catch(e){return[]}
+ const out=[];for(const q of Object.values(projects||{})){if(q===p||q.id===p.id)continue;const t=q.site&&q.site.sched;if(!t||t.crewId!==s.crewId||!t.start||(t.st||'')==='Complete')continue;let d;try{d=schDates(q).days.filter(x=>!x.rain&&a.has(x.d)).map(x=>x.d)}catch(e){continue}if(d.length)out.push({q,d})}return out}
+renderSched=(f=>function(){f.apply(this,arguments);try{const s=ensureSite().sched,inp=document.querySelector('#stSch [data-sc=lead]');if(!inp)return;const lab=inp.closest('label');
+ const C=crewList(),sel=document.createElement('label');sel.className='fld';sel.innerHTML=`Crew<select id="stCrew"><option value="">${C.length?'Pick a crew':'No crews set up yet'}</option>${C.map(c=>`<option value="${esc(c.id)}"${s.crewId===c.id?' selected':''}>${esc(crewLabel(c))}</option>`).join('')}${crewEditOk()?'<option value="__m">Add or edit crews…</option>':''}</select>`;
+ lab.parentNode.insertBefore(sel,lab);if(C.length&&s.crewId&&crewById(s.crewId))lab.hidden=true;else lab.firstChild.textContent='Or type a crew / foreman';
+ $('stCrew').onchange=e=>{const v=e.target.value;if(v==='__m'){e.target.value=s.crewId||'';crewsDlg();return}if(v){s.crewId=v;s.lead=crewLabel(crewById(v))}else{delete s.crewId}changed();setTimeout(renderSched)};
+ const cl=crewClash(P);if(cl.length){const w=document.createElement('div');w.className='crwW';w.innerHTML='⚠ '+cl.map(x=>`${esc(crewById(s.crewId).name)} is also on <b>${esc(x.q.name)}</b> ${x.d.length} of these days (${esc(fmtD(x.d[0]))}${x.d.length>1?' to '+esc(fmtD(x.d[x.d.length-1])):''})`).join('<br>');$('stSch').querySelector('.stInfo').after(w)}}catch(e){console.warn('crew',e)}})(renderSched);
+// a new daily log starts with the assigned crew's members when there's no earlier log to copy
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#lgNew')||!P)return;setTimeout(()=>{try{const s=ensureSite(),c=crewById(s.sched.crewId),l=s.logs.find(x=>x.date===todayStr());if(!c||!l||!(c.members||[]).length)return;if((l.crew||[]).some(x=>String(x.n||'').trim()))return;
+ l.crew=c.members.map(n=>({n,h:8}));if(!l.by)l.by=c.lead||c.name;logPost(l);changed();renderLogs()}catch(er){console.warn('crew log',er)}})});
+// Bids page crew schedule: sort by crew, flag double-booked days, crew members see their own crew
+renderSchBox=(f=>function(){f.apply(this,arguments);try{const el=$('schBox');if(!el||el.hidden)return;const G=el.querySelector('.schG');if(!G)return;
+ const rows=[...G.querySelectorAll('[data-sch]')],cid=b=>{const id=b.dataset.sch,p=(P&&P.id===id)?P:projects[id];return(p&&p.site&&p.site.sched&&p.site.sched.crewId)||''};
+ const mine=roleCur()==='crew'?crewMine().map(c=>c.id):[];if(mine.length)rows.forEach(b=>{if(!mine.includes(cid(b)))b.remove()});
+ const live=[...G.querySelectorAll('[data-sch]')];live.sort((a,b)=>{const ca=crewById(cid(a)),cb=crewById(cid(b));return(ca?ca.name:'~').localeCompare(cb?cb.name:'~')});live.forEach(b=>G.appendChild(b));
+ const by={};for(const b of live){const k=cid(b);if(!k)continue;(by[k]=by[k]||[]).push(b)}let n=0;
+ for(const L of Object.values(by)){if(L.length<2)continue;const cells=L.map(b=>[...b.children].slice(1));for(let i=0;i<cells[0].length;i++){const on=cells.map(c=>c[i]).filter(c=>c&&c.classList.contains('on'));if(on.length>1){on.forEach(c=>{c.classList.add('dbl');c.title='Crew double-booked'});n++}}}
+ const sm=el.querySelector('.arS');if(sm&&n)sm.innerHTML+=` · <span style="color:var(--red)">crew double-booked ${n} day${n>1?'s':''}</span>`;if(sm&&mine.length)sm.innerHTML+=' · your crew only';
+ const sch=el.querySelector('details');if(sch&&!el.querySelector('#crwB')&&crewEditOk()){const b=document.createElement('button');b.id='crwB';b.type='button';b.textContent='Crews';b.style.margin='6px 0 0';b.onclick=crewsDlg;sch.appendChild(b)}}catch(e){console.warn('crew grid',e)}})(renderSchBox);
+roleApply=(f=>function(){const r=f.apply(this,arguments);try{const b=$('crwTop');if(b)b.hidden=!crewEditOk()}catch(e){}return r})(roleApply);
+
+$('crwTop').onclick=()=>crewsDlg();
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
