@@ -481,6 +481,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   <button data-tab="fin">Finances</button>
   <button data-tab="conds">Assemblies</button>
   <button data-tab="prices">Price book</button>
+  <button data-tab="team">Team</button>
   <button id="keysBtn" style="margin-left:auto" title="Keyboard shortcuts (?)">Shortcuts</button><button id="featBtn" title="Turn optional tools on or off for the team">Features</button>
 </nav>
 
@@ -515,7 +516,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   </form>
   <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
   <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><button id="qbAll" title="QuickBooks Online invoice import file for every job">QuickBooks export</button><button id="crwTop" title="Set up crews and who is on them">Crews</button><button id="rolesB" title="Who sees which tabs">Team &amp; roles</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
-  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.29.1</div><div hidden></div>
+  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.29.2</div><div hidden></div>
 </section>
 
 <style>
@@ -963,6 +964,17 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 .sgBox{position:relative;border:2px dashed var(--gold);border-radius:10px;background:#fff;height:170px;touch-action:none}.sgBox canvas{width:100%;height:100%;display:block;border-radius:8px;touch-action:none}.sgX{position:absolute;left:14px;bottom:12px;color:#999;font-size:15px;pointer-events:none}
 .g2s{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.rlr{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:6px;align-items:center}.rlr>span{overflow-wrap:anywhere}
 </style>
+<section id="v-team" hidden><style>
+.tmAdd{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end}
+.tmP{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--bg,#fff)}.tmP.off{opacity:.65}
+.tmRow{display:grid;grid-template-columns:minmax(0,1fr) 140px 140px auto;gap:8px;align-items:center}.tmWho small{display:block;opacity:.7;overflow-wrap:anywhere}
+.tmTag{font-size:11px;padding:1px 6px;border-radius:9px;background:rgba(201,162,39,.25);font-weight:600}.tmTag.red{background:rgba(179,38,30,.15);color:var(--red,#b3261e)}
+.tmMore{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}.tmLim{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 12px}.tmLim label{display:flex;gap:6px;align-items:center;font-size:14px}.tmLim label.dim{opacity:.45}
+#v-team .pmT{max-height:none}#v-team input[type=checkbox],.pmT input[type=checkbox]{accent-color:#c9a227}
+.tmLim input[type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 20px;margin:0}.tmLim label{justify-content:flex-start;text-align:left;line-height:1.25;padding:3px 0}
+.tmCrew{margin:4px 0}.tmCrew small{display:block;opacity:.7}.dangerB{color:var(--red,#b3261e)}
+@media(max-width:760px){.tmRow{grid-template-columns:1fr 1fr}.tmWho{grid-column:1/-1}.tmRow button{grid-column:1/-1;min-height:44px}}
+</style><div id="teamBody"></div></section>
 <section id="v-fin" hidden><style>
 .pmT{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.pmT table{width:100%}.pmT td,.pmT th{padding:5px 8px}.pmT input{width:22px;height:22px}
 .crwE{border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}.crwG{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
@@ -2060,7 +2072,7 @@ function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dl
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
-const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','site','bill','fin','conds','prices'];
+const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','site','bill','fin','conds','prices','team'];
 function setTab(t){if(t==='projects')calcV++;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));TABS.forEach(x=>$('v-'+x).hidden=x!==t);renderAll();if(t==='takeoff')renderPlan()}
 $('keysBtn').onclick=()=>keysHelp();
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -2216,7 +2228,7 @@ $('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.create
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='site')renderSite();if(tab==='fin')renderFin();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='site')renderSite();if(tab==='fin')renderFin();if(tab==='team')renderTeam();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -2737,19 +2749,32 @@ renderCOs=(f=>function(){const r=f.apply(this,arguments);try{const j=ensureJob()
 // ---- v2.28 Team roles (Joe, Dec 20 2026): owner / estimator / office / crew. This tidies what each person SEES; it is not
 // security. Anyone with the Generals Team folder can still open the data files, so keep folder sharing as the real control.
 // BRAND.roles = {'name@theroofgenerals.com' or 'Windows user': role}; BRAND.roleDef = role for people not on the list.
-const ROLES={owner:['Owner','Everything, and can change roles'],estimator:['Estimator','Bids, takeoff, estimates, proposals, jobs. No billing, A/R or Finances'],office:['Office','Bids, proposals, documents, notes, jobs, billing and A/R. No takeoff, assemblies, price book or Finances'],crew:['Crew','Jobsite (schedule, daily logs, deliveries), approved repairs, plans, documents and notes']};
+const ROLES={owner:['Owner','Everything, and can change roles'],estimator:['Estimator','Bids, takeoff, estimates, proposals, jobs. No billing, A/R or Finances'],office:['Office','Bids, proposals, documents, notes, jobs, billing and A/R. No takeoff, assemblies, price book or Finances'],crew:['Crew','Jobsite (schedule, daily logs, deliveries), approved repairs, plans, documents and notes'],off:['No access','Access turned off. Sees nothing until you turn it back on']};
 // v2.29.1: the owner can change what each role sees (BRAND.perm {role:[hidden keys]}); 'ar' = A/R box + QuickBooks, 'money' = bid dollars on the Bids page
 const ROLEDEF={owner:[],estimator:['bill','fin','ar'],office:['takeoff','estimate','conds','prices','fin'],crew:['estimate','summary','proposal','job','bill','fin','ar','money','conds','prices']};
-const ROLEHIDE={owner:[]};function permLoad(){let pm=null;try{pm=BRAND.perm}catch(e){}for(const r of['estimator','office','crew'])ROLEHIDE[r]=[...((pm&&Array.isArray(pm[r]))?pm[r]:ROLEDEF[r])]}permLoad();
+const ROLEHIDE={owner:[],off:[]};function permLoad(){let pm=null;try{pm=BRAND.perm}catch(e){}for(const r of['estimator','office','crew'])ROLEHIDE[r]=[...((pm&&Array.isArray(pm[r]))?pm[r]:ROLEDEF[r])]}permLoad();
 const PERMS=[['takeoff','Takeoff'],['estimate','Estimate'],['summary','Summary'],['proposal','Proposal'],['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection & approved repairs'],['job','Job & changes'],['site','Jobsite (schedule, logs, orders)'],['bill','Billing & invoices'],['fin','Finances (cash, A/R totals, forecast)'],['ar','A/R list and QuickBooks export on the Bids page'],['money','Bid dollar amounts on the Bids page'],['conds','Assemblies'],['prices','Price book']];
-function roleMe(){return String((window.trgUser&&trgUser())||(window.trgFS&&trgFS.who&&trgFS.who())||'').trim()}
-function roleOf(u){const R=BRAND.roles||{},k=Object.keys(R);if(!k.length)return'owner';const m=k.find(x=>x.toLowerCase()===String(u||'').toLowerCase());return m?R[m]:(BRAND.roleDef||'estimator')}
-function roleCur(){return roleOf(roleMe())}
-function roleCan(t){return!(ROLEHIDE[roleCur()]||[]).includes(t)}
-function roleApply(){permLoad();const r=roleCur();document.body.classList.remove(...Object.keys(ROLES).map(x=>'role-'+x));document.body.classList.add('role-'+r);
+// v2.29.2: a person can sign in several ways (phone/web app Microsoft email; exe = the PC's OneDrive work email, else the Windows
+// user). BRAND.people {key:{name,alt:[other sign-ins],hide:[extra hidden sections]}}; key is the main sign-in, lower case.
+// joe@ and office@theroofgenerals.com are always owners (Joe, Dec 21 2026). Role 'off' turns a person's access off.
+const ROLE_OWNERS=['joe@theroofgenerals.com','office@theroofgenerals.com'];
+function roleIds(){const out=[],add=v=>{v=String(v||'').trim().toLowerCase();if(v&&!out.includes(v))out.push(v)};
+ try{if(window.trgUser)add(trgUser())}catch(e){}try{if(window.trgFS&&trgFS.acctEmail)add(trgFS.acctEmail())}catch(e){}
+ try{if(window.trgFS&&trgFS.winUser)add(trgFS.winUser())}catch(e){}try{if(window.trgFS&&trgFS.who){const w=String(trgFS.who()||'');add(w.split(' on ')[0]);add(w)}}catch(e){}return out}
+function roleMe(){return roleIds()[0]||''}
+function rolePeople(){return BRAND.people&&typeof BRAND.people==='object'?BRAND.people:{}}
+// which list entry is this person (by main sign-in or any other sign-in)
+function roleKeyFor(ids){const R=BRAND.roles||{},PP=rolePeople(),keys=[...new Set([...Object.keys(R),...Object.keys(PP)])];
+ for(const id of ids){const k=keys.find(x=>x.toLowerCase()===id||((PP[x]||{}).alt||[]).some(a=>String(a).toLowerCase()===id));if(k)return k}return null}
+function roleOf(u){const ids=Array.isArray(u)?u:[String(u||'').toLowerCase()];if(ids.some(i=>ROLE_OWNERS.includes(i)))return'owner';const R=BRAND.roles||{};if(!Object.keys(R).length)return'owner';
+ const k=roleKeyFor(ids);if(k&&ROLE_OWNERS.includes(k.toLowerCase()))return'owner';return k&&R[k]?R[k]:(BRAND.roleDef||'estimator')}
+function roleCur(){return roleOf(roleIds())}
+function roleHideList(){const r=roleCur();if(r==='owner')return[];if(r==='off')return TABS.filter(t=>t!=='projects').concat(['ar','money','fin','team']);const k=roleKeyFor(roleIds()),x=(k&&rolePeople()[k]&&rolePeople()[k].hide)||[];return[...new Set([...(ROLEHIDE[r]||[]),...x,'team'])]}
+function roleCan(t){return!roleHideList().includes(t)}
+function roleApply(){permLoad();const r=roleCur();if(!$('offMsg')){const m=document.createElement('div');m.id='offMsg';m.hidden=true;m.style.cssText='display:none;padding:40px 16px;text-align:center;font-size:18px';m.innerHTML='<b>Your access to TRG Takeoff is turned off.</b><br>Ask Joe or the office to turn it back on.';$('v-projects').prepend(m)}document.body.classList.remove(...Object.keys(ROLES).map(x=>'role-'+x));document.body.classList.add('role-'+r);
  let css=$('roleCss');if(!css){css=document.createElement('style');css.id='roleCss';document.head.appendChild(css)}
- const H=ROLEHIDE[r]||[];css.textContent=H.map(t=>`#tabs button[data-tab="${t}"],.pm-in button[data-pt="${t}"],#pbar button[data-pt="${t}"]{display:none!important}`).join('')+
-  (H.includes('ar')?'#arBox,#qbAll{display:none!important}':'')+(H.includes('money')?'#pstats,.pc .big,.pc .amt,#dueStrip .dsT,#bidLog{display:none!important}':'')+(r!=='owner'?'#featBtn,.pm-in [data-pm="feat"]{display:none!important}':'');
+ const H=roleHideList();css.textContent=H.map(t=>`#tabs button[data-tab="${t}"],.pm-in button[data-pt="${t}"],#pbar button[data-pt="${t}"]{display:none!important}`).join('')+
+  (H.includes('ar')?'#arBox,#qbAll{display:none!important}':'')+(H.includes('money')?'#pstats,.pc .big,.pc .amt,#dueStrip .dsT,#bidLog{display:none!important}':'')+(r==='off'?'#v-projects>*:not(#offMsg),#pbar,#tabs{display:none!important}#offMsg{display:block!important}':'')+(r!=='owner'?'#featBtn,.pm-in [data-pm="feat"]{display:none!important}':'');
  if(typeof tab!=='undefined'&&H.includes(tab))setTab('projects');const b=$('rolesB');if(b)b.hidden=r!=='owner'}
 setTab=(f=>function(t){if(!roleCan(t)){toast('Your role ('+ROLES[roleCur()][0]+') doesn’t use that tab. Ask the owner to change your role.');t='projects'}return f.call(this,t)})(setTab);
 function rolesDlg(){const R={...(BRAND.roles||{})},me=roleMe(),PM={estimator:[...ROLEHIDE.estimator],office:[...ROLEHIDE.office],crew:[...ROLEHIDE.crew]};if(!Object.keys(R).length&&me)R[me]='owner';
@@ -2911,7 +2936,7 @@ $('plist').addEventListener('change',e=>{const s=e.target.closest('[data-a=statu
 function crewList(){return Array.isArray(BRAND.crews)?BRAND.crews:[]}
 function crewById(id){return crewList().find(c=>c.id===id)}
 function crewLabel(c){return c?c.name+(c.lead?' – '+c.lead:''):''}
-function crewMine(){const me=roleMe().toLowerCase();return me?crewList().filter(c=>(c.logins||[]).some(x=>x.toLowerCase()===me)):[]}
+function crewMine(){const ids=roleIds(),k=roleKeyFor(ids);if(k)ids.push(k.toLowerCase());return crewList().filter(c=>(c.logins||[]).some(x=>ids.includes(String(x).toLowerCase())))}
 function crewEditOk(){const r=roleCur();return r==='owner'||r==='office'}
 function crewsDlg(){if(!crewEditOk()){toast('Only the owner or office can change crews');return}
  const C=JSON.parse(JSON.stringify(crewList()));const L=s=>String(s||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
@@ -2949,6 +2974,57 @@ renderSchBox=(f=>function(){f.apply(this,arguments);try{const el=$('schBox');if(
 roleApply=(f=>function(){const r=f.apply(this,arguments);try{const b=$('crwTop');if(b)b.hidden=!crewEditOk()}catch(e){}return r})(roleApply);
 
 $('crwTop').onclick=()=>crewsDlg();
+// ---- v2.29.2 Team tab (Joe, Dec 21 2026: "an easier in app way to add, assign, limit and delete users") ----
+// Owner only. People = BRAND.roles {key: role} + BRAND.people {key:{name,alt[],hide[]}}; crews in BRAND.crews (crews.js).
+// Every change saves at once. This tidies screens; it is not security (folder sharing is).
+let teamOpen=null;
+function teamSave(msg){try{writeDoc('settings/brand',clone(BRAND))}catch(e){}try{roleApply()}catch(e){}toast(msg||'Saved for the team')}
+function teamEnsure(){BRAND.roles=BRAND.roles||{};if(!Object.keys(BRAND.roles).length){const me=roleMe();if(me&&!ROLE_OWNERS.includes(me))BRAND.roles[me]='owner'}BRAND.people=BRAND.people&&typeof BRAND.people==='object'?BRAND.people:{};
+ for(const o of ROLE_OWNERS){const k=Object.keys(BRAND.roles).find(x=>x.toLowerCase()===o);if(!k)BRAND.roles[o]='owner';else BRAND.roles[k]='owner'}}
+function teamList(){const R=BRAND.roles||{},PP=rolePeople(),keys=[...new Set([...ROLE_OWNERS,...Object.keys(R),...Object.keys(PP)])].filter((k,i,a)=>a.findIndex(x=>x.toLowerCase()===k.toLowerCase())===i);
+ return keys.map(k=>{const rk=Object.keys(R).find(x=>x.toLowerCase()===k.toLowerCase());return{k,fixed:ROLE_OWNERS.includes(k.toLowerCase()),role:ROLE_OWNERS.includes(k.toLowerCase())?'owner':(rk?R[rk]:(BRAND.roleDef||'estimator')),p:PP[k]||{},crew:crewList().find(c=>(c.logins||[]).some(x=>String(x).toLowerCase()===k.toLowerCase()))}})
+  .sort((a,b)=>(b.fixed-a.fixed)||((a.p.name||a.k).localeCompare(b.p.name||b.k)))}
+function teamSetCrew(key,name,cid){const lk=key.toLowerCase();for(const c of crewList()){c.members=c.members||[];c.logins=(c.logins||[]).filter(x=>String(x).toLowerCase()!==lk);if(name)c.members=(c.members||[]).filter(m=>m!==name)}
+ const c=crewById(cid);if(c){c.logins=c.logins||[];c.logins.push(key);if(name&&!c.members.includes(name))c.members.push(name)}}
+function teamRoleOpts(v,fixed){return Object.entries(ROLES).filter(([k])=>!fixed||k==='owner').map(([k,[n]])=>`<option value="${k}"${v===k?' selected':''}>${n}</option>`).join('')}
+function teamCrewOpts(v){return`<option value="">No crew</option>`+crewList().map(c=>`<option value="${esc(c.id)}"${v===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}
+function renderTeam(){const el=$('teamBody');if(!el)return;if(roleCur()!=='owner'){el.innerHTML='<p class="note">Only an owner can manage the team.</p>';return}
+ const L=teamList(),me=roleKeyFor(roleIds())||roleMe(),hasList=Object.keys(BRAND.roles||{}).length>0;
+ el.innerHTML=`<h2 style="font-size:34px;margin-bottom:4px">Team</h2>
+ <p class="note" style="margin:0 0 10px">Add the people who use TRG Takeoff, pick what they do, and put field people on a crew. Changes save right away. <b>Joe and the office account are always owners.</b> People sign in with their Roof Generals Microsoft email; on a PC the app reads the email OneDrive is signed in with.${hasList?'':' <b>Until you add someone, everyone sees everything.</b>'}</p>
+ <div class="card"><h3>Add a person</h3><div class="tmAdd"><label class="fld">Name<input id="tmN" placeholder="Mike Smith"></label><label class="fld">Work email<input id="tmE" type="email" placeholder="mike@theroofgenerals.com" autocomplete="off"></label><label class="fld">Role<select id="tmR">${teamRoleOpts('estimator')}</select></label><label class="fld">Crew<select id="tmC">${teamCrewOpts('')}</select></label><button class="pri" id="tmAddB">Add person</button></div></div>
+ <div class="card"><h3>People <span class="note" style="font-weight:400">${L.length}</span></h3><div id="tmL">${L.map(x=>{const op=teamOpen===x.k,cnt=(x.p.hide||[]).length;return`<div class="tmP${x.role==='off'?' off':''}" data-k="${esc(x.k)}">
+  <div class="tmRow"><div class="tmWho"><b>${esc(x.p.name||x.k.split('@')[0])}</b>${x.k.toLowerCase()===String(me).toLowerCase()?' <span class="tmTag">you</span>':''}${x.fixed?' <span class="tmTag">always owner</span>':''}${x.role==='off'?' <span class="tmTag red">access off</span>':''}<small>${esc(x.k)}${(x.p.alt||[]).length?' · also '+esc(x.p.alt.join(', ')):''}</small></div>
+  <select data-tm="role" aria-label="Role"${x.fixed?' disabled':''}>${teamRoleOpts(x.role,x.fixed)}</select><select data-tm="crew" aria-label="Crew">${teamCrewOpts(x.crew&&x.crew.id||'')}</select>
+  <button data-tm="more">${op?'Done':'Edit'+(cnt?' ('+cnt+' limit'+(cnt>1?'s':'')+')':'')}</button></div>
+  ${op?`<div class="tmMore"><div class="tmAdd"><label class="fld">Name<input data-tm="name" value="${esc(x.p.name||'')}"></label><label class="fld">Other sign-ins (Windows user name, second email)<input data-tm="alt" value="${esc((x.p.alt||[]).join(', '))}" placeholder="mike, mike@gmail.com"></label></div>
+   ${x.role==='owner'?'<p class="note">Owners see everything.</p>':`<p class="note" style="margin:6px 0 2px">Limits for just this person, on top of the ${esc(ROLES[x.role]?ROLES[x.role][0]:'')} role. Checked = can see.</p><div class="tmLim">${PERMS.map(([k,n])=>{const byRole=(ROLEHIDE[x.role]||[]).includes(k);return`<label class="${byRole?'dim':''}"><input type="checkbox" data-lim="${k}"${byRole||(x.p.hide||[]).includes(k)?'':' checked'}${byRole?' disabled title="The role already hides this"':''}> ${esc(n)}</label>`}).join('')}</div>`}
+   <div class="btns">${x.fixed?'':`<button data-tm="off">${x.role==='off'?'Turn access back on':'Turn access off'}</button><button data-tm="del" class="dangerB">Delete person</button>`}</div></div>`:''}</div>`}).join('')}</div>
+  <label class="fld" style="max-width:360px;margin-top:8px">Anyone who signs in but isn’t on this list<select id="tmDef">${Object.entries(ROLES).filter(([k])=>k!=='owner').map(([k,[n]])=>`<option value="${k}"${(BRAND.roleDef||'estimator')===k?' selected':''}>${n}</option>`).join('')}</select></label></div>
+ <div class="card"><h3>What each role can see</h3><p class="note" style="margin:0 0 6px">Owner always sees everything. Uncheck to hide a section from everyone in that role.</p>
+  <div class="pmT"><table class="jt" id="tmPm"><tr><th>Section</th><th>Estimator</th><th>Office</th><th>Crew</th></tr>${PERMS.map(([k,n])=>`<tr><td>${n}</td>${['estimator','office','crew'].map(r=>`<td style="text-align:center"><input type="checkbox" data-pr="${r}" data-pk="${k}" aria-label="${esc(ROLES[r][0]+': '+n)}"${(ROLEHIDE[r]||[]).includes(k)?'':' checked'}></td>`).join('')}</tr>`).join('')}</table></div>
+  <button id="tmPmDef" style="margin-top:6px">Back to the default permissions</button>
+  <div class="note" style="margin-top:6px">${Object.entries(ROLES).map(([k,[n,d]])=>`<b>${n}:</b> ${d}`).join('<br>')}</div></div>
+ <div class="card"><h3>Crews</h3>${crewList().length?crewList().map(c=>`<div class="tmCrew"><b>${esc(c.name)}</b>${c.lead?' · foreman '+esc(c.lead):''}<small>${esc((c.members||[]).join(', ')||'No members yet')}</small></div>`).join(''):'<p class="note">No crews yet.</p>'}<button id="tmCrews" style="margin-top:6px">Add or edit crews</button><p class="note">Pick a person’s crew in the list above, or add crew members by name here. Assign a crew to a job on its Jobsite tab.</p></div>`;
+ $('tmAddB').onclick=()=>{const n=$('tmN').value.trim(),e=$('tmE').value.trim().toLowerCase(),r=$('tmR').value,c=$('tmC').value;
+  if(!e){toast('Type their work email (or Windows user name)');$('tmE').focus();return}if(teamList().some(x=>x.k.toLowerCase()===e)){toast('That person is already on the list');return}
+  teamEnsure();BRAND.roles[e]=r;BRAND.people[e]={name:n,alt:[],hide:[]};if(c)teamSetCrew(e,n||e.split('@')[0],c);teamSave((n||e)+' added as '+ROLES[r][0]);renderTeam()};
+ $('tmDef').onchange=e=>{teamEnsure();BRAND.roleDef=e.target.value;teamSave()};
+ $('tmL').onchange=e=>{const f=e.target,row=f.closest('.tmP');if(!row)return;const k=row.dataset.k,PP=(teamEnsure(),BRAND.people),p=PP[k]=PP[k]||{name:'',alt:[],hide:[]};
+  if(f.dataset.tm==='role'){if(k.toLowerCase()===String(me).toLowerCase()&&f.value!=='owner'&&!ROLE_OWNERS.includes(k.toLowerCase())){dialog('Change your own role?','<p style="margin:0">You won’t be able to open the Team tab afterward. Joe or the office account can change it back.</p>',()=>{BRAND.roles[k]=f.value;teamSave();renderTeam()},'Change it',()=>renderTeam());return}BRAND.roles[k]=f.value;teamSave((p.name||k)+' is now '+ROLES[f.value][0]);renderTeam()}
+  else if(f.dataset.tm==='crew'){teamSetCrew(k,p.name||k.split('@')[0],f.value);teamSave();renderTeam()}
+  else if(f.dataset.tm==='name'){const old=p.name;p.name=f.value.trim();for(const c of crewList())if(old&&c.members.includes(old))c.members=c.members.map(m=>m===old?p.name:m);teamSave()}
+  else if(f.dataset.tm==='alt'){p.alt=f.value.split(/[,;\s]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);teamSave()}
+  else if(f.dataset.lim){p.hide=p.hide||[];const i=p.hide.indexOf(f.dataset.lim);if(f.checked&&i>=0)p.hide.splice(i,1);if(!f.checked&&i<0)p.hide.push(f.dataset.lim);teamSave()}};
+ $('tmL').onclick=e=>{const b=e.target.closest('button[data-tm]');if(!b)return;const k=b.closest('.tmP').dataset.k,p=rolePeople()[k]||{};
+  if(b.dataset.tm==='more'){teamOpen=teamOpen===k?null:k;renderTeam();return}
+  if(b.dataset.tm==='off'){teamEnsure();const now=BRAND.roles[k]==='off';if(now){BRAND.roles[k]=p.was||'estimator';delete p.was}else{BRAND.people[k]=Object.assign(p,{was:BRAND.roles[k]||BRAND.roleDef||'estimator'});BRAND.roles[k]='off'}teamSave((p.name||k)+(now?': access back on':': access turned off'));renderTeam();return}
+  if(b.dataset.tm==='del')dialog('Delete '+(p.name||k)+'?',`<p style="margin:0">They come off the team list and their crew. Their name stays on old logs and notes. If they still sign in, they get the “anyone not on the list” role (${esc(ROLES[BRAND.roleDef||'estimator'][0])}), so turn access off instead if they shouldn’t use the app.</p>`,()=>{teamEnsure();teamSetCrew(k,p.name,'');delete BRAND.roles[k];delete BRAND.people[k];teamOpen=null;teamSave((p.name||k)+' deleted');renderTeam()},'Delete')};
+ $('tmPm').onchange=e=>{const c=e.target.closest('[data-pr]');if(!c)return;BRAND.perm=BRAND.perm||{estimator:[...ROLEHIDE.estimator],office:[...ROLEHIDE.office],crew:[...ROLEHIDE.crew]};const L2=BRAND.perm[c.dataset.pr]=BRAND.perm[c.dataset.pr]||[...ROLEHIDE[c.dataset.pr]],k=c.dataset.pk;if(c.checked){const i=L2.indexOf(k);if(i>=0)L2.splice(i,1)}else if(!L2.includes(k))L2.push(k);teamSave()};
+ $('tmPmDef').onclick=()=>{delete BRAND.perm;teamSave('Default permissions restored');renderTeam()};
+ $('tmCrews').onclick=()=>crewsDlg()}
+
+$('rolesB').onclick=()=>setTab('team');$('crwTop').onclick=()=>roleCur()==='owner'?setTab('team'):crewsDlg();
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
@@ -3252,7 +3328,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite: schedule, logs, orders'],['bill','Billing & invoices'],['fin','Finances (whole company)'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite: schedule, logs, orders'],['bill','Billing & invoices'],['fin','Finances (whole company)'],['team','Team: people, roles, crews'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
