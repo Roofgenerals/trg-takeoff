@@ -478,6 +478,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   <button data-tab="job">Job &amp; changes</button>
   <button data-tab="site">Jobsite</button>
   <button data-tab="bill">Billing</button>
+  <button data-tab="fin">Finances</button>
   <button data-tab="conds">Assemblies</button>
   <button data-tab="prices">Price book</button>
   <button id="keysBtn" style="margin-left:auto" title="Keyboard shortcuts (?)">Shortcuts</button><button id="featBtn" title="Turn optional tools on or off for the team">Features</button>
@@ -514,7 +515,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   </form>
   <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
   <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><button id="qbAll" title="QuickBooks Online invoice import file for every job">QuickBooks export</button><button id="rolesB" title="Who sees which tabs">Team &amp; roles</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
-  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.28.1</div><div hidden></div>
+  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.29.0</div><div hidden></div>
 </section>
 
 <style>
@@ -897,6 +898,14 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px"><h2 id="inTitleH" style="font-size:34px;flex:1"></h2><button data-ina="pdf" class="pri">Inspection report PDF</button></div>
     <div class="ing">
       <div>
+        <style>
+.rpbar{height:8px;border-radius:4px;background:rgba(127,127,127,.18);overflow:hidden;margin:4px 0}.rpbar span{display:block;height:100%;background:#1e8e3e}
+.rpi{border:1px solid var(--line);border-left:5px solid #8e44ad;border-radius:8px;padding:8px 10px;margin:8px 0;background:var(--bg,#fff)}.rpi.ok{border-left-color:#1e8e3e}
+.rph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rph button{font-size:13px;padding:4px 10px;min-height:36px}.rpfix{margin:4px 0 6px;font-size:14px}
+.rpph{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rpth{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.rpth img{width:84px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}.rpph button{font-size:13px;min-height:36px}
+.rpft{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}.rpi.ok .rpft button{background:#1e8e3e;color:#fff;border-color:#1e8e3e}
+@media(max-width:760px){.rpph{grid-template-columns:1fr}.rpft{grid-template-columns:1fr}.rpft button{min-height:44px}}
+</style><div class="card" id="rpCard" hidden></div>
         <div class="card"><h3>Repair findings <span style="flex:1"></span><button data-ina="pin">+ Pin on plan</button><button data-ina="add">+ Add finding</button></h3>
           <p class="note" style="margin:0 0 4px">Every Survey pin can be a finding. Set its priority, the repair and a budget; photos come from the pin.</p>
           <div id="inFinds"></div><div id="inOther"></div></div>
@@ -954,6 +963,13 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 .sgBox{position:relative;border:2px dashed var(--gold);border-radius:10px;background:#fff;height:170px;touch-action:none}.sgBox canvas{width:100%;height:100%;display:block;border-radius:8px;touch-action:none}.sgX{position:absolute;left:14px;bottom:12px;color:#999;font-size:15px;pointer-events:none}
 .g2s{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.rlr{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:6px;align-items:center}.rlr>span{overflow-wrap:anywhere}
 </style>
+<section id="v-fin" hidden><style>
+.finst{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}.finst .st{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg,#fff)}.finst .st span{display:block;font-size:12px;opacity:.7}.finst .st b{font-size:20px}.finst .st.late b{color:var(--red,#b3261e)}
+.finsvg{width:100%;height:auto;max-height:240px;display:block}.finlg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin:4px 0 8px}.finlg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.finT{overflow-x:auto}.finT table{min-width:640px}.fint td,.fint th,.finT td,.finT th{text-align:right;white-space:nowrap}.fint td:first-child,.fint th:first-child,.finT td:first-child{text-align:left}
+.linkb{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;min-height:0}
+@media(max-width:760px){.finst .st b{font-size:17px}.finh{flex-basis:100%!important}.finlg{font-size:12px}}
+</style><div id="finBody"></div></section>
 <section id="v-bill" hidden>
   <style>
   .blstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.blst{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.blst span{font-size:12px;color:var(--mut,#666)}.blst b{font-size:17px}
@@ -2038,7 +2054,7 @@ function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dl
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
-const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','site','bill','conds','prices'];
+const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','site','bill','fin','conds','prices'];
 function setTab(t){if(t==='projects')calcV++;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));TABS.forEach(x=>$('v-'+x).hidden=x!==t);renderAll();if(t==='takeoff')renderPlan()}
 $('keysBtn').onclick=()=>keysHelp();
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -2194,7 +2210,7 @@ $('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.create
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='site')renderSite();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='site')renderSite();if(tab==='fin')renderFin();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -2715,8 +2731,8 @@ renderCOs=(f=>function(){const r=f.apply(this,arguments);try{const j=ensureJob()
 // ---- v2.28 Team roles (Joe, Dec 20 2026): owner / estimator / office / crew. This tidies what each person SEES; it is not
 // security. Anyone with the Generals Team folder can still open the data files, so keep folder sharing as the real control.
 // BRAND.roles = {'name@theroofgenerals.com' or 'Windows user': role}; BRAND.roleDef = role for people not on the list.
-const ROLES={owner:['Owner','Everything, and can change roles'],estimator:['Estimator','Bids, takeoff, estimates, proposals, jobs. No billing or A/R'],office:['Office','Bids, proposals, documents, notes, jobs, billing and A/R. No takeoff, assemblies or price book'],crew:['Crew','Jobsite (schedule, daily logs, deliveries), plans, documents and notes. No prices']};
-const ROLEHIDE={owner:[],estimator:['bill'],office:['takeoff','estimate','conds','prices','insp'],crew:['estimate','summary','proposal','job','bill','conds','prices','insp']};
+const ROLES={owner:['Owner','Everything, and can change roles'],estimator:['Estimator','Bids, takeoff, estimates, proposals, jobs. No billing or A/R'],office:['Office','Bids, proposals, documents, notes, jobs, billing and A/R. No takeoff, assemblies or price book'],crew:['Crew','Jobsite (schedule, daily logs, deliveries), approved repairs, plans, documents and notes']};
+const ROLEHIDE={owner:[],estimator:['bill','fin'],office:['takeoff','estimate','conds','prices'],crew:['estimate','summary','proposal','job','bill','fin','conds','prices']};
 function roleMe(){return String((window.trgUser&&trgUser())||(window.trgFS&&trgFS.who&&trgFS.who())||'').trim()}
 function roleOf(u){const R=BRAND.roles||{},k=Object.keys(R);if(!k.length)return'owner';const m=k.find(x=>x.toLowerCase()===String(u||'').toLowerCase());return m?R[m]:(BRAND.roleDef||'estimator')}
 function roleCur(){return roleOf(roleMe())}
@@ -2766,6 +2782,114 @@ orderList=(f=>function(){const out=f.apply(this,arguments);try{if(!P)return out;
 save=(f=>async function(filename,data){if(!(window.trgFS&&window.trgFS.saveFile)||(typeof mailNext!=='undefined'&&mailNext))return f.apply(this,arguments);
  try{const blob=data instanceof Blob?data:new Blob([data]);const p=await window.trgFS.saveFile(filename,await blob.arrayBuffer());if(p){toast('Saved to Downloads: '+filename,'Show in folder',()=>window.trgFS.showFile(p));return}}catch(e){console.warn('saveFile',e)}
  return f.apply(this,arguments)})(save);
+
+// ---- v2.29 Approved repairs work order (Joe, Dec 21 2026, "like FCS"): the owner approves some or all inspection findings,
+// the technician finds each approved pin, fixes it, marks it fixed and adds after photos; a before/after photo report goes to
+// the customer with the invoice. Data on each finding (survey pin): fd.ok approved, fd.done date fixed, fd.by, fd.tn tech note,
+// fd.after [photos like it.photos]. Invoice: v.rp=[pin ids] and v.rpPhotos (attach the photo report pages to the invoice PDF).
+function rpList(){return inFind().filter(f=>f.fd.ok)}
+function rpWho(){return String((window.trgUser&&trgUser())||(window.trgFS&&trgFS.who&&trgFS.who())||'').replace(/@.*/,'').replace(/ on .*/,'')}
+svyColor=(f=>function(it){const d=it&&it.fd;if(d&&d.ok)return d.done?'#1e8e3e':'#8e44ad';return f.apply(this,arguments)})(svyColor);
+function rpThumbs(list,box){(async()=>{for(const ph of list||[]){const u=await svySrc(ph);if(!u||!document.body.contains(box))continue;const im=document.createElement('img');im.src=u;im.alt='Photo';im.loading='lazy';box.appendChild(im)}})()}
+function renderRepairs(){const el=$('rpCard');if(!el||!P)return;const L=rpList(),all=inFind(),done=L.filter(f=>f.fd.done).length,open=L.length-done,unap=all.filter(f=>!f.fd.ok).length;
+ if(!all.length){el.hidden=true;return}el.hidden=false;
+ el.innerHTML=`<h3>Approved repairs <span class="note" style="font-weight:400">${L.length?`${done} of ${L.length} fixed`:'none approved yet'}</span></h3>
+ <p class="note" style="margin:0 0 8px">Check <b>Owner approved</b> on each finding below (or approve them all). The technician works down this list: <b>Find on plan</b>, fix it, add <b>after photos</b>, tap <b>Mark fixed</b>. On the plan, approved pins are <b style="color:#8e44ad">purple</b> until fixed, then <b style="color:#1e8e3e">green</b>.</p>
+ ${L.length?`<div class="rpbar"><span style="width:${L.length?Math.round(done/L.length*100):0}%"></span></div>`:''}
+ <div class="btns" style="margin:6px 0">${unap?`<button data-rp="all">Approve all ${all.length} findings</button>`:''}${L.length?`<button data-rp="wo">Work order PDF (for the tech)</button><button data-rp="rep">Repair photo report PDF</button><button data-rp="inv" class="pri"${done?'':' disabled title="Mark repairs fixed first"'}>Invoice the fixed repairs</button>`:''}</div>
+ <div id="rpL">${L.map(f=>{const d=f.fd,b=(f.photos||[]).length,a=(d.after||[]).length;return`<div class="rpi${d.done?' ok':''}" data-sid="${esc(f.id)}"><div class="rph"><span class="inlab" style="background:${svyColor(f)}">${svyLab(f)}</span><b>${esc(inTitle(f))}</b><span class="note">${money(+d.cost||0)}</span><span style="flex:1"></span>${f.plan?'<button data-rp="go">Find on plan</button>':'<span class="note">no plan location</span>'}</div>
+  <div class="rpfix">${esc(d.fix||'Repair as needed')}${f.text&&f.text.trim()!==inTitle(f)?`<div class="note">${esc(f.text.trim())}</div>`:''}</div>
+  <div class="rpph"><div><span class="note">Before (${b})</span><div class="rpth" data-th="b"></div></div><div><span class="note">After (${a})</span><div class="rpth" data-th="a"></div><button data-rp="ph">+ After photo</button><input type="file" accept="image/*" capture="environment" multiple hidden data-rp="phf"></div></div>
+  <div class="rpft"><input data-rp="tn" value="${esc(d.tn||'')}" placeholder="Tech note (what was done, materials used)"><button data-rp="done" class="${d.done?'':'pri'}">${d.done?`✓ Fixed ${esc(fmtD?fmtD(d.done):d.done)}${d.by?' · '+esc(d.by):''} (undo)`:'Mark fixed'}</button></div></div>`}).join('')}</div>`;
+ el.querySelectorAll('.rpi').forEach(r=>{const f=svyList().find(x=>x.id===r.dataset.sid);if(!f)return;rpThumbs(f.photos,r.querySelector('[data-th=b]'));rpThumbs(f.fd.after,r.querySelector('[data-th=a]'))});
+ if(!el.dataset.w){el.dataset.w=1;el.addEventListener('click',rpClick);el.addEventListener('change',rpChange)}}
+function rpFind(e){const r=e.target.closest('.rpi');return r?svyList().find(x=>x.id===r.dataset.sid):null}
+function rpClick(e){const b=e.target.closest('[data-rp]');if(!b||b.tagName==='INPUT')return;const a=b.dataset.rp,f=rpFind(e);
+ if(a==='all'){inFind().forEach(x=>x.fd.ok=true);changed();renderInsp();toast('All findings approved');return}
+ if(a==='wo')return rpPDF('wo',b);if(a==='rep')return rpPDF('rep',b);if(a==='inv')return rpInvoice();
+ if(!f)return;if(a==='go'){svyGo(f);return}
+ if(a==='ph'){b.nextElementSibling.click();return}
+ if(a==='done'){if(f.fd.done){f.fd.done='';f.fd.by=''}else{if(!(f.fd.after||[]).length&&!confirmNoPhoto(f))return;f.fd.done=todayStr();f.fd.by=rpWho()}changed();renderInsp();drawOverlay&&drawOverlay()}}
+function confirmNoPhoto(f){dialog('No after photo yet',`<p style="margin:0">Mark <b>${esc(inTitle(f))}</b> fixed without an after photo? The customer report will only show the before photo.</p>`,()=>{f.fd.done=todayStr();f.fd.by=rpWho();changed();renderInsp()},'Mark fixed');return false}
+async function rpChange(e){const t=e.target;if(!t.dataset||!t.dataset.rp)return;const f=rpFind(e);if(!f)return;
+ if(t.dataset.rp==='tn'){f.fd.tn=t.value;changed();return}
+ if(t.dataset.rp==='phf'){const fs=[...t.files];if(!fs.length)return;setStatus('Saving photos…');try{for(const file of fs){const ph=await svyPhoto(file);(f.fd.after||(f.fd.after=[])).push(ph)}changed();renderInsp();toast(fs.length>1?fs.length+' after photos saved':'After photo saved')}catch(err){toast(err&&err.message||'Could not save that photo')}finally{setStatus('')}}}
+async function rpImg(ph){const u=await svySrc(ph);if(!u)return null;let d=u;if(!/^data:/.test(u)){try{const b=await(await fetch(u)).blob();d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}catch(e){return null}}return{d,w:ph.w||4,h:ph.h||3}}
+async function rpPages(k,mode){const L=rpList().filter(f=>mode==='wo'||f.fd.done),I=P.insp||{};const D=k.d,cw=(k.CW-12)/2;
+ const pic=async(list,x,lab)=>{let y=k.y;D.setFont('helvetica','bold');D.setFontSize(8.5);D.setTextColor(90);D.text(lab,x,y+8);y+=12;let h=0;for(const ph of(list||[]).slice(0,2)){const im=await rpImg(ph);if(!im)continue;const ih=Math.min(150,cw*im.h/im.w),iw=ih*im.w/im.h;D.addImage(im.d,'JPEG',x,y,iw,ih,undefined,'FAST');y+=ih+6;h+=ih+6}return h+12};
+ for(const f of L){const d=f.fd;k.ensure(250);k.head(`${svyLab(f)}  ${inTitle(f)}`);k.para((d.fix||'Repair as needed')+(f.text&&f.text.trim()!==inTitle(f)?' ('+f.text.trim().replace(/\s+/g,' ')+')':''));
+  if(mode==='rep')k.para(`Completed ${d.done?ntDate(d.done):''}${d.by?' by '+d.by:''}.${d.tn?' '+d.tn:''}`);else k.para(`Location: ${f.plan?'pin '+svyLab(f)+' on the roof plan':'see notes'}. Budget ${money(+d.cost||0)}.  Fixed: ______   Date: ______   Tech: ____________`);
+  const y0=k.y,h1=await pic(f.photos,k.M,'BEFORE');let h2=0;if(mode==='rep'){k.y=y0;h2=await pic(d.after,k.M+cw+12,'AFTER')}k.y=y0+Math.max(h1,h2)+4}
+ return L.length}
+async function rpPDF(mode,b){const t0=b&&b.textContent;if(b){b.disabled=true;b.textContent='Creating…'}try{const k=await pdfKit(mode==='wo'?'Repair work order':'Repair report'),I=P.insp||{};
+ k.title(mode==='wo'?'Repair Work Order':'Roof Repair Completion Report',`${P.name}${P.address?' — '+P.address:''}`);
+ const L=rpList(),dn=L.filter(f=>f.fd.done);k.table([{w:k.CW*.32},{w:k.CW*.68}],[['Customer',P.client||''],['Inspection date',I.date?ntDate(I.date):''],[mode==='wo'?'Approved repairs':'Repairs completed',mode==='wo'?String(L.length):`${dn.length} of ${L.length}`],mode==='rep'?['Total',money(dn.reduce((s,f)=>s+(+f.fd.cost||0),0))]:['Approved budget',money(L.reduce((s,f)=>s+(+f.fd.cost||0),0))]].filter(r=>String(r[1]).trim()),{boldFirst:true});
+ if(mode==='wo')k.para('Find each numbered pin on the roof plan in TRG Takeoff (Inspection tab › Find on plan). Take an after photo of every repair and tap Mark fixed.');
+ const n=await rpPages(k,mode);if(!n){toast(mode==='wo'?'No approved repairs':'No repairs marked fixed yet');return}
+ await save(fname(P.name)+(mode==='wo'?' Repair work order ':' Repair photo report ')+todayStr()+'.pdf',k.done())}catch(e){toast('Could not create the PDF: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent=t0}}}
+function rpInvoice(){const dn=rpList().filter(f=>f.fd.done&&!f.fd.inv);if(!dn.length){toast('No fixed repairs left to invoice');return}
+ const v=blNew('once',dn.map(f=>({d:`${svyLab(f)} ${inTitle(f)}: ${(f.fd.fix||'Repair').replace(/\.$/,'')}`,q:1,u:'ls',p:+f.fd.cost||0})),'Roof repairs completed '+ntDate(todayStr()),{rp:dn.map(f=>f.id),rpPhotos:true});
+ dn.forEach(f=>f.fd.inv=v.id);P.bill.method=P.bill.method||'once';changed();setTab('bill');toast(`Invoice started with ${dn.length} repair${dn.length>1?'s':''}. Its PDF includes the before/after photos.`)}
+// invoice PDF: append the before/after pages for the repairs on that invoice
+invPDF=(f=>async function(v){const blob=await f.apply(this,arguments);if(!(v&&v.rp&&v.rp.length&&v.rpPhotos))return blob;try{
+  const k=await pdfKit('Repair photos');k.title('Repair Photos','Before and after, for the repairs on this invoice');const keep=new Set(v.rp),sv=P.survey;
+  const L=svyList().filter(x=>keep.has(x.id)),saveOk=rpList;rpList=()=>L;let n=0;try{n=await rpPages(k,'rep')}finally{rpList=saveOk}if(!n)return blob;
+  const Lb=await needPDFLib(),a=await Lb.PDFDocument.load(await blob.arrayBuffer()),b2=await Lb.PDFDocument.load(await k.done().arrayBuffer());(await a.copyPages(b2,b2.getPageIndices())).forEach(p=>a.addPage(p));
+  return new Blob([await a.save()],{type:'application/pdf'})}catch(e){console.warn('repair photos',e);return blob}})(invPDF);
+blRenderEd=(f=>function(x){const r=f.apply(this,arguments);try{if(x&&x.v&&x.v.rp&&x.v.rp.length&&$('blEd')&&!$('rpInvCk')){const d=document.createElement('label');d.style.cssText='display:flex;gap:8px;align-items:center;margin:6px 0';d.innerHTML=`<input type="checkbox" id="rpInvCk" style="width:20px;min-height:20px"${x.v.rpPhotos?' checked':''}> Add the before/after repair photos (${x.v.rp.length} item${x.v.rp.length>1?'s':''}) to the invoice PDF`;$('blEd').prepend(d);$('rpInvCk').onchange=e=>{x.v.rpPhotos=e.target.checked;changed()}}}catch(e){}return r})(blRenderEd);
+renderInsp=(f=>function(){const r=f.apply(this,arguments);try{renderRepairs()}catch(e){console.warn('repairs',e)}return r})(renderInsp);
+
+// ---- v2.29 Finances tab (Joe, Dec 21 2026): the whole company's billed, collected and A/R; year to date by month,
+// past years, and a forecast (open invoices by due date, won-job backlog by schedule, open bids weighted by win rate).
+// Cash = payments recorded on invoices / pay apps (date of payment). Billed = sent invoices and pay apps (invoice date).
+changed=(f=>function(){try{if(P&&P.status==='Won'&&!P.wonAt)P.wonAt=todayStr();if(P&&P.status!=='Won'&&P.wonAt)delete P.wonAt}catch(e){}return f.apply(this,arguments)})(changed);
+let finYear=null;
+function finWonDate(p){return p.wonAt||p.due||(p.created?new Date(p.created).toISOString().slice(0,10):'')}
+function finData(){const inv=[],pay=[],jobs=[];
+ for(const p of Object.values(projects||{})){let L=[];try{L=blLedger(p)}catch(e){}
+  let billed=0,paid=0;for(const x of L){if(!x.sentOk)continue;billed+=x.amt;paid+=x.paid;inv.push({p,x,date:x.date||'',amt:x.amt,bal:x.bal,due:x.due||x.date||''});for(const y of x.v.pays||[])pay.push({p,date:y.date||'',amt:+y.amt||0})}
+  let contract=0,act=0;if(p.status==='Won'){try{const sv=P;P=p;try{const s=jobSum(p,compute(p));contract=s.contract;act=s.act}finally{P=sv}}catch(e){contract=+(p.prop&&p.prop.base)||+p.total||0}}
+  jobs.push({p,billed,paid,contract,act,open:billed-paid,won:p.status==='Won',done:!!(p.jcost&&p.jcost.done)})}
+ return{inv,pay,jobs}}
+const finM=d=>String(d||'').slice(0,7),finY=d=>String(d||'').slice(0,4);
+function finWinRate(){const t0=new Date();t0.setFullYear(t0.getFullYear()-1);const c=t0.toISOString().slice(0,10);let w=0,l=0;for(const p of Object.values(projects||{})){const d=p.due||finWonDate(p);if(d<c)continue;if(p.status==='Won')w++;else if(p.status==='Lost')l++}return w+l>=3?w/(w+l):null}
+function finForecast(D){const now=todayStr(),m0=finM(now),M=[...Array(6)].map((_,i)=>{const d=new Date(now+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+i);return d.toISOString().slice(0,7)});
+ const row=()=>Object.fromEntries(M.map(m=>[m,0])),ar=row(),bl=row();let unsch=0,pipe=0,pipeN=0;
+ for(const x of D.inv){if(x.bal<=0.005)continue;const m=finM(x.due)<m0?m0:finM(x.due);if(m in ar)ar[m]+=x.bal;else ar[M[5]]+=x.bal}
+ for(const j of D.jobs){if(!j.won||j.done)continue;const rem=j.contract-j.billed;if(rem<=1)continue;const s=j.p.site&&j.p.site.sched;let end='';if(s&&s.start){const sv=P;P=j.p;try{end=schDates(j.p).end}catch(e){}finally{P=sv}}
+  if(end){const net=(j.p.prop||{}).type==='gc'?45:15;const m=finM(blAddDays(end,net));const mm=m<m0?m0:m;if(mm in bl)bl[mm]+=rem;else unsch+=rem}else unsch+=rem}
+ const wr=finWinRate();for(const p of Object.values(projects||{}))if(p.status==='Bidding'||p.status==='Submitted'){const t=+(p.prop&&p.prop.base)||+p.total||0;if(t>0){pipe+=t;pipeN++}}
+ return{M,ar,bl,unsch,pipe,pipeN,wr,wpipe:pipe*(wr??0.25)}}
+function finBars(series,labels,fmt){const ph=matchMedia('(max-width:760px)').matches,W=ph?400:720,H=ph?150:180,pad=34,n=labels.length,mx=Math.max(1,...series.flatMap(s=>s.v)),bw=(W-pad-10)/n,k=series.length,gw=bw*0.78/k;
+ return`<svg viewBox="0 0 ${W} ${H+26}" class="finsvg" role="img" aria-label="Monthly chart">${[0,.5,1].map(t=>`<line x1="${pad}" x2="${W}" y1="${H-t*(H-12)}" y2="${H-t*(H-12)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pad-4}" y="${H-t*(H-12)+4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".6">${fmt(mx*t)}</text>`).join('')}
+ ${labels.map((l,i)=>series.map((s,j)=>{const h=(s.v[i]/mx)*(H-12);return`<rect x="${pad+i*bw+bw*.11+j*gw}" y="${H-h}" width="${gw-2}" height="${Math.max(0,h)}" rx="2" fill="${s.c}"><title>${esc(s.n)} ${esc(l)}: ${money(s.v[i])}</title></rect>`}).join('')+`<text x="${pad+i*bw+bw/2}" y="${H+16}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".75">${esc(l)}</text>`).join('')}</svg>
+ <div class="finlg">${series.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('')}</div>`}
+function finK(v){return v>=1e6?'$'+(v/1e6).toFixed(1)+'M':v>=1e3?'$'+Math.round(v/1e3)+'k':'$'+Math.round(v)}
+function renderFin(){const el=$('finBody');if(!el)return;const D=finData(),now=todayStr(),cy=+now.slice(0,4);
+ const years=[...new Set([...D.inv.map(x=>finY(x.date)),...D.pay.map(x=>finY(x.date)),String(cy)])].filter(y=>/^\d{4}$/.test(y)).sort().reverse();if(!finYear||!years.includes(String(finYear)))finYear=cy;const Y=String(finYear),ytd=Y===String(cy);
+ const inY=d=>finY(d)===Y&&(!ytd||d<=now);const billed=D.inv.filter(x=>inY(x.date)).reduce((s,x)=>s+x.amt,0),coll=D.pay.filter(x=>inY(x.date)).reduce((s,x)=>s+x.amt,0);
+ const A=arData().T,wonY=D.jobs.filter(j=>j.won&&finY(finWonDate(j.p))===Y),wonV=wonY.reduce((s,j)=>s+j.contract,0);
+ const bidsY=Object.values(projects||{}).filter(p=>finY(p.due||finWonDate(p))===Y&&p.status!=='Bidding'),wl=bidsY.filter(p=>p.status==='Won').length,ll=bidsY.filter(p=>p.status==='Lost').length;
+ const dso=(()=>{const xs=[];for(const x of D.inv)for(const y of x.x.v.pays||[]){if(finY(y.date)!==Y)continue;const d=(new Date(y.date)-new Date(x.date))/864e5;if(d>=0&&d<400)xs.push([d,+y.amt||0])}const w=xs.reduce((s,a)=>s+a[1],0);return w?Math.round(xs.reduce((s,a)=>s+a[0]*a[1],0)/w):null})();
+ const ML=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],mb=ML.map((_,i)=>Y+'-'+String(i+1).padStart(2,'0'));
+ const bm=mb.map(m=>D.inv.filter(x=>finM(x.date)===m).reduce((s,x)=>s+x.amt,0)),cm=mb.map(m=>D.pay.filter(x=>finM(x.date)===m).reduce((s,x)=>s+x.amt,0)),pY=String(+Y-1),pm=mb.map(m=>D.pay.filter(x=>finM(x.date)===pY+m.slice(4)).reduce((s,x)=>s+x.amt,0));
+ const hist=years.map(y=>{const b=D.inv.filter(x=>finY(x.date)===y).reduce((s,x)=>s+x.amt,0),c=D.pay.filter(x=>finY(x.date)===y).reduce((s,x)=>s+x.amt,0),w=D.jobs.filter(j=>j.won&&finY(finWonDate(j.p))===y),bs=Object.values(projects||{}).filter(p=>finY(p.due||finWonDate(p))===y&&p.status!=='Bidding'),ww=bs.filter(p=>p.status==='Won').length,lw=bs.filter(p=>p.status==='Lost').length;return{y,b,c,wv:w.reduce((s,j)=>s+j.contract,0),wn:w.length,wr:ww+lw?ww/(ww+lw):null}});
+ const F=finForecast(D),fm=F.M.map(m=>{const d=new Date(m+'-15T12:00:00');return d.toLocaleDateString('en-US',{month:'short',year:'2-digit'})});
+ const J=D.jobs.filter(j=>j.won&&(j.billed||j.contract)).sort((a,b)=>b.contract-a.contract);
+ el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px"><h2 class="finh" style="font-size:34px;flex:1">Finances</h2><label class="note" style="display:flex;gap:6px;align-items:center">Year<select id="finY">${years.map(y=>`<option${y===Y?' selected':''}>${y}</option>`).join('')}</select></label><button id="finCsv">Download (Excel CSV)</button></div>
+ <div class="stats finst"><div class="st"><span>Billed ${ytd?'YTD':Y}</span><b>${money(billed)}</b></div><div class="st"><span>Collected ${ytd?'YTD':Y}</span><b>${money(coll)}</b></div><div class="st"><span>Open A/R now</span><b>${money(A.owed)}</b></div><div class="st${A.b30+A.b60+A.b90+A.b90p>0?' late':''}"><span>Past due now</span><b>${money(A.b30+A.b60+A.b90+A.b90p)}</b></div><div class="st"><span>Jobs won ${Y}</span><b>${wonY.length} · ${money(wonV)}</b></div><div class="st"><span>Win rate ${Y}</span><b>${wl+ll?Math.round(wl/(wl+ll)*100)+'%':'–'}</b></div><div class="st"><span>Avg. days to get paid</span><b>${dso??'–'}</b></div></div>
+ <div class="card"><h3>By month, ${Y}</h3>${finBars([{n:'Billed',c:'#c9a227',v:bm},{n:'Collected',c:'#2b2b2b',v:cm},{n:'Collected '+pY,c:'#b9b9b9',v:pm}],ML,finK)}
+  <div class="finT"><table class="jt"><tr><th></th>${ML.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr><tr><td>Billed</td>${bm.map(v=>`<td>${v?finK(v):''}</td>`).join('')}<td><b>${money(bm.reduce((a,b)=>a+b,0))}</b></td></tr><tr><td>Collected</td>${cm.map(v=>`<td>${v?finK(v):''}</td>`).join('')}<td><b>${money(cm.reduce((a,b)=>a+b,0))}</b></td></tr><tr><td>Collected ${pY}</td>${pm.map(v=>`<td>${v?finK(v):''}</td>`).join('')}<td>${money(pm.reduce((a,b)=>a+b,0))}</td></tr></table></div></div>
+ <div class="card"><h3>Forecast: cash expected</h3>${finBars([{n:'Open invoices (by due date)',c:'#2b2b2b',v:F.M.map(m=>F.ar[m])},{n:'Won jobs not yet billed (by schedule)',c:'#c9a227',v:F.M.map(m=>F.bl[m])}],fm,finK)}
+  <table class="jt"><tr><td>Open invoices, next 6 months</td><td>${money(Object.values(F.ar).reduce((a,b)=>a+b,0))}</td></tr><tr><td>Scheduled backlog (won, not billed), next 6 months</td><td>${money(Object.values(F.bl).reduce((a,b)=>a+b,0))}</td></tr><tr><td>Won but not scheduled yet (set dates on the Jobsite tab)</td><td>${money(F.unsch)}</td></tr><tr><td>Open bids (${F.pipeN}) ${money(F.pipe)} × ${F.wr!=null?Math.round(F.wr*100)+'% win rate (last 12 months)':'25% (not enough won/lost bids yet)'}</td><td><b>${money(F.wpipe)}</b></td></tr></table>
+  <p class="note" style="margin:6px 0 0">Backlog is expected at the job’s scheduled finish plus payment terms (net 15 owner, about 45 days for GC pay apps). Open bids are weighted, not dated.</p></div>
+ <div class="card"><h3>History</h3><table class="jt fint"><tr><th>Year</th><th>Billed</th><th>Collected</th><th>Jobs won</th><th>Win rate</th></tr>${hist.map(h=>`<tr><td>${h.y}</td><td>${money(h.b)}</td><td>${money(h.c)}</td><td>${h.wn} · ${money(h.wv)}</td><td>${h.wr!=null?Math.round(h.wr*100)+'%':'–'}</td></tr>`).join('')}</table></div>
+ <div class="card"><h3>Won jobs</h3>${J.length?`<div class="finT"><table class="jt fint"><tr><th>Job</th><th>Contract</th><th>Billed</th><th>Collected</th><th>Open A/R</th><th>Left to bill</th><th>Cost to date</th><th></th></tr>${J.map(j=>`<tr><td><button class="linkb" data-fj="${esc(j.p.id)}">${esc(j.p.name)}</button></td><td>${money(j.contract)}</td><td>${money(j.billed)}</td><td>${money(j.paid)}</td><td>${money(j.open)}</td><td>${money(Math.max(0,j.contract-j.billed))}</td><td>${j.act?money(j.act):''}</td><td>${j.done?'Done':''}</td></tr>`).join('')}</table></div>`:'<p class="note">No won jobs yet. Mark a bid Won to track it here.</p>'}</div>`;
+ $('finY').onchange=e=>{finYear=+e.target.value;renderFin()};
+ el.querySelectorAll('[data-fj]').forEach(b=>b.onclick=async()=>{await openProject(b.dataset.fj);if(P&&P.id===b.dataset.fj)setTab('bill')});
+ $('finCsv').onclick=()=>{const q=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const rows=[['TRG Takeoff finances',Y],[],['Month','Billed','Collected','Collected '+pY],...ML.map((m,i)=>[m,bm[i].toFixed(2),cm[i].toFixed(2),pm[i].toFixed(2)]),[],['Year','Billed','Collected','Jobs won','Won $','Win rate'],...hist.map(h=>[h.y,h.b.toFixed(2),h.c.toFixed(2),h.wn,h.wv.toFixed(2),h.wr!=null?Math.round(h.wr*100)+'%':'']),[],['Forecast month','Open invoices','Scheduled backlog'],...F.M.map(m=>[m,F.ar[m].toFixed(2),F.bl[m].toFixed(2)]),['Unscheduled backlog','',F.unsch.toFixed(2)],['Weighted open bids','',F.wpipe.toFixed(2)],[],['Job','Contract','Billed','Collected','Open A/R','Cost to date'],...J.map(j=>[j.p.name,j.contract.toFixed(2),j.billed.toFixed(2),j.paid.toFixed(2),j.open.toFixed(2),(j.act||0).toFixed(2)])];save('TRG finances '+Y+'.csv',rows.map(r=>r.map(q).join(',')).join('\r\n'))}}
+
+$('plist').addEventListener('change',e=>{const s=e.target.closest('[data-a=status]');if(!s)return;const p=projects[s.closest('.pc').dataset.id];if(!p)return;if(s.value==='Won'&&!p.wonAt)p.wonAt=todayStr();if(s.value!=='Won')delete p.wonAt},true);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
@@ -3070,7 +3194,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite: schedule, logs, orders'],['bill','Billing & invoices'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite: schedule, logs, orders'],['bill','Billing & invoices'],['fin','Finances (whole company)'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
