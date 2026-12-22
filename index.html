@@ -532,7 +532,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.36.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.36.1</div><div hidden></div>
 </section>
 
 <style>
@@ -3657,6 +3657,13 @@ function netRedue(p){p=p||P;let n=0;for(const v of (p.bill&&p.bill.inv)||[])if(!
 document.addEventListener('change',e=>{const t=e.target;if(!t||!P)return;
  if(t.id==='blNetSel'){P.bill=P.bill||{};if(t.value==='')delete P.bill.net;else P.bill.net=+t.value;const n=netRedue();changed();renderBilling();toast(`Terms: ${netLbl(blNet())}${n?` · ${n} unsent invoice due date${n>1?'s':''} updated`:''}`);return}
  if(t.id==='blNetO'||t.id==='blNetG'){BRAND[t.id==='blNetO'?'netOwner':'netGC']=+t.value;writeDoc('settings/brand',clone(BRAND));const n=netRedue();changed();renderBilling();toast('Company default terms saved'+(n?` · ${n} unsent due date${n>1?'s':''} updated`:''))}},true);
+
+// ---- v2.36.1 Who am I (Joe's PC showed no Finances/Team tabs; the office@ OneDrive account is named "Samantha"). The Bids page footer
+// shows the sign-in the app matched and the role it gave, on the exe and the phone/web app, so a wrong role is easy to spot.
+function whoLine(){let el=$('whoLine');if(!el){const v=$('appVer');if(!v)return;el=document.createElement('div');el.id='whoLine';el.className='note';el.style.cssText='text-align:center;margin:2px 0 0;opacity:.75;font-size:12px';v.after(el)}
+ let ids=[];try{ids=roleIds()}catch(e){}const r=(()=>{try{return roleCur()}catch(e){return''}})(),nm=(typeof ROLES!=='undefined'&&ROLES[r]&&ROLES[r][0])||r||'Owner';
+ const em=ids.find(x=>x.includes('@'))||ids[0]||'';el.textContent=em?`Signed in as ${em} · ${nm}`:`Role: ${nm}`;el.title=ids.length?'Sign-ins this device reports: '+ids.join(', '):''}
+renderProjects=(f=>function(){const r=f.apply(this,arguments);try{whoLine()}catch(e){}return r})(renderProjects);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
