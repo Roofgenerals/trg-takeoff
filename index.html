@@ -400,6 +400,9 @@ nav button[data-tab="docs"]::before,nav button[data-tab="conds"]::before{content
  #pmore .pm-in{position:absolute;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));background:#fff;color:#111;border-radius:14px;padding:8px;display:grid;gap:6px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
  #pmore button{min-height:50px;font-size:17px;font-weight:600;text-align:left;padding:0 16px;border-radius:10px;background:#f2f2ef;border:0;color:#111}
  #pmore .pm-x{text-align:center;background:#111;color:#c9a227}
+ #pmore .pm-in{grid-template-columns:1fr 1fr;max-height:calc(100dvh - 86px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ #pmore button{font-size:15.5px;padding:0 12px;line-height:1.2}
+ #pmore .pm-x{grid-column:1/-1}
  #odBar{bottom:calc(66px + env(safe-area-inset-bottom))!important}
  #tchBar{bottom:calc(76px + env(safe-area-inset-bottom))!important}
  #tkFull{display:flex;flex:0 0 auto;order:-2;width:46px;height:42px;border-radius:8px;border:0;background:#111;align-items:center;justify-content:center;padding:0}
@@ -516,7 +519,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   </form>
   <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
   <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><button id="qbAll" title="QuickBooks Online invoice import file for every job">QuickBooks export</button><button id="crwTop" title="Set up crews and who is on them">Crews</button><button id="rolesB" title="Who sees which tabs">Team &amp; roles</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
-  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.29.2</div><div hidden></div>
+  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.30.0</div><div hidden></div>
 </section>
 
 <style>
@@ -733,7 +736,7 @@ tr.grp td{background:var(--blk);color:var(--gold);font-family:"Barlow Condensed"
           <div class="btns">
             <button id="dlXls" class="pri">Estimate workbook (Excel)</button>
             <button id="dlEst">Download estimate (CSV)</button>
-            <button id="goOrder">Material order…</button><button id="dlOrder">Download material order (CSV)</button>
+            <button id="goOrder">Material order…</button><button id="dlOrder">Download material order (CSV)</button><button id="prodB2">Production work order PDF</button>
             <button id="cpOrder">Copy material list</button>
             <button id="cpScope">Copy scope summary</button>
             <button id="cpBidDay" data-feat="bidday">Copy bid-day summary</button>
@@ -1658,13 +1661,13 @@ function tapVec(a,tr,o){o=o||{};const G=tr.grid,s=scO(a);if(!G||!s)return'';cons
 function tapSVG(a,tr){const G=tr.grid,pp=pairs(a.pts);const[bx,by,bw,bh]=tr.box,pad=Math.max(bw,bh)*.03;
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bx-pad} ${by-pad} ${bw+2*pad} ${bh+2*pad}" width="${Math.round(2800*(bw+2*pad)/Math.max(bw,bh))}" height="${Math.round(2800*(bh+2*pad)/Math.max(bw,bh))}"><rect x="${bx-pad}" y="${by-pad}" width="${bw+2*pad}" height="${bh+2*pad}" fill="#fff"/><defs><clipPath id="cp"><polygon points="${pp.map(p=>p.join(',')).join(' ')}"/></clipPath></defs><image href="${tr.url}" x="${bx}" y="${by}" width="${bw}" height="${bh}" preserveAspectRatio="none" style="image-rendering:pixelated" clip-path="url(#cp)"/>${tapVec(a,tr)}${tapCrkSVG(tr,scO(a))}${P.lines.filter(l=>l.plan===a.plan&&l.page===a.page&&/^curb/.test(l.cond||"")&&l.pts&&l.pts.length>=4).map(l=>`<polyline points="${pairs(l.pts).map(q=>q.join(",")).join(" ")}" fill="#fff" stroke="#111" stroke-width="${Math.max(bw,bh)/700}"/>`).join("")}<polygon points="${pp.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#8a6d0f" stroke-width="${Math.max(bw,bh)/500}"/></svg>`}
 function svgPng(svg){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{const cv=document.createElement('canvas');cv.width=im.naturalWidth||im.width;cv.height=im.naturalHeight||im.height;const x=cv.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(im,0,0);res({d:cv.toDataURL('image/png'),w:cv.width,h:cv.height})}catch(e){rej(e)}};im.onerror=rej;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
-async function tapPDF(onlyId){if(!P)return;const list=P.areas.filter(a=>!a.deduct&&a.taper&&a.taper.on&&(!onlyId||a.id===onlyId)).map(a=>({a,tr:taperCalc(a)})).filter(x=>x.tr&&!x.tr.err);
- if(!list.length){toast('Turn on tapered insulation for a traced roof area first');return}
+async function tapPDF(onlyId,kit){if(!P)return;const list=P.areas.filter(a=>!a.deduct&&a.taper&&a.taper.on&&(!onlyId||a.id===onlyId)).map(a=>({a,tr:taperCalc(a)})).filter(x=>x.tr&&!x.tr.err);
+ if(!list.length){if(kit)return 0;toast('Turn on tapered insulation for a traced roof area first');return}
  // the diagram and tables need async image work, so build them after the headers
  const pages=[];for(const{a,tr}of list)pages.push({a,tr,img:tr.crkOnly?(tr.ck.length?await svgPng(crkDiagSVG(a,tr)).catch(()=>null):null):tr.url&&tr.grid?await svgPng(tapSVG(a,tr)).catch(()=>null):null});
  // rebuild cleanly: one area per page set
- const k2=await pdfKit('Tapered layout'),D=k2.d;
- pages.forEach(({a,tr,img},ai)=>{if(ai){D.addPage();k2.header()}if(tr.crkOnly){crkPdfPage(k2,a,tr,img);return}const t=a.taper||{},G=tr.grid,xy=tr.xy,ftb=tapFT(t),L=+a.layers||0;
+ const k2=kit||await pdfKit('Tapered layout'),D=k2.d;
+ pages.forEach(({a,tr,img},ai)=>{if(ai||kit){D.addPage();k2.header()}if(tr.crkOnly){crkPdfPage(k2,a,tr,img);return}const t=a.taper||{},G=tr.grid,xy=tr.xy,ftb=tapFT(t),L=+a.layers||0;
   k2.title('Tapered Insulation Layout',`${P.name}  —  ${a.name}`);
   k2.table([{w:170},{w:k2.CW-170}],[['System',xy?'¼″ per ft: X and Y panels with flat fill':`${inch(G?G.slope:+t.slope)} per ft, custom panels`],['Drains to',[tr.drains?tr.drains+' drain/scupper point'+(tr.drains>1?'s':''):'',tr.edges?tr.edges+' low edge'+(tr.edges>1?'s':''):''].filter(Boolean).join(' + ')||'Entered average'],['Thickness',tr.manual?`Average ${inch(tr.avg)} (entered)`:`${inch(tr.mn)} at drains → ${inch(tr.mx)} high point · average ${inch(tr.avg)}`],['Base layer',L?`${L} × ${inch(insT(a))} flat polyiso${a.cover?', plus cover board':''}`:'None'],['Average total R',`≈ R-${num(tr.avg*5.7+L*(LTTR[insT(a)]||15)+(a.cover?(a.cover==='dens'?.56:2.5):0),1)}`],['Area',num(areaSF(a))+' SF']],{boldFirst:true});
   if(img){const mw=k2.CW,mh=380,sc=Math.min(mw/img.w,mh/img.h),w=img.w*sc,h=img.h*sc;k2.ensure(h+40);k2.y+=8;D.addImage(img.d,'PNG',k2.M+(mw-w)/2,k2.y,w,h,undefined,'FAST');k2.y+=h+10;
@@ -1683,7 +1686,7 @@ async function tapPDF(onlyId){if(!P)return;const list=P.areas.filter(a=>!a.deduc
   k2.table([{w:k2.CW-200},{w:100,a:'r'},{w:100,a:'r'}],rowsB,{head:['Item','Area','Quantity']});
   const fz=tapFast(a,tr);if(fz){k2.head('Insulation fasteners by length');k2.para(`Through ${inch(fz.base)} of base and cover plus the tapered stack, ${tapDeckPen()}″ into the deck. Total ${num(fz.tot)} fasteners and plates for this area, split by where they land.`);const pr=[];for(let q=0;q<fz.rows.length;q+=3){const r3=[];for(let z=0;z<3;z++){const e=fz.rows[q+z];r3.push(e?`${e[0]}″`:'',e?num(e[1]):'')}pr.push(r3)}const cw=k2.CW/3;k2.table([{w:cw*.45},{w:cw*.55,a:'r'},{w:cw*.45},{w:cw*.55,a:'r'},{w:cw*.45},{w:cw*.55,a:'r'}],pr,{head:['Length','Qty','Length','Qty','Length','Qty']})}
   k2.para('Estimating layout generated from the traced roof area and drain locations. Have the tapered supplier confirm the final shop drawing before ordering.',8.5)});
- const blob=k2.done();await save(fname(P.name)+' tapered layout.pdf',blob)}
+ if(kit)return list.length;const blob=k2.done();await save(fname(P.name)+' tapered layout.pdf',blob)}
 
 /* ---------- v2.9 tapered: curb crickets, board joints + hip lines, spot thicknesses, max-thickness check ---------- */
 const CRK_S=0.5;
@@ -2856,13 +2859,16 @@ async function rpImg(ph){const u=await svySrc(ph);if(!u)return null;let d=u;if(!
 async function rpPages(k,mode){const L=rpList().filter(f=>mode==='wo'||f.fd.done),I=P.insp||{};const D=k.d,cw=(k.CW-12)/2;
  const pic=async(list,x,lab)=>{let y=k.y;D.setFont('helvetica','bold');D.setFontSize(8.5);D.setTextColor(90);D.text(lab,x,y+8);y+=12;let h=0;for(const ph of(list||[]).slice(0,2)){const im=await rpImg(ph);if(!im)continue;const ih=Math.min(150,cw*im.h/im.w),iw=ih*im.w/im.h;D.addImage(im.d,'JPEG',x,y,iw,ih,undefined,'FAST');y+=ih+6;h+=ih+6}return h+12};
  for(const f of L){const d=f.fd;k.ensure(250);k.head(`${svyLab(f)}  ${inTitle(f)}`);k.para((d.fix||'Repair as needed')+(f.text&&f.text.trim()!==inTitle(f)?' ('+f.text.trim().replace(/\s+/g,' ')+')':''));
-  if(mode==='rep')k.para(`Completed ${d.done?ntDate(d.done):''}${d.by?' by '+d.by:''}.${d.tn?' '+d.tn:''}`);else k.para(`Location: ${f.plan?'pin '+svyLab(f)+' on the roof plan':'see notes'}. Budget ${money(+d.cost||0)}.  Fixed: ______   Date: ______   Tech: ____________`);
+  if(mode==='rep')k.para(`Completed ${d.done?ntDate(d.done):''}${d.by?' by '+d.by:''}.${d.tn?' '+d.tn:''}`);else k.para(`Location: ${f.plan?'pin '+svyLab(f)+' on the roof plan':'see notes'}.  Fixed: ______   Date: ______   Tech: ____________`);
   const y0=k.y,h1=await pic(f.photos,k.M,'BEFORE');let h2=0;if(mode==='rep'){k.y=y0;h2=await pic(d.after,k.M+cw+12,'AFTER')}k.y=y0+Math.max(h1,h2)+4}
  return L.length}
 async function rpPDF(mode,b){const t0=b&&b.textContent;if(b){b.disabled=true;b.textContent='Creating…'}try{const k=await pdfKit(mode==='wo'?'Repair work order':'Repair report'),I=P.insp||{};
  k.title(mode==='wo'?'Repair Work Order':'Roof Repair Completion Report',`${P.name}${P.address?' — '+P.address:''}`);
- const L=rpList(),dn=L.filter(f=>f.fd.done);k.table([{w:k.CW*.32},{w:k.CW*.68}],[['Customer',P.client||''],['Inspection date',I.date?ntDate(I.date):''],[mode==='wo'?'Approved repairs':'Repairs completed',mode==='wo'?String(L.length):`${dn.length} of ${L.length}`],mode==='rep'?['Total',money(dn.reduce((s,f)=>s+(+f.fd.cost||0),0))]:['Approved budget',money(L.reduce((s,f)=>s+(+f.fd.cost||0),0))]].filter(r=>String(r[1]).trim()),{boldFirst:true});
- if(mode==='wo')k.para('Find each numbered pin on the roof plan in TRG Takeoff (Inspection tab › Find on plan). Take an after photo of every repair and tap Mark fixed.');
+ const L=rpList(),dn=L.filter(f=>f.fd.done);k.table([{w:k.CW*.32},{w:k.CW*.68}],[['Customer',P.client||''],['Inspection date',I.date?ntDate(I.date):''],[mode==='wo'?'Approved repairs':'Repairs completed',mode==='wo'?String(L.length):`${dn.length} of ${L.length}`],mode==='rep'?['Total',money(dn.reduce((s,f)=>s+(+f.fd.cost||0),0))]:['','']].filter(r=>String(r[1]).trim()),{boldFirst:true});
+ if(mode==='wo'){k.para('Each repair has a numbered pin on the roof plan below (also in TRG Takeoff: Inspection tab, Find on plan). Take an after photo of every repair and tap Mark fixed.');
+  // v2.30: the pinned roof plan sheets (only approved repairs shown as pins)
+  const keep=new Set(L.map(f=>f.id)),sheets=[...new Set(L.filter(f=>f.plan&&f.pt).map(f=>f.plan+'|'+f.page))],sv=svyList;svyList=()=>sv().filter(x=>keep.has(x.id));
+  try{for(const sh of sheets){const[pid,pn]=sh.split('|');try{const cv=await markupCanvas(pid,+pn),im=cv.toDataURL('image/jpeg',.82),mw=k.CW,mh=470,sc=Math.min(mw/cv.width,mh/cv.height);k.ensure(cv.height*sc+30);k.y+=6;k.d.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+12}catch(e){console.warn('repair plan',e)}}}finally{svyList=sv}}
  const n=await rpPages(k,mode);if(!n){toast(mode==='wo'?'No approved repairs':'No repairs marked fixed yet');return}
  await save(fname(P.name)+(mode==='wo'?' Repair work order ':' Repair photo report ')+todayStr()+'.pdf',k.done())}catch(e){toast('Could not create the PDF: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent=t0}}}
 function rpInvoice(){const dn=rpList().filter(f=>f.fd.done&&!f.fd.inv);if(!dn.length){toast('No fixed repairs left to invoice');return}
@@ -3025,6 +3031,45 @@ function renderTeam(){const el=$('teamBody');if(!el)return;if(roleCur()!=='owner
  $('tmCrews').onclick=()=>crewsDlg()}
 
 $('rolesB').onclick=()=>setTab('team');$('crwTop').onclick=()=>roleCur()==='owner'?setTab('team'):crewsDlg();
+// ---- v2.30 Production work order (Joe, Dec 21 2026): one PDF for the crew. Job info, crew and schedule, scope and roof
+// assembly by area, flashings and penetrations, material list (quantities only), then every marked-up roof plan sheet, then the
+// tapered layout for each tapered section (tapPDF drawing into this PDF). No prices anywhere.
+function prodSheets(){const s=new Set();for(const o of[...(P.areas||[]),...(P.lines||[]),...(P.counts||[])])if(o.plan&&o.page&&o.pts&&o.pts.length)s.add(o.plan+'|'+o.page);return[...s]}
+function prodScope(){const A=[],F=[],C=[];
+ for(const a of P.areas){const sf=areaSF(a);if(!sf)continue;if(a.deduct){A.push([a.name,'Deduct '+num(sf)+' SF (opening, not roofed)']);continue}let tr=null;try{tr=a.taper&&a.taper.on?taperCalc(a):null}catch(e){}
+  const bits=[];try{bits.push(memPhrase(a))}catch(e){bits.push(condOf('area',a).name)}
+  if(+a.tear)bits.push(`Tear off ${a.tear} existing roof layer${a.tear>1?'s':''} to the deck`);else if(+a.exIns)bits.push(`Keep ${a.exIns}″ existing insulation`);
+  if(a.tb)bits.push('½″ DensDeck thermal barrier on the deck');if(+a.layers)bits.push(`${a.layers} layer${a.layers>1?'s':''} of ${insT(a)}″ polyiso`);
+  if(tr&&!tr.err)bits.push(tr.crkOnly?'Tapered crickets between drains (see tapered pages)':`Tapered polyiso${tr.manual?'':`, ${inch(tr.mn)} at drains to ${inch(tr.mx)}`} (see tapered pages)`);
+  if(a.cover)bits.push((a.cover==='dens'?'½″ DensDeck Prime':'½″ HD')+' cover board');
+  A.push([a.name+'\n'+num(sf)+' SF',bits.filter(Boolean).join('\n')])}
+ const lt={};for(const l of P.lines){const n=lineLF(l);if(!n)continue;const c=condOf('line',l),k=c.id+':'+(c.h!=null?(+l.h||0):'');lt[k]=lt[k]||{c,h:l.h,n:0};lt[k].n+=n}
+ for(const v of Object.values(lt))F.push([v.c.name+(v.c.h!=null&&+v.h?`, ${num(v.h,1)}′ high`:''),num(v.n)+' LF']);
+ const ctt={};for(const ct of P.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct);ctt[c.id]=ctt[c.id]||{c,n:0};ctt[c.id].n+=n}
+ for(const v of Object.values(ctt))C.push([v.c.name,num(v.n)+' ea']);return{A,F,C}}
+async function prodPDF(b){if(!P)return;const t0=b&&b.textContent;if(b){b.disabled=true;b.textContent='Creating…'}
+ try{const k=await pdfKit('Production work order'),D=k.d,s=(P.site&&P.site.sched)||{};let sd={days:[],end:''};try{if(s.start)sd=schDates(P)}catch(e){}
+  k.title('Production Work Order',`${P.name}${P.address?' — '+P.address:''}`);
+  const ct=(P.contacts||[]).find(c=>/site|super|owner|manager|facilit/i.test(c.role||''))||(P.contacts||[])[0];let hrs=0;try{hrs=Math.round(compute(P).hrs||0)}catch(e){}
+  k.table([{w:k.CW*.3},{w:k.CW*.7}],[['Customer / GC',P.client||''],['Job address',P.address||''],['Crew / foreman',s.lead||''],['Start',s.start?fmtD(s.start):'Not scheduled yet'],['Finish (planned)',sd.end?fmtD(sd.end)+` · ${sd.days.filter(x=>!x.rain).length} work days`:''],['Estimated man-hours',hrs?num(hrs):''],['Deck',(()=>{const d=(P.job||{}).deck;return d&&DECKN[d]?DECKN[d][0].toUpperCase()+DECKN[d].slice(1):''})()],['Site contact',ct?[ct.name,ct.role,ct.phone,ct.email].filter(Boolean).join(' · '):''],['Total roof area',num(P.areas.filter(a=>!a.deduct).reduce((t,a)=>t+areaSF(a),0)-P.areas.filter(a=>a.deduct).reduce((t,a)=>t+areaSF(a),0))+' SF']].filter(r=>String(r[1]).trim()),{boldFirst:true});
+  if(s.note){k.head('Schedule and site notes');k.para(s.note)}
+  const S=prodScope();if(S.A.length){k.ensure(110);k.head('Scope by roof area');k.table([{w:k.CW*.27},{w:k.CW*.73}],S.A,{head:['Area','Roof assembly and work']})}
+  if(S.F.length){k.ensure(90);k.head('Flashings and sheet metal');k.table([{w:k.CW*.78},{w:k.CW*.22,a:'r'}],S.F,{head:['Item','Quantity']})}
+  if(S.C.length){k.ensure(90);k.head('Penetrations, drains and counts');k.table([{w:k.CW*.78},{w:k.CW*.22,a:'r'}],S.C,{head:['Item','Quantity']})}
+  let ol=[];try{ol=orderList()}catch(e){}if(ol.length){k.ensure(90);k.head('Material list');k.table([{w:k.CW*.7},{w:k.CW*.15,a:'r'},{w:k.CW*.15}],ol.map(r=>[String(r[0]),num(+r[1]||0,2).replace(/\.00$/,''),String(r[2]||'')]),{head:['Material','Qty','Unit']});k.para('Quantities include the estimate’s waste. Check deliveries against the purchase orders on the Jobsite tab.',8.5)}
+  k.head('Foreman sign-off');k.para('Roof areas, flashings and penetrations above completed, roof watertight at the end of each day, site cleaned.');k.y+=14;D.setDrawColor(120);D.setLineWidth(.6);D.line(k.M,k.y,k.M+k.CW*.55,k.y);D.line(k.M+k.CW*.65,k.y,k.M+k.CW,k.y);k.y+=11;D.setFontSize(8.5);D.setTextColor(90);D.text('Foreman',k.M,k.y);D.text('Date',k.M+k.CW*.65,k.y);k.y+=10;
+  // marked-up roof plan sheets, one page each (inspection pins left off)
+  const sheets=prodSheets(),svSave=svyList;let nPlan=0;svyList=()=>[];
+  try{for(const sh of sheets){const[pid,pn]=sh.split('|');let cv=null;try{cv=await markupCanvas(pid,+pn)}catch(e){console.warn('plan sheet',e)}if(!cv)continue;
+   D.addPage();k.header();const plan=P.plans.find(p=>p.id===pid);k.title('Roof Plan',`${plan?plan.name:'Plan'}${P.plans.find(p=>p.id===pid)&&(plan.pages||1)>1?' · page '+pn:''}`);
+   const im=cv.toDataURL('image/jpeg',.85),mw=k.CW,mh=k.PH-k.y-70,sc=Math.min(mw/cv.width,mh/cv.height);D.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+8;nPlan++}}finally{svyList=svSave}
+  // tapered layout for each tapered section
+  let nTap=0;try{nTap=await tapPDF(null,k)||0}catch(e){console.warn('tapered pages',e)}
+  await save(fname(P.name)+' production work order.pdf',k.done());toast(`Production work order: ${nPlan} roof plan sheet${nPlan===1?'':'s'}${nTap?`, ${nTap} tapered section${nTap>1?'s':''}`:''}`)}
+ catch(e){toast('Could not create the work order: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent=t0}}}
+renderSched=(f=>function(){f.apply(this,arguments);try{const bt=document.querySelector('#stSch .btns');if(bt&&!$('prodB')){const b=document.createElement('button');b.id='prodB';b.className='pri';b.textContent='Production work order PDF';b.onclick=()=>prodPDF(b);bt.prepend(b);}}catch(e){}})(renderSched);
+
+$('prodB2').onclick=()=>prodPDF($('prodB2'));
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
@@ -3328,7 +3373,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite: schedule, logs, orders'],['bill','Billing & invoices'],['fin','Finances (whole company)'],['team','Team: people, roles, crews'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite'],['bill','Billing'],['fin','Finances'],['team','Team & crews'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
