@@ -519,7 +519,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   </form>
   <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
   <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><button id="qbAll" title="QuickBooks Online invoice import file for every job">QuickBooks export</button><button id="crwTop" title="Set up crews and who is on them">Crews</button><button id="rolesB" title="Who sees which tabs">Team &amp; roles</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
-  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.34.0</div><div hidden></div>
+  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.35.0</div><div hidden></div>
 </section>
 
 <style>
@@ -2859,8 +2859,8 @@ async function rpImg(ph){const u=await svySrc(ph);if(!u)return null;let d=u;if(!
 async function rpPages(k,mode){const L=rpList().filter(f=>mode==='wo'||f.fd.done),I=P.insp||{};const D=k.d,cw=(k.CW-12)/2;
  const pic=async(list,x,lab)=>{let y=k.y;D.setFont('helvetica','bold');D.setFontSize(8.5);D.setTextColor(90);D.text(lab,x,y+8);y+=12;let h=0;for(const ph of(list||[]).slice(0,2)){const im=await rpImg(ph);if(!im)continue;const ih=Math.min(150,cw*im.h/im.w),iw=ih*im.w/im.h;D.addImage(im.d,'JPEG',x,y,iw,ih,undefined,'FAST');y+=ih+6;h+=ih+6}return h+12};
  for(const f of L){const d=f.fd;k.ensure(250);k.head(`${svyLab(f)}  ${inTitle(f)}`);k.para((d.fix||'Repair as needed')+(f.text&&f.text.trim()!==inTitle(f)?' ('+f.text.trim().replace(/\s+/g,' ')+')':''));
-  if(mode==='rep')k.para(`Completed ${d.done?ntDate(d.done):''}${d.by?' by '+d.by:''}.${d.tn?' '+d.tn:''}`);else k.para(`Location: ${f.plan?'pin '+svyLab(f)+' on the roof plan':'see notes'}.  Fixed: ______   Date: ______   Tech: ____________`);
-  const y0=k.y,h1=await pic(f.photos,k.M,'BEFORE');let h2=0;if(mode==='rep'){k.y=y0;h2=await pic(d.after,k.M+cw+12,'AFTER')}k.y=y0+Math.max(h1,h2)+4}
+  if(mode==='rep')k.para(`Completed ${d.done?ntDate(d.done):''}${d.by?' by '+d.by:''}.${d.tn?' '+d.tn:''}`);else k.para(`Location: ${f.plan?(f.ln?'run '+svyLab(f)+' ('+num(svyLF(f))+' LF, solid line with end bars)':'pin '+svyLab(f))+' on the roof plan and in the close-up':'see notes'}.  Fixed: ______   Date: ______   Tech: ____________`);
+  const y0=k.y,h1=await pic(f.photos,k.M,'BEFORE');let h2=0;if(mode==='rep'){k.y=y0;h2=await pic(d.after,k.M+cw+12,'AFTER')}else{let c=null;try{c=await repCropFor(f,rpList())}catch(e){}if(c){k.y=y0;D.setFont('helvetica','bold');D.setFontSize(8.5);D.setTextColor(90);D.text('LOCATION ON ROOF',k.M+cw+12,k.y+8);const s2=Math.min(150,cw);D.addImage(c,'JPEG',k.M+cw+12,k.y+12,s2,s2,undefined,'FAST');h2=s2+24}}k.y=y0+Math.max(h1,h2)+4}
  return L.length}
 async function rpPDF(mode,b){const t0=b&&b.textContent;if(b){b.disabled=true;b.textContent='Creating…'}try{const k=await pdfKit(mode==='wo'?'Repair work order':'Repair report'),I=P.insp||{};
  k.title(mode==='wo'?'Repair Work Order':'Roof Repair Completion Report',`${P.name}${P.address?' — '+P.address:''}`);
@@ -2868,7 +2868,7 @@ async function rpPDF(mode,b){const t0=b&&b.textContent;if(b){b.disabled=true;b.t
  if(mode==='wo'){k.para('Each repair has a numbered pin on the roof plan below (also in TRG Takeoff: Inspection tab, Find on plan). Take an after photo of every repair and tap Mark fixed.');
   // v2.30: the pinned roof plan sheets (only approved repairs shown as pins)
   const keep=new Set(L.map(f=>f.id)),sheets=[...new Set(L.filter(f=>f.plan&&f.pt).map(f=>f.plan+'|'+f.page))],sv=svyList;svyList=()=>sv().filter(x=>keep.has(x.id));
-  try{for(const sh of sheets){const[pid,pn]=sh.split('|');try{const cv=await markupCanvas(pid,+pn),im=cv.toDataURL('image/jpeg',.82),mw=k.CW,mh=470,sc=Math.min(mw/cv.width,mh/cv.height);k.ensure(cv.height*sc+30);k.y+=6;k.d.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+12}catch(e){console.warn('repair plan',e)}}}finally{svyList=sv}}
+  try{for(const sh of sheets){const[pid,pn]=sh.split('|');try{const cv=await repPlan(pid,+pn,L),im=cv.toDataURL('image/jpeg',.82),mw=k.CW,mh=470,sc=Math.min(mw/cv.width,mh/cv.height);k.ensure(cv.height*sc+30);k.y+=6;k.d.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+12}catch(e){console.warn('repair plan',e)}}}finally{svyList=sv}}
  const n=await rpPages(k,mode);if(!n){toast(mode==='wo'?'No approved repairs':'No repairs marked fixed yet');return}
  await save(fname(P.name)+(mode==='wo'?' Repair work order ':' Repair photo report ')+todayStr()+'.pdf',k.done())}catch(e){toast('Could not create the PDF: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent=t0}}}
 function rpInvoice(){const dn=rpList().filter(f=>f.fd.done&&!f.fd.inv);if(!dn.length){toast('No fixed repairs left to invoice');return}
@@ -3123,7 +3123,7 @@ function svyLineCost(fd){if(fd&&fd.rate!==null&&fd.rate!==undefined&&fd.rate!=='
 // plan overlay: draw the run under the pin; tapping the run opens it like the pin
 svyPins=(f=>function(){if(!P||!P.survey||!showMk)return f.apply(this,arguments);const z=zoom||1;let h='';
  for(const it of P.survey){if(it.plan!==planId||it.page!==pageNo||!it.ln||it.ln.length<4)continue;const pts=pairs(it.ln).map(p=>p.join(',')).join(' '),c=svyColor(it);
-  h+=`<g data-svy="${esc(it.id)}" style="pointer-events:all;cursor:pointer"><polyline points="${pts}" fill="none" stroke="transparent" stroke-width="${22/z}"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="${9/z}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${5.5/z}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${14/z} ${6/z}"/></g>`}
+  h+=`<g data-svy="${esc(it.id)}" style="pointer-events:all;cursor:pointer"><polyline points="${pts}" fill="none" stroke="transparent" stroke-width="${22/z}"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="${12/z}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${7.5/z}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>${(()=>{const pp=pairs(it.ln);let e='';for(const[a,b]of[[pp[0],pp[1]],[pp.at(-1),pp.at(-2)]]){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*11/z,ny=dx/L*11/z;e+=`<line x1="${a[0]-nx}" y1="${a[1]-ny}" x2="${a[0]+nx}" y2="${a[1]+ny}" stroke="#fff" stroke-width="${7/z}" stroke-linecap="round"/><line x1="${a[0]-nx}" y1="${a[1]-ny}" x2="${a[0]+nx}" y2="${a[1]+ny}" stroke="${c}" stroke-width="${4/z}" stroke-linecap="round"/>`}const n=svyLF(it);if(n&&it.pt)e+=`<text x="${it.pt[0]}" y="${it.pt[1]+24/z}" font-size="${12/z}" font-family="Arial" font-weight="700" fill="${c}" stroke="#fff" stroke-width="${3/z}" paint-order="stroke" text-anchor="middle" style="pointer-events:none">${num(n)} LF</text>`;return e})()}</g>`}
  return h+f.apply(this,arguments)})(svyPins);
 // finding titles carry the length everywhere (findings list, work order, photo report, invoice, inspection report)
 inTitle=(g=>function(f){const t=g.apply(this,arguments),n=svyLF(f);return n&&!/\bLF\b/.test(t)?`${t} (${num(n)} LF)`:t})(inTitle);
@@ -3171,25 +3171,26 @@ async function aprPDF(b){if(!P)return;const fs=inFind();if(!fs.length){toast('Ad
  try{const I=inEns(),k=await pdfKit('Repair approval'),D=k.d,tot=fs.reduce((s,f)=>s+(+f.fd.cost||0),0);
  k.title('Roof Repair Proposal & Authorization',`${P.name}${P.address?' — '+P.address:''}`);
  k.table([{w:k.CW*.32},{w:k.CW*.68}],[['Prepared for',P.client||''],['Building owner',(P.custInfo&&P.custInfo.owner)||''],['Inspection date',I.date?ntDate(I.date):''],['Date',ntDate(todayStr())]].filter(r=>String(r[1]).trim()),{boldFirst:true});
- k.para(`During our roof inspection we found the items below. Each one has a numbered pin on the roof plan. Please check Approve or Decline for each item, initial it, then sign at the end and return this form. We will schedule the approved repairs and invoice only for what you approve.`);
+ k.para(`During our roof inspection we found the items below. Each one is numbered (R1, R2…) on the roof plan, with a close-up of its location beside it. Please check Approve or Decline for each item, initial it, then sign at the end and return this form. We will schedule the approved repairs and invoice only for what you approve.`);
  const pages=[...new Set(fs.filter(x=>x.plan&&x.pt).map(x=>x.plan+'|'+x.page))],keep=new Set(fs.map(f=>f.id)),sv=svyList;
- if(pages.length){svyList=()=>sv().filter(x=>keep.has(x.id));try{for(const pg of pages){const[pid,pn]=pg.split('|');try{const cv=await markupCanvas(pid,+pn),im=cv.toDataURL('image/jpeg',.82),mw=k.CW,mh=400,sc=Math.min(mw/cv.width,mh/cv.height);k.ensure(cv.height*sc+16);D.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+12}catch(e){console.warn('approval plan',e)}}}finally{svyList=sv}}
+ if(pages.length){svyList=()=>sv().filter(x=>keep.has(x.id));try{for(const pg of pages){const[pid,pn]=pg.split('|');try{const cv=await repPlan(pid,+pn,fs),im=cv.toDataURL('image/jpeg',.82),mw=k.CW,mh=400,sc=Math.min(mw/cv.width,mh/cv.height);k.ensure(cv.height*sc+16);D.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+12}catch(e){console.warn('approval plan',e)}}}finally{svyList=sv}}
  k.ensure(150);k.head('Repair items');
  // columns: photo | item | price | approve | decline | initials
- const M=k.M,W=k.CW,cPh=70,cPr=70,cBx=46,cIn=54,cIt=W-cPh-cPr-2*cBx-cIn,G=k.G,K=k.K;
+ const M=k.M,W=k.CW,cPh=112,cPr=70,cBx=46,cIn=54,cIt=W-cPh-cPr-2*cBx-cIn,G=k.G,K=k.K;
  const hdr=()=>{k.ensure(22);D.setFillColor(...K);D.rect(M,k.y,W,18,'F');D.setFont('helvetica','bold');D.setFontSize(8.5);D.setTextColor(...G);let x=M;
-  for(const[w,t,al]of[[cPh,'Pin'],[cIt,'Repair'],[cPr,'Price','r'],[cBx,'Approve','c'],[cBx,'Decline','c'],[cIn,'Initials','c']]){D.text(t,al==='r'?x+w-5:al==='c'?x+w/2:x+5,k.y+12,{align:al==='r'?'right':al==='c'?'center':'left'});x+=w}k.y+=18};
+  for(const[w,t,al]of[[cPh,'Location'],[cIt,'Repair'],[cPr,'Price','r'],[cBx,'Approve','c'],[cBx,'Decline','c'],[cIn,'Initials','c']]){D.text(t,al==='r'?x+w-5:al==='c'?x+w/2:x+5,k.y+12,{align:al==='r'?'right':al==='c'?'center':'left'});x+=w}k.y+=18};
  hdr();let i=0;
  for(const p of INSPO){for(const f of fs.filter(x=>x.fd.pri===p)){i++;const d=f.fd,lab=svyLab(f);
-  const ttl=D.splitTextToSize(pdfTxt(inTitle(f)),cIt-10),fix=D.splitTextToSize(pdfTxt((d.fix||'Repair as needed')+(svyLF(f)&&+d.rate?`  (${num(svyLF(f))} LF at ${money(+d.rate)}/LF)`:'')),cIt-10);
+  const ttl=(()=>{D.setFont('helvetica','bold');D.setFontSize(9.5);const w1=D.splitTextToSize(pdfTxt(inTitle(f)),cIt-44);if(w1.length<2)return w1;return[w1[0],...D.splitTextToSize(w1.slice(1).join(' '),cIt-10)]})(),fix=D.splitTextToSize(pdfTxt((d.fix||'Repair as needed')+(svyLF(f)&&+d.rate?`  (${num(svyLF(f))} LF at ${money(+d.rate)}/LF)`:'')),cIt-10);
+  let loc=null;try{loc=await repCropFor(f,fs)}catch(e){}
   let im=null;const ph=(f.photos||[])[0];if(ph){try{const u=await svySrc(ph);let dd=u;if(u&&!/^data:/.test(u))dd=await b2d(await(await fetch(u)).blob());if(dd)im={d:dd,w:ph.w||4,h:ph.h||3}}catch(e){}}
-  const ih=im?Math.min(54,(cPh-10)*im.h/im.w):0,th=8+ttl.length*11+fix.length*10.5+12,h=Math.max(th,ih+24,40);
+  const ls=loc?cPh-8:0,ih=im?Math.min(60,(cPh-8)*im.h/im.w):0,th=8+ttl.length*11+fix.length*10.5+12,h=Math.max(th,(loc?ls+6:22)+(im?ih+6:0)+4,40);
   if(k.y+h>k.PH-58){D.addPage();k.header();hdr()}
   const y=k.y;D.setDrawColor(200);D.setLineWidth(.5);D.rect(M,y,W,h);let x=M;
   // pin + photo
-  D.setFillColor(...(p==='urgent'?[192,57,43]:p==='year'?[201,162,39]:[120,120,120]));D.circle(x+14,y+13,8,'F');D.setFont('helvetica','bold');D.setFontSize(7.5);D.setTextColor(255);D.text(lab,x+14,y+15.6,{align:'center'});
-  if(im){const iw=ih*im.w/im.h;try{D.addImage(im.d,'JPEG',x+5,y+24,Math.min(iw,cPh-10),ih,undefined,'FAST')}catch(e){}}x+=cPh;D.line(x,y,x,y+h);
-  D.setFont('helvetica','bold');D.setFontSize(9.5);D.setTextColor(25);let ty=y+13;for(const l of ttl){D.text(l,x+5,ty);ty+=11}
+  let yy=y+4;if(loc){try{D.addImage(loc,'JPEG',x+4,yy,ls,ls,undefined,'FAST')}catch(e){}yy+=ls+6}else{D.setFillColor(svyColor(f));D.roundedRect(x+5,y+5,26,15,7,7,'F');D.setFont('helvetica','bold');D.setFontSize(8);D.setTextColor(255);D.text(lab,x+18,y+15.2,{align:'center'});yy=y+26}
+  if(im){const iw=ih*im.w/im.h;try{D.addImage(im.d,'JPEG',x+4,yy,Math.min(iw,cPh-8),ih,undefined,'FAST')}catch(e){}}x+=cPh;D.line(x,y,x,y+h);
+  D.setFillColor(svyColor(f));D.roundedRect(x+5,y+4,26,13,6,6,'F');D.setFont('helvetica','bold');D.setFontSize(8);D.setTextColor(255);D.text(lab,x+18,y+13.2,{align:'center'});D.setFontSize(9.5);D.setTextColor(25);let ty=y+13;ttl.forEach((l,j)=>{D.text(l,x+(j?5:36),ty);ty+=11})
   D.setFont('helvetica','normal');D.setFontSize(8.8);D.setTextColor(60);for(const l of fix){D.text(l,x+5,ty);ty+=10.5}
   D.setFontSize(7.5);D.setTextColor(...(p==='urgent'?[192,57,43]:[110,110,110]));D.text(INSPR[p],x+5,y+h-6);x+=cIt;D.line(x,y,x,y+h);
   D.setFont('helvetica','bold');D.setFontSize(9.5);D.setTextColor(25);D.text(money(+d.cost||0),x+cPr-5,y+16,{align:'right'});x+=cPr;
@@ -3226,6 +3227,56 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(a==='pdf')aprPDF(b);else if(a==='back')aprBack();else if(a==='doc'){try{setTab('docs')}catch(err){}}});
 renderInsp=(f=>function(){const r=f.apply(this,arguments);try{aprBar()}catch(e){console.warn('approval bar',e)}return r})(renderInsp);
 {const st=document.createElement('style');st.textContent='body.ro #aprBar,body.nomny #aprBar{display:none!important}';document.head.appendChild(st)}
+
+// ---- v2.35 cleaner repair pins (Joe, Dec 21 2026: "The S1 S2 S3 - can they be cleaned up, more accurate or displayed easier for the customer/techs?")
+// Repair findings are numbered R1, R2… (other survey pins stay S#, core cuts C#) and colored by priority until approved:
+// red = urgent, orange = within 1 year, gray = monitor; approved = purple, fixed = green. On repair documents the plan is drawn
+// without the takeoff markups: a light veil, a small exact-spot dot (LF runs as a dashed line) and a numbered tag on a leader line
+// that steps aside so tags don't cover each other. Each repair also gets a close-up "location on roof" crop.
+const REPC={urgent:'#c0392b',year:'#e67e22',monitor:'#7f8c8d'};
+function isFind(it){return !!(it&&it.fd&&INSPO.includes(it.fd.pri))}
+svyLab=function(it){const L=svyList();if(isFind(it))return'R'+(L.filter(isFind).indexOf(it)+1);const core=it.kind==='core';return(core?'C':'S')+(L.filter(x=>!isFind(x)&&(x.kind==='core')===core).indexOf(it)+1)};
+svyColor=(f=>function(it){if(isFind(it)&&!it.fd.ok)return REPC[it.fd.pri];return f.apply(this,arguments)})(svyColor);
+const repBaseC={};
+async function repBase(pid,pg){const k0=pid+'|'+pg,c=repBaseC[k0];if(c&&Date.now()-c.t<120000)return c;const{cv,k}=await pageCanvas(pid,pg,3000);return repBaseC[k0]={cv,k,t:Date.now()}}
+async function repPlan(pid,pg,list){const B=await repBase(pid,pg),cv=document.createElement('canvas');cv.width=B.cv.width;cv.height=B.cv.height;const x=cv.getContext('2d'),k=B.k,u=Math.max(1,cv.width/1500);
+ x.drawImage(B.cv,0,0);x.fillStyle='rgba(255,255,255,.38)';x.fillRect(0,0,cv.width,cv.height);
+ const here=(list||svyList()).filter(it=>it.plan===pid&&it.page===pg&&it.pt),boxes=[];
+ x.lineCap='round';x.lineJoin='round';
+ for(const it of here){if(!it.ln||it.ln.length<4)continue;const pp=pairs(it.ln).map(p=>[p[0]*k,p[1]*k]);const path=()=>{x.beginPath();pp.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};const c=svyColor(it);path();x.strokeStyle='#fff';x.lineWidth=17*u;x.stroke();path();x.strokeStyle=c;x.globalAlpha=.9;x.lineWidth=11*u;x.stroke();x.globalAlpha=1;
+  // end caps: a bar across each end so the start and stop of the run are obvious
+  for(const[a,b]of[[pp[0],pp[1]],[pp.at(-1),pp.at(-2)]]){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*16*u,ny=dx/L*16*u;x.beginPath();x.moveTo(a[0]-nx,a[1]-ny);x.lineTo(a[0]+nx,a[1]+ny);x.strokeStyle='#fff';x.lineWidth=9*u;x.stroke();x.strokeStyle=c;x.lineWidth=5*u;x.stroke()}}
+ // the dots first, so tags can avoid every dot
+ const dots=here.map(it=>[it.pt[0]*k,it.pt[1]*k]);dots.forEach(([px,py])=>boxes.push([px-9*u,py-9*u,px+9*u,py+9*u]));
+ for(const it of here)if(it.ln&&it.ln.length>=4)for(const p of pairs(it.ln)){const px=p[0]*k,py=p[1]*k;boxes.push([px-10*u,py-10*u,px+10*u,py+10*u])}
+ for(const it of here)if(it.ln&&it.ln.length>=4){const pp=pairs(it.ln);for(let j=0;j<pp.length-1;j++)for(let t=.1;t<1;t+=.1){const px=(pp[j][0]+(pp[j+1][0]-pp[j][0])*t)*k,py=(pp[j][1]+(pp[j+1][1]-pp[j][1])*t)*k;boxes.push([px-10*u,py-10*u,px+10*u,py+10*u])}}
+ const hit=(b)=>boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
+ x.font=`bold ${30*u}px Arial`;
+ here.forEach((it,i)=>{const[px,py]=dots[i],lab=svyLab(it)+(svyLF(it)?` · ${num(svyLF(it))} LF`:''),tw=x.measureText(lab).width+26*u,th=42*u,c=svyColor(it);let best=null;
+  for(const d of[48,80,120])for(const[ax,ay]of[[1,-1],[-1,-1],[1,1],[-1,1],[0,-1.3],[1.3,0],[0,1.3],[-1.3,0]]){const cx=px+ax*d*u,cy=py+ay*d*u,b=[cx-tw/2,cy-th/2,cx+tw/2,cy+th/2];if(b[0]<2||b[1]<2||b[2]>cv.width-2||b[3]>cv.height-2)continue;if(!hit(b)){best=[cx,cy,b];break}}
+  if(!best){const cx=px+50*u,cy=py-50*u;best=[cx,cy,[cx-tw/2,cy-th/2,cx+tw/2,cy+th/2]]}const[cx,cy,b]=best;boxes.push(b);
+  x.beginPath();x.moveTo(px,py);x.lineTo(cx,cy);x.strokeStyle='#fff';x.lineWidth=6*u;x.stroke();x.strokeStyle=c;x.lineWidth=3*u;x.stroke();
+  if(!it.ln){x.beginPath();x.arc(px,py,8*u,0,7);x.fillStyle=c;x.fill();x.lineWidth=3*u;x.strokeStyle='#fff';x.stroke();x.beginPath();x.arc(px,py,2.5*u,0,7);x.fillStyle='#fff';x.fill()}
+  const r=th/2;x.beginPath();x.moveTo(b[0]+r,b[1]);x.lineTo(b[2]-r,b[1]);x.arc(b[2]-r,b[1]+r,r,-Math.PI/2,Math.PI/2);x.lineTo(b[0]+r,b[3]);x.arc(b[0]+r,b[1]+r,r,Math.PI/2,Math.PI*1.5);x.closePath();x.fillStyle=c;x.fill();x.lineWidth=3*u;x.strokeStyle='#fff';x.stroke();
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(lab,cx,cy+u)});
+ return cv}
+const repCropC={};
+// close-up: the plan around one repair, drawn fresh at crop scale so its dot / run and tag are big and readable; nearby repairs shown faded
+async function repCropFor(it,list){if(!it||!it.plan||!it.pt)return null;const B=await repBase(it.plan,it.page),cv=B.cv,k=B.k;let s=0;try{s=scO({plan:it.plan,page:it.page,pts:it.pt})}catch(e){}
+ let side=s?(110/s)*k:cv.width*.25;if(it.ln&&it.ln.length>=4){const pp=pairs(it.ln),xs=pp.map(p=>p[0]),ys=pp.map(p=>p[1]);side=Math.max(side,(Math.max(...xs)-Math.min(...xs))*k*1.3,(Math.max(...ys)-Math.min(...ys))*k*1.3)}
+ side=Math.max(cv.width*.12,Math.min(cv.width*.5,side));const cx=it.pt[0]*k,cy=it.pt[1]*k,sx=Math.max(0,Math.min(cv.width-side,cx-side/2)),sy=Math.max(0,Math.min(cv.height-side,cy-side/2));
+ const N=420,f=N/side,o=document.createElement('canvas');o.width=o.height=N;const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,N,N);g.drawImage(cv,sx,sy,side,side,0,0,N,N);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(0,0,N,N);
+ const P2=p=>[(p[0]*k-sx)*f,(p[1]*k-sy)*f],near=(list||[it]).filter(q=>q.plan===it.plan&&q.page===it.page&&q.pt);g.lineCap='round';g.lineJoin='round';
+ for(const q of[...near.filter(q=>q!==it),it]){const me=q===it,c=svyColor(q);g.globalAlpha=me?1:.45;
+  if(q.ln&&q.ln.length>=4){const pp=pairs(q.ln).map(P2),path=()=>{g.beginPath();pp.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]))};path();g.strokeStyle='#fff';g.lineWidth=me?16:10;g.stroke();path();g.strokeStyle=c;g.lineWidth=me?10:6;g.stroke();
+   for(const[a,b]of[[pp[0],pp[1]],[pp.at(-1),pp.at(-2)]]){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*15,ny=dx/L*15;g.beginPath();g.moveTo(a[0]-nx,a[1]-ny);g.lineTo(a[0]+nx,a[1]+ny);g.strokeStyle='#fff';g.lineWidth=9;g.stroke();g.strokeStyle=c;g.lineWidth=5;g.stroke()}}
+  else{const[px,py]=P2(q.pt);g.beginPath();g.arc(px,py,me?12:8,0,7);g.fillStyle=c;g.fill();g.lineWidth=4;g.strokeStyle='#fff';g.stroke();if(me){g.beginPath();g.arc(px,py,4,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(px,py,26,0,7);g.strokeStyle=c;g.lineWidth=3;g.stroke()}}
+  const[px,py]=P2(q.pt),lab=svyLab(q)+(me&&svyLF(q)?` · ${num(svyLF(q))} LF`:'');g.font=`bold ${me?30:20}px Arial`;const tw=g.measureText(lab).width+(me?24:16),th=me?42:28;let tx=px+34,ty=py-34-th;if(tx+tw>N-4)tx=px-34-tw;if(ty<4)ty=py+34;if(q.ln)ty=Math.min(Math.max(4,py-th-26),N-th-4);
+  g.beginPath();g.moveTo(px,py);g.lineTo(tx+tw/2,ty+th/2);g.strokeStyle='#fff';g.lineWidth=6;g.stroke();g.strokeStyle=c;g.lineWidth=3;g.stroke();
+  g.beginPath();g.roundRect?g.roundRect(tx,ty,tw,th,th/2):g.rect(tx,ty,tw,th);g.fillStyle=c;g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(lab,tx+tw/2,ty+th/2+1)}
+ g.globalAlpha=1;g.strokeStyle='#111';g.lineWidth=4;g.strokeRect(2,2,N-4,N-4);
+ if(s){const ft=Math.round(side/k*s);g.font='bold 22px Arial';const t=`≈ ${ft}′ across`,w=g.measureText(t).width+20;g.fillStyle='rgba(17,17,17,.8)';g.fillRect(8,N-40,w,32);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(t,18,N-24)}
+ return o.toDataURL('image/jpeg',.85)}
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
@@ -3844,7 +3895,7 @@ async function inPDF(){if(!P)return;const I=inEns(),k=await pdfKit('Roof inspect
  k.table([{w:k.CW*.65},{w:k.CW*.35,a:'r'}],br);
  const ck=INSCK.filter(([kk])=>I.ck[kk]&&I.ck[kk].r);if(ck.length){k.head('Condition checklist');k.table([{w:k.CW*.36},{w:k.CW*.14},{w:k.CW*.5}],ck.map(([kk,n])=>[n,INSR[I.ck[kk].r],I.ck[kk].n||'']),{head:['Item','Rating','Notes']})}
  const pages=[...new Set(svyList().filter(x=>x.plan&&x.pt).map(x=>x.plan+'|'+x.page))];
- if(pages.length){k.ensure(470);k.head('Roof plan: finding locations');for(const pg of pages){const[pid,pn]=pg.split('|');try{const cv=await markupCanvas(pid,+pn),im=cv.toDataURL('image/jpeg',.82),mw=k.CW,mh=420,sc=Math.min(mw/cv.width,mh/cv.height);k.ensure(cv.height*sc+20);D.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+12}catch(e){}}}
+ if(pages.length){k.ensure(470);k.head('Roof plan: finding locations');for(const pg of pages){const[pid,pn]=pg.split('|');try{const cv=await repPlan(pid,+pn,svyList()),im=cv.toDataURL('image/jpeg',.82),mw=k.CW,mh=420,sc=Math.min(mw/cv.width,mh/cv.height);k.ensure(cv.height*sc+20);D.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+12}catch(e){}}}
  for(const p of INSPO){const L=fs.filter(f=>f.fd.pri===p);if(!L.length)continue;k.head(`${INSPR[p]}: ${k.pm(t[p])}`);
   for(const f of L){k.table([{w:k.CW*.1},{w:k.CW*.68},{w:k.CW*.22,a:'r'}],[{cells:[svyLab(f),inTitle(f),k.pm(+f.fd.cost||0)],bold:true}]);k.y-=8;
    const rows=[];if(f.text&&f.text.trim()&&f.text.trim()!==inTitle(f))rows.push(['Observed',f.text.trim()]);if(f.fd.fix)rows.push(['Recommended repair',f.fd.fix]);if(f.kind==='core'&&f.core){const c=f.core;rows.push(['Core cut',[c.layers,c.inches?num(c.inches,2)+'″':'',c.wet?'WET insulation':'dry'].filter(Boolean).join(' · ')])}
