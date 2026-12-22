@@ -519,7 +519,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   </form>
   <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
   <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><button id="qbAll" title="QuickBooks Online invoice import file for every job">QuickBooks export</button><button id="crwTop" title="Set up crews and who is on them">Crews</button><button id="rolesB" title="Who sees which tabs">Team &amp; roles</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
-  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.32.0</div><div hidden></div>
+  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.33.0</div><div hidden></div>
 </section>
 
 <style>
@@ -2791,7 +2791,7 @@ function rolesDlg(){const R={...(BRAND.roles||{})},me=roleMe(),PM={estimator:[..
  <div class="pmT"><table class="jt" id="pmT"><tr><th>Section</th><th>Estimator</th><th>Office</th><th>Crew</th></tr>${PERMS.map(([k,n])=>`<tr><td>${n}</td>${['estimator','office','crew'].map(r=>`<td style="text-align:center"><input type="checkbox" data-pr="${r}" data-pk="${k}" aria-label="${esc(ROLES[r][0]+': '+n)}"${PM[r].includes(k)?'':' checked'}></td>`).join('')}</tr>`).join('')}</table></div>
  <button type="button" id="pmDef" style="justify-self:start">Back to the default permissions</button></div>`,()=>{
   if(!Object.values(R).includes('owner')){toast('Keep at least one Owner, or you could lock yourself out of this screen');return}
-  BRAND.roles=R;BRAND.roleDef=$('rlDef').value;BRAND.perm=PM;try{writeDoc('settings/brand',clone(BRAND))}catch(e){}roleApply();renderAll();toast('Roles saved for the team')},'Save roles');
+  BRAND.roles=R;BRAND.roleDef=$('rlDef').value;BRAND.perm=PM;BRAND.permV2=1;try{writeDoc('settings/brand',clone(BRAND))}catch(e){}roleApply();renderAll();toast('Roles saved for the team')},'Save roles');
  const wire=()=>{$('rlL').querySelectorAll('.rlr').forEach(el=>{const u=el.dataset.u;el.querySelector('[data-rl=r]').onchange=e=>{R[u]=e.target.value};el.querySelector('[data-rl=x]').onclick=()=>{delete R[u];$('rlL').innerHTML=rows();wire()}})};wire();
  $('pmT').onchange=e=>{const c=e.target.closest('[data-pr]');if(!c)return;const L=PM[c.dataset.pr],k=c.dataset.pk;if(c.checked){const i=L.indexOf(k);if(i>=0)L.splice(i,1)}else if(!L.includes(k))L.push(k)};
  $('pmDef').onclick=()=>{for(const r of['estimator','office','crew']){PM[r]=[...ROLEDEF[r]]}$('pmT').querySelectorAll('[data-pr]').forEach(c=>c.checked=!PM[c.dataset.pr].includes(c.dataset.pk))};
@@ -2838,7 +2838,7 @@ function renderRepairs(){const el=$('rpCard');if(!el||!P)return;const L=rpList()
  <p class="note" style="margin:0 0 8px">Check <b>Owner approved</b> on each finding below (or approve them all). The technician works down this list: <b>Find on plan</b>, fix it, add <b>after photos</b>, tap <b>Mark fixed</b>. On the plan, approved pins are <b style="color:#8e44ad">purple</b> until fixed, then <b style="color:#1e8e3e">green</b>.</p>
  ${L.length?`<div class="rpbar"><span style="width:${L.length?Math.round(done/L.length*100):0}%"></span></div>`:''}
  <div class="btns" style="margin:6px 0">${unap?`<button data-rp="all">Approve all ${all.length} findings</button>`:''}${L.length?`<button data-rp="wo">Work order PDF (for the tech)</button><button data-rp="rep">Repair photo report PDF</button><button data-rp="inv" class="pri"${done?'':' disabled title="Mark repairs fixed first"'}>Invoice the fixed repairs</button>`:''}</div>
- <div id="rpL">${L.map(f=>{const d=f.fd,b=(f.photos||[]).length,a=(d.after||[]).length;return`<div class="rpi${d.done?' ok':''}" data-sid="${esc(f.id)}"><div class="rph"><span class="inlab" style="background:${svyColor(f)}">${svyLab(f)}</span><b>${esc(inTitle(f))}</b><span class="note">${money(+d.cost||0)}</span><span style="flex:1"></span>${f.plan?'<button data-rp="go">Find on plan</button>':'<span class="note">no plan location</span>'}</div>
+ <div id="rpL">${L.map(f=>{const d=f.fd,b=(f.photos||[]).length,a=(d.after||[]).length;return`<div class="rpi${d.done?' ok':''}" data-sid="${esc(f.id)}"><div class="rph"><span class="inlab" style="background:${svyColor(f)}">${svyLab(f)}</span><b>${esc(inTitle(f))}</b><span class="note mny">${money(+d.cost||0)}</span><span style="flex:1"></span>${f.plan?'<button data-rp="go">Find on plan</button>':'<span class="note">no plan location</span>'}</div>
   <div class="rpfix">${esc(d.fix||'Repair as needed')}${f.text&&f.text.trim()!==inTitle(f)?`<div class="note">${esc(f.text.trim())}</div>`:''}</div>
   <div class="rpph"><div><span class="note">Before (${b})</span><div class="rpth" data-th="b"></div></div><div><span class="note">After (${a})</span><div class="rpth" data-th="a"></div><button data-rp="ph">+ After photo</button><input type="file" accept="image/*" capture="environment" multiple hidden data-rp="phf"></div></div>
   <div class="rpft"><input data-rp="tn" value="${esc(d.tn||'')}" placeholder="Tech note (what was done, materials used)"><button data-rp="done" class="${d.done?'':'pri'}">${d.done?`✓ Fixed ${esc(fmtD?fmtD(d.done):d.done)}${d.by?' · '+esc(d.by):''} (undo)`:'Mark fixed'}</button></div></div>`}).join('')}</div>`;
@@ -3128,6 +3128,38 @@ svyPins=(f=>function(){if(!P||!P.survey||!showMk)return f.apply(this,arguments);
 // finding titles carry the length everywhere (findings list, work order, photo report, invoice, inspection report)
 inTitle=(g=>function(f){const t=g.apply(this,arguments),n=svyLF(f);return n&&!/\bLF\b/.test(t)?`${t} (${num(n)} LF)`:t})(inTitle);
 inSetF=(g=>function(f,k,v){if(k==='lf'||k==='rate'){f.fd=f.fd||{};f.fd[k]=v===''?null:+v;svyLineCost(f.fd);changed();return}return g.apply(this,arguments)})(inSetF);
+
+// ---- v2.33 field view (Joe, Dec 21 2026): "I want them to be able to find the repair on plan but not have access to all the financials".
+// New permission 'edit' (Change the takeoff, findings and approvals). Off by default for Crew: Takeoff is view-and-find only (no drawing tools,
+// no dragging corners, area settings locked), findings and approvals are locked, but the tech can still Find on plan, add after photos,
+// write a tech note and Mark fixed. 'money' (now every dollar amount, not just the Bids page) hides bid totals, $/SF, labor rates,
+// repair budgets and $/LF, the budget card, the price book helper, the inspection report and customer photo report, and invoicing.
+ROLEDEF.crew.includes('edit')||ROLEDEF.crew.push('edit');
+PERMS.splice(1,0,['edit','Change the takeoff, findings and approvals (off = view and find only)']);
+{const m=PERMS.find(p=>p[0]==='money');if(m)m[1]='Dollar amounts (bid totals, labor rates, repair budgets)'}
+// saved permission grids from before v2.33 don't know 'edit': crew keeps the safe default until the owner saves the grid again
+permLoad=(f=>function(){f.apply(this,arguments);try{if(BRAND.perm&&!BRAND.permV2&&!ROLEHIDE.crew.includes('edit'))ROLEHIDE.crew.push('edit')}catch(e){}})(permLoad);
+function roRO(){try{return roleHideList().includes('edit')}catch(e){return false}}
+function roNoMoney(){try{return roleHideList().includes('money')}catch(e){return false}}
+function roMark(){const b=document.body;if(!b)return;b.classList.toggle('ro',roRO());b.classList.toggle('nomny',roNoMoney())}
+roleApply=(f=>function(){const r=f.apply(this,arguments);try{roMark();if(roRO()&&typeof tool!=='undefined'&&tool!=='pan'&&typeof setTool==='function'){tool='pan';updateToolUI&&updateToolUI()}}catch(e){}return r})(roleApply);
+{const st=document.createElement('style');st.textContent=`
+body.ro [data-tool]:not([data-tool="pan"]),body.ro #countType,body.ro #lineType,body.ro #finish,body.ro #undoPt,body.ro #edgePick,body.ro #openPlan,body.ro [data-odpick="plans"],body.ro #delPlan,body.ro #undo,body.ro #redo,body.ro #sclAuto,body.ro #vpClear,
+body.ro #side button:not([data-svact="go"]):not([data-act="fold"]):not([data-act="foldall"]),body.ro #phChip,
+body.ro [data-ina="add"],body.ro [data-ina="pin"],body.ro [data-ina="lpin"],body.ro [data-ina="edit"],body.ro [data-ina="pb"],body.ro [data-ina="repair"],body.ro [data-rp="all"],body.ro #svDel,body.ro .svy label.btn{display:none!important}
+body.ro [data-tool="pan"]{font-size:0}body.ro [data-tool="pan"]::after{content:'View only';font-size:15px}
+body.nomny #sum,body.nomny .warr,body.nomny label:has([data-k="labSq"]),body.nomny label:has(#svCo),body.nomny label:has(#svRt),body.nomny .rph .mny,body.nomny .inph span,
+body.nomny .infr label:has([data-inf="cost"]),body.nomny .infr label:has([data-inf="rate"]),body.nomny .card:has(#inTot),body.nomny [data-ina="pb"],body.nomny [data-ina="pdf"],body.nomny [data-ina="repair"],
+body.nomny [data-rp="rep"],body.nomny [data-rp="inv"],body.nomny label:has(#lgRate){display:none!important}`;document.head.appendChild(st)}
+// view only: no drawing tools, no corner drags, no deletes or pastes from the keyboard
+setTool=(f=>function(t){if(t!=='pan'&&roRO()){toast('View only. Ask the office to change the takeoff.');t='pan'}return f.call(this,t)})(setTool);
+for(const ev of['pointerdown','dblclick','contextmenu'])document.addEventListener(ev,e=>{if(!roRO()||!e.target.closest)return;if(e.target.closest('#ov [data-h],#ov [data-m],#ov [data-pi]')){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('keydown',e=>{if(!roRO())return;const inF=/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'');if(inF)return;const k=e.key.toLowerCase();
+ if(k==='delete'||k==='backspace'||((e.ctrlKey||e.metaKey)&&['v','x','z','y','d'].includes(k))){e.stopPropagation();e.preventDefault()}},true);
+function roLock(root,keep){if(!roRO()||!root)return;root.querySelectorAll('input,select,textarea').forEach(i=>{if(keep&&i.matches(keep))return;i.disabled=true})}
+renderSide=(f=>function(){const r=f.apply(this,arguments);try{roLock($('side'))}catch(e){}return r})(renderSide);
+renderInsp=(f=>function(){const r=f.apply(this,arguments);try{if(roRO()){roLock($('inBody'),'[data-rp]');$('inBody')&&$('inBody').querySelectorAll('#inCk button').forEach(b=>b.disabled=true)}}catch(e){}return r})(renderInsp);
+svyEdit=(f=>function(){const r=f.apply(this,arguments);try{if(roRO())roLock($('dlgB'))}catch(e){}return r})(svyEdit);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
