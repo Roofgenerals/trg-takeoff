@@ -519,7 +519,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   </form>
   <div id="dueStrip" hidden></div><div class="stats" id="pstats"></div>
   <div class="tbar"><button id="bidLog" title="Download every bid as a spreadsheet you can open in Excel">Bid log (Excel)</button><button id="qbAll" title="QuickBooks Online invoice import file for every job">QuickBooks export</button><button id="crwTop" title="Set up crews and who is on them">Crews</button><button id="rolesB" title="Who sees which tabs">Team &amp; roles</button><input id="psearch" type="search" placeholder="Search name, GC, address" style="max-width:280px" aria-label="Search projects"><label class="note" style="display:flex;gap:6px;align-items:center">Show <select id="pfilter"><option value="">All bids</option><option value="mine">My bids</option><optgroup label="Estimator" id="pfEst"></optgroup><option value="open">Open (bidding + submitted)</option><option>Bidding</option><option>Submitted</option><option>Won</option><option>Lost</option></select></label><button id="estMgr" type="button">Estimators</button><label class="note" style="display:flex;gap:6px;align-items:center">Sort <select id="psort"><option value="upd">Last edited</option><option value="due">Bid due</option><option value="val">Bid value</option><option value="psf">$ per SF</option></select></label><span style="flex:1"></span><button id="fsDel" hidden>Recently deleted</button><button id="fsDir" hidden title="Open the TRG Takeoff Data folder">Data folder</button><button id="bkOut">Export backup</button><button id="bkIn">Restore backup</button><input id="bkFile" type="file" accept="application/json,.json" hidden></div>
-  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.31.0</div><div hidden></div>
+  <div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.32.0</div><div hidden></div>
 </section>
 
 <style>
@@ -630,7 +630,7 @@ svg .ai{fill:rgba(142,68,173,.18);stroke:#8e44ad;stroke-width:2.5;stroke-dasharr
     <button data-tool="curb" title="Curb: tap two opposite corners for a square or rectangle curb (B)">Curb ▭</button>
     <button data-tool="count">Count</button>
     <select id="countType" aria-label="Count assembly"></select>
-    <button data-tool="survey" title="Drop a site-survey pin: photos, notes, core cuts (V)">Survey</button>
+    <button data-tool="survey" title="Drop a site-survey pin: photos, notes, core cuts (V)">Survey</button><button data-tool="rline" title="Trace a linear repair in LF: perimeter membrane, curb flashing, coping">Repair LF</button>
     <span class="sep"></span>
     <button data-tool="measure" title="Quick dimension, not saved (M)">Measure</button>
     <button data-tool="fill" title="Click inside a roof area to trace it automatically (W)">Auto area</button>
@@ -910,7 +910,7 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 .rpft{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}.rpi.ok .rpft button{background:#1e8e3e;color:#fff;border-color:#1e8e3e}
 @media(max-width:760px){.rpph{grid-template-columns:1fr}.rpft{grid-template-columns:1fr}.rpft button{min-height:44px}}
 </style><div class="card" id="rpCard" hidden></div>
-        <div class="card"><h3>Repair findings <span style="flex:1"></span><button data-ina="pin">+ Pin on plan</button><button data-ina="add">+ Add finding</button></h3>
+        <div class="card"><h3>Repair findings <span style="flex:1"></span><button data-ina="pin">+ Pin on plan</button><button data-ina="lpin" title="Trace a run in LF: perimeter membrane, curb flashing, coping">+ LF repair on plan</button><button data-ina="add">+ Add finding</button></h3>
           <p class="note" style="margin:0 0 4px">Every Survey pin can be a finding. Set its priority, the repair and a budget; photos come from the pin.</p>
           <div id="inFinds"></div><div id="inOther"></div></div>
         <div class="card"><h3>Condition checklist</h3><div id="inCk"></div></div>
@@ -2872,7 +2872,7 @@ async function rpPDF(mode,b){const t0=b&&b.textContent;if(b){b.disabled=true;b.t
  const n=await rpPages(k,mode);if(!n){toast(mode==='wo'?'No approved repairs':'No repairs marked fixed yet');return}
  await save(fname(P.name)+(mode==='wo'?' Repair work order ':' Repair photo report ')+todayStr()+'.pdf',k.done())}catch(e){toast('Could not create the PDF: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent=t0}}}
 function rpInvoice(){const dn=rpList().filter(f=>f.fd.done&&!f.fd.inv);if(!dn.length){toast('No fixed repairs left to invoice');return}
- const v=blNew('once',dn.map(f=>({d:`${svyLab(f)} ${inTitle(f)}: ${(f.fd.fix||'Repair').replace(/\.$/,'')}`,q:1,u:'ls',p:+f.fd.cost||0})),'Roof repairs completed '+ntDate(todayStr()),{rp:dn.map(f=>f.id),rpPhotos:true});
+ const v=blNew('once',dn.map(f=>({d:`${svyLab(f)} ${inTitle(f)}: ${(f.fd.fix||'Repair').replace(/\.$/,'')}`,...(svyLF(f)?{q:svyLF(f),u:'lf',p:Math.round((+f.fd.cost||0)/svyLF(f)*100)/100}:{q:1,u:'ls',p:+f.fd.cost||0})})),'Roof repairs completed '+ntDate(todayStr()),{rp:dn.map(f=>f.id),rpPhotos:true});
  dn.forEach(f=>f.fd.inv=v.id);P.bill.method=P.bill.method||'once';changed();setTab('bill');toast(`Invoice started with ${dn.length} repair${dn.length>1?'s':''}. Its PDF includes the before/after photos.`)}
 // invoice PDF: append the before/after pages for the repairs on that invoice
 invPDF=(f=>async function(v){const blob=await f.apply(this,arguments);if(!(v&&v.rp&&v.rp.length&&v.rpPhotos))return blob;try{
@@ -3076,13 +3076,31 @@ $('prodB2').onclick=()=>prodPDF($('prodB2'));
 // + 15% for miter cuts (the X/Y layout already supplies the height under them).
 // Each Q panel gets 5 fasteners + plates and 0.15 hr. Typing a count in "Q panels" overrides the automatic count. taper.qc=false turns it off.
 const qcMemo={};
+// v2.31.1 (Joe: "the Q crickets need one at the ends to direct water to the drainage points"): along a low roof edge, from each scupper/drain
+// to the corner on each side, a half Q cricket so the run along the wall drains to the scupper. A corner scupper uses the wall that faces the
+// body of the roof. Skipped where another scupper sits on that run (the cricket between them covers it). Width = run length (½ of a mirrored pair).
+function qcEnds(a,tr,s,sinks,pp){const ft=1/s,G=tr.grid,out=[],seen=new Set(),o={cs:.5,cw:.5};
+ const C0=centroid(pp);
+ for(const A0 of sinks){
+  // the scupper's low edge: of the roof edges it sits on, the one facing the body of the roof (a corner scupper drains along one wall only)
+  let bq=-1,bv=-2;const vs=[];for(let q=0;q<pp.length;q++){const[ax,ay]=pp[q],[bx,by]=pp[(q+1)%pp.length];if(segDist(A0[0],A0[1],ax,ay,bx,by)*s>=3)continue;const el=Math.hypot(bx-ax,by-ay);if(!el)continue;
+   let nx=-(by-ay)/el,ny=(bx-ax)/el;const mx=(ax+bx)/2,my=(ay+by)/2;if(!pip(mx+nx*2*ft,my+ny*2*ft,pp)){nx=-nx;ny=-ny}const dx=C0[0]-A0[0],dy=C0[1]-A0[1],dl=Math.hypot(dx,dy)||1,v=(dx*nx+dy*ny)/dl;vs.push([q,v]);if(v>bv){bv=v;bq=q}}
+  for(const q of vs.filter(z=>z[1]>bv-.05).map(z=>z[0])){/* collinear pieces of the same wall count too */const[ax,ay]=pp[q],[bx,by]=pp[(q+1)%pp.length];
+  const el=Math.hypot(bx-ax,by-ay);if(!el)continue;const ex=(bx-ax)/el,ey=(by-ay)/el,tt=Math.max(0,Math.min(el,(A0[0]-ax)*ex+(A0[1]-ay)*ey)),F=[ax+ex*tt,ay+ey*tt];
+  let nx=-ey,ny=ex;if(!pip(F[0]+nx*2*ft,F[1]+ny*2*ft,pp)){nx=-nx;ny=-ny}
+  for(const g of[1,-1]){const ux=ex*g,uy=ey*g,Le=(g>0?el-tt:tt)*s;if(Le<3)continue;
+   if(sinks.some(B=>B!==A0&&(()=>{const d=((B[0]-F[0])*ux+(B[1]-F[1])*uy)*s,off=Math.abs((B[0]-F[0])*uy-(B[1]-F[1])*ux)*s;return d>0&&d<Le+1&&off<4})()))continue;
+   const k='qe'+A0.map(v=>Math.round(v)).join(',')+':'+Math.round(ux*100)+','+Math.round(uy*100);if(seen.has(k))continue;seen.add(k);
+   const cr=crkEnd(F,ux,uy,Le,o,s,pp,k);if(cr)out.push(cr)}}}
+ return out}
 function qcCalc(a,tr){const t=a.taper||{};if(!tr||!tr.xy||tr.err||tr.manual||t.qc===false)return null;const s=scO(a);if(!s)return null;
- let sinks=[];try{sinks=crkSinks(a,s)}catch(e){}if(sinks.length<2)return null;
+ let sinks=[];try{sinks=crkSinks(a,s)}catch(e){}if(!sinks.length)return null;
  const sh={id:'qc_'+a.id,pts:a.pts,taper:{cs:.5,cw:.5,cd:'auto',ce:false,xcrk:t.xqc||[]}};let C;try{C=crkCalc(sh,s,sinks)}catch(e){return null}
  const pp=pairs(a.pts),onEdge=p=>crkEdgeD(p[0],p[1],pp)*s<3;
  // only between scuppers/drains on the same roof edge (a valley at the wall). Interior drains already get mitered hips and ridges from the X/Y layout.
  // The cricket's Q panels take the place of mitered X/Y there, so no extra fill is added.
- const list=C.list.filter(c=>c.kind==='auto'&&onEdge(c.A)&&onEdge(c.B)).map(c=>{const area=c.sides*c.L*c.W/4,q=Math.ceil(area/16*1.15);return Object.assign({},c,{area,q,fill:0})});
+ const ends=qcEnds(a,tr,s,sinks,pp),xs=new Set(t.xqc||[]);
+ const list=C.list.filter(c=>c.kind==='auto'&&onEdge(c.A)&&onEdge(c.B)).concat(ends.filter(c=>!xs.has(c.key))).map(c=>{const area=c.sides*c.L*c.W/4,q=Math.ceil(area/16*1.15);return Object.assign({},c,{area,q,fill:0})});
  const n=list.reduce((x,c)=>x+c.q,0),fill=list.reduce((x,c)=>x+c.fill,0);return list.length?{list,n,fill,area:list.reduce((x,c)=>x+c.area,0),maxH:Math.max(...list.map(c=>c.H))}:null}
 function tapQn(t,tr){if(t&&+t.qn>0)return Math.ceil(+t.qn);return tr&&tr.qc?tr.qc.n:0}
 taperCalc=(f=>function(a){const tr=f.apply(this,arguments);try{if(tr&&tr.xy&&!tr.err){const k=JSON.stringify([a.pts,a.taper&&a.taper.qc,a.taper&&a.taper.xqc,(P.counts||[]).length,tr.drains,scO(a)]);if(!qcMemo[a.id]||qcMemo[a.id].k!==k)qcMemo[a.id]={k,v:qcCalc(a,tr)};tr.qc=qcMemo[a.id].v}}catch(e){console.warn('Q crickets',e)}return tr})(taperCalc);
@@ -3091,6 +3109,25 @@ function qcSVG(tr,s){if(!tr||!tr.qc||!s)return'';const ft=1/s,P2=p=>p.map(v=>v.t
   const fz=Math.min(4*ft,Math.max(1.6*ft,c.W*ft/7)),cx=c.poly.reduce((q,p)=>q+p[0],0)/c.poly.length,cy=c.poly.reduce((q,p)=>q+p[1],0)/c.poly.length;h+=`<text x="${cx.toFixed(1)}" y="${(cy+fz*.35).toFixed(1)}" font-size="${fz.toFixed(1)}" font-weight="700" text-anchor="middle" fill="#4a1a66" stroke="#fff" stroke-width="${(fz/6).toFixed(2)}" paint-order="stroke">Q ×${c.q}</text>`}
  return h+'</g>'}
 tapCrkSVG=(f=>function(tr,s){return f.apply(this,arguments)+qcSVG(tr,s)})(tapCrkSVG);
+
+// ---- v2.32 LF repair items (Joe, Dec 22 2026: "perimeter membrane pulling and needs replacement (LF), new membrane around a curb (LF), new coping (LF)").
+// Tool 'rline' (Repair LF): tap along the run on the plan, double-tap or Finish. It becomes a survey pin (finding) with it.ln = the traced points,
+// it.pt = the pin at the middle of the run, fd.lf (LF, editable; fd.lfm = measured) and fd.rate ($/LF). Budget fd.cost = lf × rate when a rate is set.
+// Flows through approval, the repair work order (the run is drawn on the plan), the photo report and the invoice (qty LF × $/LF).
+function svyMid(pp){const L=polyLen(pp,false);if(!L)return pp[0].slice();let d=L/2;for(let i=0;i<pp.length-1;i++){const[a,b]=pp[i],[c,e]=pp[i+1],s=Math.hypot(c-a,e-b);if(d<=s){const t=s?d/s:0;return[a+(c-a)*t,b+(e-b)*t]}d-=s}return pp.at(-1).slice()}
+function svyLineAdd(pts){if(!P.survey)P.survey=[];const lfm=lineLF({plan:planId,page:pageNo,pts,manual:null});const pp=pairs(pts),m=svyMid(pp);
+ const it={id:uid(),kind:'issue',plan:planId,page:pageNo,pt:[Math.round(m[0]*10)/10,Math.round(m[1]*10)/10],ln:pts.slice(),title:'',text:'',photos:[],core:{},fd:{pri:'year',lf:Math.ceil(lfm),lfm:Math.round(lfm*10)/10,rate:null},ts:Date.now()};
+ P.survey.push(it);changed();drawOverlay();renderSide();svyEdit(it.id,true);if(typeof renderInsp==='function'){const o=dlgOk;dlgOk=()=>{o&&o();try{renderInsp()}catch(e){}}}}
+function svyLF(it){return it&&it.ln&&it.fd?(+it.fd.lf||0):0}
+function svyLineCost(fd){if(fd&&fd.rate!==null&&fd.rate!==undefined&&fd.rate!==''&&+fd.lf>0)fd.cost=Math.round(+fd.lf*+fd.rate*100)/100}
+// plan overlay: draw the run under the pin; tapping the run opens it like the pin
+svyPins=(f=>function(){if(!P||!P.survey||!showMk)return f.apply(this,arguments);const z=zoom||1;let h='';
+ for(const it of P.survey){if(it.plan!==planId||it.page!==pageNo||!it.ln||it.ln.length<4)continue;const pts=pairs(it.ln).map(p=>p.join(',')).join(' '),c=svyColor(it);
+  h+=`<g data-svy="${esc(it.id)}" style="pointer-events:all;cursor:pointer"><polyline points="${pts}" fill="none" stroke="transparent" stroke-width="${22/z}"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="${9/z}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${5.5/z}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${14/z} ${6/z}"/></g>`}
+ return h+f.apply(this,arguments)})(svyPins);
+// finding titles carry the length everywhere (findings list, work order, photo report, invoice, inspection report)
+inTitle=(g=>function(f){const t=g.apply(this,arguments),n=svyLF(f);return n&&!/\bLF\b/.test(t)?`${t} (${num(n)} LF)`:t})(inTitle);
+inSetF=(g=>function(f,k,v){if(k==='lf'||k==='rate'){f.fd=f.fd||{};f.fd[k]=v===''?null:+v;svyLineCost(f.fd);changed();return}return g.apply(this,arguments)})(inSetF);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
@@ -3217,7 +3254,7 @@ function scaleDialog(dist){const plan=curPlan();if(!plan)return;const pdf=plan.k
   temp=[];setTool('pan');changed();updateScaleLbl();drawOverlay();renderSide()},'Set scale',()=>{if(dist){temp=[];drawOverlay()}})}
 
 /* ---------- tools ---------- */
-const HINT={pan:'',scale:'Click two ends of a known dimension.',area:'Click each roof corner. Click the first point, double-click or press Finish to close. Hold Shift for square lines.',rect:'Click two opposite corners.',get curb(){return'Curb: tap two opposite corners. Using '+(P?curbCond().name:'curb flashing')+'. Pick another curb in the Linear list.'},line:'Click along the run. Double-click or press Finish when done. Hold Shift for square lines.',count:'Click each item. Press Finish when done.',measure:'Click points to measure. Nothing is saved. Press Esc to clear.',fill:'Click inside a roof area to trace it. Shift+click inside an area to make a cutout.',cut:'Click two opposite corners of the opening. It is deducted from the roof area it sits in.',vp:'Click two opposite corners around the view that has a different scale.',vis:'Click two opposite corners tightly around ONE symbol. Matching symbols on this sheet are found and shown for you to accept.',lowedge:'Click the low edges of the selected area (where it drains to). Press Finish when done.',survey:'Tap the plan where you want a survey pin (photos, notes, core cut).'};
+const HINT={pan:'',scale:'Click two ends of a known dimension.',area:'Click each roof corner. Click the first point, double-click or press Finish to close. Hold Shift for square lines.',rect:'Click two opposite corners.',get curb(){return'Curb: tap two opposite corners. Using '+(P?curbCond().name:'curb flashing')+'. Pick another curb in the Linear list.'},line:'Click along the run. Double-click or press Finish when done. Hold Shift for square lines.',count:'Click each item. Press Finish when done.',measure:'Click points to measure. Nothing is saved. Press Esc to clear.',fill:'Click inside a roof area to trace it. Shift+click inside an area to make a cutout.',cut:'Click two opposite corners of the opening. It is deducted from the roof area it sits in.',vp:'Click two opposite corners around the view that has a different scale.',vis:'Click two opposite corners tightly around ONE symbol. Matching symbols on this sheet are found and shown for you to accept.',lowedge:'Click the low edges of the selected area (where it drains to). Press Finish when done.',survey:'Tap the plan where you want a survey pin (photos, notes, core cut).',rline:'Tap along the repair run (perimeter, curb, coping). Double-tap or press Finish. The length is measured in LF.'};
 function setTool(t){if(t==='line'||t==='count'||t==='curb')try{accDefaults()}catch(e){}if(!P&&t!=='pan'){toast('Open a project first');return}if(t!=='pan'&&!curPlan()){toast('Open a plan first');return}
  if(!['pan','scale','vp','survey'].includes(t)&&!pageHasScale(planId,pageNo)){toast('Set the scale for this page first');t='scale'}if(t!=='line'&&edgePick){edgePick=false;$('edgePick').classList.remove('on')}
  tool=t;temp=[];countGroup=null;snapPt=null;if(t!=='lowedge')lowArea=null;updateToolUI();drawOverlay();if(t==='scale'&&curPlan().kind==='pdf'&&!sc(planId,pageNo))scaleDialog(0)}
@@ -3240,6 +3277,7 @@ function finish(){
  if(tool==='area'&&temp.length>=6){const a=newArea(temp);P.areas.push(a);sel={col:'areas',id:a.id};changed();renderSide()}
  else if(tool==='line'&&temp.length>=4){const c=CONDS.line.find(x=>x.id===lineType)||CONDS.line[0];P.lines.push({id:uid(),cond:c.id,plan:planId,page:pageNo,pts:temp,manual:null,h:c.h||0});sel={col:'lines',id:P.lines.at(-1).id};changed();renderSide()}
  else if(tool==='count')countGroup=null;
+ else if(tool==='rline'){const t=temp;temp=[];setTool('pan');if(t.length>=4)svyLineAdd(t);return}
  else if(tool==='measure'){temp=[];drawOverlay();return}
  else if(tool==='lowedge'||tool==='crk'){temp=[];setTool('pan');renderSide();return}
  temp=[];drawOverlay()}
@@ -3306,7 +3344,7 @@ ov.addEventListener('pointerdown',e=>{
  if(tool==='curb'){temp.push(...p);if(temp.length>=4){const[x0,y0,x1,y1]=temp;curbAdd(x0,y0,x1,y1);temp=[]}drawOverlay();updToolBtns();return}  if(tool==='rect'){temp.push(...p);if(temp.length>=4){const[x0,y0,x1,y1]=temp;if(Math.abs(x1-x0)>1&&Math.abs(y1-y0)>1){const a=newArea([x0,y0,x1,y0,x1,y1,x0,y1]);P.areas.push(a);sel={col:'areas',id:a.id};changed();renderSide()}temp=[]}drawOverlay();return}
  if(tool==='area'){if(temp.length>=6){const f=pairs(temp)[0];if(Math.hypot(f[0]-p[0],f[1]-p[1])*zoom<12*TCH){finish();return}}if(dbl&&temp.length>=6){temp=temp.slice(0,-2);finish();return}temp.push(...p);drawOverlay();return}
  if(tool==='line'){if(dbl&&temp.length>=4){finish();return}temp.push(...p);drawOverlay();return}
- if(tool==='measure'){temp.push(...p);drawOverlay();return}
+ if(tool==='measure'||tool==='rline'){if(tool==='rline'&&dbl&&temp.length>=4){finish();return}temp.push(...p);drawOverlay();return}
  if(tool==='survey'){svyAdd(p);setTool('pan');return}
   if(tool==='count'){let g=countGroup&&P.counts.find(c=>c.id===countGroup);if(!g){g={id:uid(),cond:countType,plan:planId,page:pageNo,pts:[],manual:null};P.counts.push(g);countGroup=g.id}g.pts.push(...p);changed();renderSide();drawOverlay()}
 });
@@ -3484,7 +3522,7 @@ function svyBody(it){const c=it.core||{};return`<div class="rg svy">
   <label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="svP"${c.patched?' checked':''} style="width:20px;min-height:20px"> Core patched</label></div></div>
  <div class="full svfd"><div class="rg">
   <label>Priority<select id="svPr">${opts(INSPR,(it.fd||{}).pri||'')}</select></label>
-  <label>Repair budget ($)<input id="svCo" type="number" min="0" step="25" value="${esc((it.fd||{}).cost??'')}"></label>
+  ${it.ln?`<label>Length (LF)<input id="svLf" type="number" min="0" step="1" value="${esc((it.fd||{}).lf??'')}" title="Measured ${esc(String((it.fd||{}).lfm??''))} LF"></label><label>Price per LF ($)<input id="svRt" type="number" min="0" step="0.5" value="${esc((it.fd||{}).rate??'')}" placeholder="blank = type a budget"></label>`:''}<label>Repair budget ($)<input id="svCo" type="number" min="0" step="25" value="${esc((it.fd||{}).cost??'')}"></label>
   <label class="full">Recommended repair<input id="svFx" value="${esc((it.fd||{}).fix||'')}" placeholder="e.g. Clean and reflash drain with new clamp ring"></label></div></div>
  <div class="full"><div id="svPh" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0"></div>
   <label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:40px;padding:0 14px;border:1px solid var(--line,#ccc);border-radius:8px;font-weight:600">📷 Add photos<input id="svF" type="file" accept="image/*" multiple hidden></label>
@@ -3492,7 +3530,7 @@ function svyBody(it){const c=it.core||{};return`<div class="rg svy">
 function svyEdit(id,isNew){const it=svyList().find(x=>x.id===id);if(!it)return;const work={...it,photos:[...(it.photos||[])],core:{...(it.core||{})},fd:{...(it.fd||{})}};
  dialog(`${svyLab(it)} · Site survey`,svyBody(work),()=>{const g=k=>$('dlgB').querySelector(k);Object.assign(it,{kind:work.kind,title:work.title,text:work.text,photos:work.photos,core:work.core,fd:work.fd,ts:it.ts||Date.now()});changed();drawOverlay();renderSide()},'Save',()=>{if(isNew&&!it.title&&!it.text&&!(it.photos||[]).length&&!(it.fd&&(it.fd.fix||it.fd.cost))){P.survey=svyList().filter(x=>x!==it);changed();drawOverlay();renderSide()}});
  const B=$('dlgB'),q=k=>B.querySelector(k);
- const sync=()=>{if(!q('#svK')||$('dlg').hidden)return;work.kind=q('#svK').value;work.title=q('#svT').value.trim();work.text=q('#svX').value;work.core={layers:q('#svL').value.trim(),inches:q('#svIn').value===''?null:+q('#svIn').value,deck:q('#svD').value,wet:q('#svW').checked,patched:q('#svP').checked};work.fd={...work.fd,pri:q('#svPr').value,fix:q('#svFx').value.trim(),cost:q('#svCo').value===''?null:+q('#svCo').value};q('#svCore').hidden=work.kind!=='core'};
+ const sync=()=>{if(!q('#svK')||$('dlg').hidden)return;work.kind=q('#svK').value;work.title=q('#svT').value.trim();work.text=q('#svX').value;work.core={layers:q('#svL').value.trim(),inches:q('#svIn').value===''?null:+q('#svIn').value,deck:q('#svD').value,wet:q('#svW').checked,patched:q('#svP').checked};work.fd={...work.fd,pri:q('#svPr').value,fix:q('#svFx').value.trim(),cost:q('#svCo').value===''?null:+q('#svCo').value};if(q('#svLf')){const o=work.fd.cost;work.fd.lf=q('#svLf').value===''?null:+q('#svLf').value;work.fd.rate=q('#svRt').value===''?null:+q('#svRt').value;svyLineCost(work.fd);if(work.fd.cost!==o&&document.activeElement!==q('#svCo'))q('#svCo').value=work.fd.cost??''}q('#svCore').hidden=work.kind!=='core'};
  B.addEventListener('input',sync);B.addEventListener('change',sync);
  const thumbs=async()=>{const box=q('#svPh');if(!box)return;box.innerHTML=work.photos.map((ph,i)=>`<div style="position:relative"><img data-i="${i}" alt="" style="width:92px;height:92px;object-fit:cover;border-radius:8px;background:#ddd;display:block"><button data-rm="${i}" type="button" aria-label="Remove photo" style="position:absolute;top:2px;right:2px;min-height:26px;width:26px;padding:0;border-radius:13px;background:#111;color:#fff;border:0">✕</button></div>`).join('')||'<span class="note">No photos yet.</span>';
   for(const img of box.querySelectorAll('img[data-i]'))svySrc(work.photos[+img.dataset.i]).then(u=>{if(u)img.src=u})};
@@ -3681,7 +3719,7 @@ function renderInsp(){inInit();$('inEmpty').hidden=!!P;$('inBody').hidden=!P;if(
  $('inCk').innerHTML=INSCK.map(([k,n])=>{const c=I.ck[k]||{};return`<div class="inck" data-k="${k}"><span>${n}</span><div class="inrt">${['G','F','P','NA'].map(r=>`<button class="r-${r}${c.r===r?' on':''}" data-inr="${r}">${INSR[r]}</button>`).join('')}</div><input data-inn placeholder="Note" value="${esc(c.n||'')}"></div>`}).join('');
  const L=svyList(),t=inTot(),ext=L.filter(x=>!(x.fd&&INSPO.includes(x.fd.pri)));
  const row=f=>`<div class="infd p-${(f.fd&&f.fd.pri)||'none'}" data-sid="${esc(f.id)}"><div class="infh"><span class="inlab" style="background:${svyColor(f)}">${svyLab(f)}</span><b>${esc(inTitle(f))}</b>${(f.photos||[]).length?`<span class="note">${f.photos.length} photo${f.photos.length>1?'s':''}</span>`:''}<span style="flex:1"></span>${f.plan?'<button data-ina="go" title="Show on the plan">Plan</button>':''}<button data-ina="edit">Edit</button></div>
-  <div class="infr"><label>Priority<select data-inf="pri">${opts(INSPR,(f.fd&&f.fd.pri)||'')}</select></label><label class="w">Recommended repair<input data-inf="fix" value="${esc((f.fd&&f.fd.fix)||'')}" placeholder="What to do"></label><label>Budget ($)<span class="inb"><input data-inf="cost" type="number" min="0" step="25" value="${esc((f.fd&&f.fd.cost)??'')}"><button data-ina="pb" title="Price it from the price book">Price book</button></span></label><label class="ck"><input type="checkbox" data-inf="ok"${f.fd&&f.fd.ok?' checked':''}> Owner approved</label></div></div>`;
+  <div class="infr"><label>Priority<select data-inf="pri">${opts(INSPR,(f.fd&&f.fd.pri)||'')}</select></label><label class="w">Recommended repair<input data-inf="fix" value="${esc((f.fd&&f.fd.fix)||'')}" placeholder="What to do"></label>${f.ln?`<label>LF<input data-inf="lf" type="number" min="0" step="1" value="${esc((f.fd&&f.fd.lf)??'')}"></label><label>$ per LF<input data-inf="rate" type="number" min="0" step="0.5" value="${esc((f.fd&&f.fd.rate)??'')}"></label>`:''}<label>Budget ($)<span class="inb"><input data-inf="cost" type="number" min="0" step="25" value="${esc((f.fd&&f.fd.cost)??'')}"><button data-ina="pb" title="Price it from the price book">Price book</button></span></label><label class="ck"><input type="checkbox" data-inf="ok"${f.fd&&f.fd.ok?' checked':''}> Owner approved</label></div></div>`;
  $('inFinds').innerHTML=INSPO.map(p=>{const fs=inFind().filter(f=>f.fd.pri===p);return fs.length?`<h4 class="inph p-${p}">${INSPR[p]} <span>${money(t[p])}</span></h4>`+fs.map(row).join(''):''}).join('')||'<p class="note">No repair items yet. Drop Survey pins on the plan (or use + Add finding) and give each one a priority and budget.</p>';
  $('inOther').innerHTML=ext.length?`<details><summary>${ext.length} other survey pin${ext.length>1?'s':''} (no priority yet)</summary>${ext.map(row).join('')}</details>`:'';
  $('inTot').innerHTML=`<table class="jt"><tr><td>Urgent (now)</td><td>${money(t.urgent)}</td></tr><tr><td>Within 1 year</td><td>${money(t.year)}</td></tr><tr><td>Monitor</td><td>${money(t.monitor)}</td></tr><tr><td><b>Total repair budget</b></td><td><b>${money(t.all)}</b></td></tr><tr><td>Owner approved</td><td>${money(t.ok)}</td></tr></table>`;
@@ -3689,8 +3727,8 @@ function renderInsp(){inInit();$('inEmpty').hidden=!!P;$('inBody').hidden=!P;if(
 function inSetF(f,k,v){f.fd=f.fd||{};if(k==='cost')f.fd.cost=v===''?null:+v;else if(k==='ok')f.fd.ok=!!v;else f.fd[k]=v;changed()}
 function inAddFinding(){if(!P.survey)P.survey=[];const it={id:uid(),kind:'issue',plan:null,page:null,pt:null,title:'',text:'',photos:[],core:{},fd:{pri:'year'},ts:Date.now()};P.survey.push(it);changed();svyEdit(it.id,true);const o=dlgOk;dlgOk=()=>{o&&o();renderInsp()};const c=dlgCancel;dlgCancel=()=>{c&&c();renderInsp()}}
 function inPB(f){const ks=itemKeys();dialog('Price from the price book',`<label class="fld">Search<input id="ipQ" placeholder="e.g. drain, boot, TPO"></label><label class="fld">Item<select id="ipK" size="7" style="height:auto">${ks.map(k=>`<option value="${esc(k)}">${esc(item(k).n)} — ${money(+item(k).p||0)}/${esc(item(k).u)}</option>`).join('')}</select></label>
- <div class="g2"><label class="fld">Quantity<input id="ipN" type="number" min="0" step="any" value="1"></label><label class="fld">Labor hours<input id="ipH" type="number" min="0" step="0.5" value="2"></label><label class="fld">Labor $/hr<input id="ipR" type="number" min="0" step="1" value="90"></label><label class="fld">Markup %<input id="ipM" type="number" step="1" value="${esc(String((P.mk&&P.mk.Material)??15))}"></label></div><p class="note" id="ipT" style="margin:4px 0 0"></p>
- <label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ipA" style="width:20px;min-height:20px"> Add to the current budget instead of replacing it</label>`,()=>{const v=calc();if(v===null)return;const base=$('ipA').checked?(+f.fd.cost||0):0;inSetF(f,'cost',String(Math.round(base+v)));const k=$('ipK').value;if(k&&!(f.fd.fix||'').trim())f.fd.fix=item(k).n;renderInsp()},'Use price');
+ <div class="g2"><label class="fld">Quantity${f.ln&&+f.fd.lf?' (LF)':''}<input id="ipN" type="number" min="0" step="any" value="${f.ln&&+f.fd.lf?+f.fd.lf:1}"></label><label class="fld">Labor hours<input id="ipH" type="number" min="0" step="0.5" value="2"></label><label class="fld">Labor $/hr<input id="ipR" type="number" min="0" step="1" value="90"></label><label class="fld">Markup %<input id="ipM" type="number" step="1" value="${esc(String((P.mk&&P.mk.Material)??15))}"></label></div><p class="note" id="ipT" style="margin:4px 0 0"></p>
+ <label class="ck" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ipA" style="width:20px;min-height:20px"> Add to the current budget instead of replacing it</label>`,()=>{const v=calc();if(v===null)return;const base=$('ipA').checked?(+f.fd.cost||0):0;if(f.ln&&+f.fd.lf){f.fd.rate=Math.round((base+v)/+f.fd.lf*100)/100;inSetF(f,'rate',String(f.fd.rate))}else inSetF(f,'cost',String(Math.round(base+v)));const k=$('ipK').value;if(k&&!(f.fd.fix||'').trim())f.fd.fix=item(k).n;renderInsp()},'Use price');
  const calc=()=>{if(!$('ipK'))return null;const k=$('ipK').value;if(!k){$('ipT').textContent='Pick an item.';return null}const it=item(k),m=(+$('ipN').value||0)*(+it.p||0)*(1+(+$('ipM').value||0)/100),l=(+$('ipH').value||0)*(+$('ipR').value||0);$('ipT').textContent=`Material ${money(m)} + labor ${money(l)} = ${money(m+l)}`;return m+l};
  $('ipQ').oninput=()=>{const q=$('ipQ').value.toLowerCase();for(const o of $('ipK').options)o.hidden=!!q&&!o.textContent.toLowerCase().includes(q)};$('dlgB').addEventListener('input',calc);$('dlgB').addEventListener('change',calc)}
 function inRepair(){const fs=inFind().filter(f=>f.fd.ok);if(!fs.length){toast('Check “Owner approved” on the findings the owner wants done first');return}
@@ -3722,6 +3760,7 @@ document.addEventListener('click',e=>{if(!P)return;
  const b=e.target.closest('[data-ina]');if(!b)return;const a=b.dataset.ina;
  if(a==='add')return inAddFinding();if(a==='pdf'){b.disabled=true;inPDF().catch(err=>{console.error(err);toast('Could not make the report')}).finally(()=>b.disabled=false);return}if(a==='repair')return inRepair();
  if(a==='pin'){setTool('survey');setTab('takeoff');toast('Tap the plan where the problem is');return}
+ if(a==='lpin'){setTab('takeoff');setTool('rline');if(tool==='rline')toast('Tap along the repair run, then Finish');return}
  const fr=b.closest('[data-sid]'),f=fr&&svyList().find(x=>x.id===fr.dataset.sid);if(!f)return;
  if(a==='go')svyGo(f);else if(a==='edit'){svyEdit(f.id);const o=dlgOk;dlgOk=()=>{o&&o();renderInsp()}}else if(a==='pb'){f.fd=f.fd||{};inPB(f)}});
 document.addEventListener('change',e=>{if(!P)return;const el=e.target;
@@ -3866,7 +3905,7 @@ function drawOverlay(){
  if(temp.length){const pp=pairs(temp);let pts=[...pp];if(mouse)pts.push(mouse);
   if((tool==='rect'||tool==='curb'||tool==='cut'||tool==='vp'||tool==='vis')&&mouse){const[x0,y0]=pp[0],[x1,y1]=mouse;pts=[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]]}else if(tool==='area'&&pp.length>=2)pts.push(pp[0]);
   h+=`<polyline class="tmp" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;pp.forEach(p=>h+=`<circle class="tp" cx="${p[0]}" cy="${p[1]}" r="${4/zoom}"/>`);
-  if(tool==='measure'&&s&&pp.length>=2){const tot=polyLen(pp,false)*s;h+=`<text class="lb" x="${pp[pp.length-1][0]}" y="${pp[pp.length-1][1]+fs*1.6}" font-size="${fs*1.1}" stroke-width="${sw}">${ftin(tot)}</text>`}
+  if((tool==='measure'||tool==='rline')&&s&&pp.length>=2){const tot=polyLen(pp,false)*s;h+=`<text class="lb" x="${pp[pp.length-1][0]}" y="${pp[pp.length-1][1]+fs*1.6}" font-size="${fs*1.1}" stroke-width="${sw}">${ftin(tot)}</text>`}
   if(s&&mouse&&tool!=='scale'){let lab;if(tool==='rect'||tool==='curb')lab=num(Math.abs(mouse[0]-pp[0][0])*s,1)+'′ × '+num(Math.abs(mouse[1]-pp[0][1])*s,1)+'′';else if(tool==='area'&&pp.length>=2)lab=num(polyArea([...pp,mouse])*s*s)+' SF';else{const last=pp[pp.length-1];lab=num(Math.hypot(mouse[0]-last[0],mouse[1]-last[1])*s,1)+'′ · '+num(polyLen([...pp,mouse],false)*s,1)+' LF'}
    h+=`<text class="lb" x="${mouse[0]}" y="${mouse[1]-fs}" font-size="${fs}" stroke-width="${sw}">${lab}</text>`}}
  if(aiProp&&aiProp.plan===planId&&aiProp.page===pageNo){for(const a of aiProp.areas){const pp=pairs(a.pts),c=centroid(pp);h+=`<polygon class="ai" points="${pp.map(p=>p.join(',')).join(' ')}"/><text class="lb" x="${c[0]}" y="${c[1]}" font-size="${fs}" stroke-width="${sw}">${esc(a.name)}</text>`}
@@ -4193,6 +4232,7 @@ async function markupCanvas(pid,pg){
   const c=centroid(pp);label(a.name,c[0],c[1],16);label((a.deduct?'− ':'')+num(areaSF(a))+' SF',c[0],c[1]+19*u,15)}
  for(const l of P.lines){if(!here(l)||l.pts.length<4)continue;const pp=pairs(l.pts),c=condOf('line',l);path(pp,false);x.strokeStyle=c.color||'#333';x.lineWidth=5*u;x.stroke();label(num(lineLF(l))+' LF',(pp[0][0]+pp[1][0])/2,(pp[0][1]+pp[1][1])/2-6*u,13)}
  for(const ct of P.counts){if(!here(ct))continue;const c=condOf('count',ct);for(const p of pairs(ct.pts)){x.beginPath();x.arc(p[0],p[1],9*u,0,7);x.fillStyle=c.color||'#333';x.fill();x.lineWidth=2*u;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font=`bold ${11*u}px Arial`;x.textAlign='center';x.fillText(symOf(c),p[0],p[1]+4*u)}}
+ for(const it of svyList()){if(it.plan!==pid||it.page!==pg||!it.ln||it.ln.length<4)continue;const pp=pairs(it.ln);path(pp,false);x.strokeStyle='#fff';x.lineWidth=14*u;x.stroke();path(pp,false);x.strokeStyle=svyColor(it);x.lineWidth=8*u;x.setLineDash([22*u,9*u]);x.stroke();x.setLineDash([])}
  for(const it of svyList()){if(it.plan!==pid||it.page!==pg||!it.pt)continue;const[px,py]=it.pt;x.beginPath();x.arc(px,py,24*u,0,7);x.fillStyle=svyColor(it);x.fill();x.lineWidth=4*u;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font=`bold ${21*u}px Arial`;x.textAlign='center';x.fillText(svyLab(it),px,py+7.5*u)}
  x.setTransform(1,0,0,1,0,0);
  const rows=[];for(const a of P.areas)if(here(a)&&areaSF(a))rows.push([a.name,(a.deduct?'− ':'')+num(areaSF(a))+' SF',a.deduct?'Deduct':condOf('area',a).name]);
