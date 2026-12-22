@@ -330,7 +330,8 @@ nav button[data-tab="docs"]::before,nav button[data-tab="conds"]::before{content
 #phChip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:55;background:#111;color:#e2bf4a;border:1.5px solid #c9a227;border-radius:22px;padding:0 18px;min-height:42px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.45);max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .phLow{color:#e2bf4a!important;font-weight:700;font-size:14px!important}
 .phFlash{outline:3px solid #c9a227;outline-offset:2px;transition:outline-color 1s}
-</style><style id="mobileCss">@media (max-width:760px){
+</style><style>.cwoG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}.cwoR{display:grid;grid-template-columns:minmax(0,1fr) 80px 66px 100px 100px 34px;gap:6px;align-items:center;margin:4px 0}.cwoA{text-align:right;font-variant-numeric:tabular-nums}.cwoTot{margin-top:6px;font-size:15px}@media(max-width:760px){.cwoG{grid-template-columns:1fr 1fr}.cwoR{grid-template-columns:1fr 1fr 1fr;}.cwoR input[data-cl=d]{grid-column:1/-1}}</style>
+<style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
  header{flex-wrap:wrap;gap:6px!important;padding:8px 10px!important}
@@ -533,7 +534,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.36.2</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.36.3</div><div hidden></div>
 </section>
 
 <style>
@@ -2485,7 +2486,7 @@ function arData(){const jobs=[],items=[],T={billed:0,paid:0,owed:0,draft:0,cur:0
   let L;try{L=blLedger(p)}catch(e){continue}const J={p,billed:0,paid:0,owed:0,draft:0,cur:0,b30:0,b60:0,b90:0,b90p:0,contract:0};
   try{const sv=P;P=p;try{J.contract=+(p.prop&&p.prop.base)||p.total||0;const co=(p.jcost&&p.jcost.cos||[]).filter(c=>c.st==='Approved').reduce((t,c)=>t+coAmt(c),0);J.contract+=co}finally{P=sv}}catch(e){J.contract=p.total||0}
   for(const x of L){if(!x.sentOk){J.draft+=x.amt;continue}J.billed+=x.amt;J.paid+=x.paid;if(Math.abs(x.bal)>0.005){J.owed+=x.bal;const b=arBucket(x.due);J[b]+=x.bal;items.push({p,x,b,late:Math.max(0,-(daysTo(x.due)||0))})}}
-  if(!J.billed&&!J.draft)continue;jobs.push(J);for(const k of Object.keys(T))T[k]+=J[k]||0}
+  if(!J.billed&&!(J.draft&&p.status==='Won'))continue;jobs.push(J);for(const k of Object.keys(T))T[k]+=J[k]||0}
  jobs.sort((a,b)=>b.owed-a.owed);items.sort((a,b)=>b.late-a.late||String(a.x.due).localeCompare(String(b.x.due)));return{jobs,items,T}}
 function renderAR(){const box=$('arBox');if(!box)return;const {jobs,items,T}=arData();if(!jobs.length){box.hidden=true;box.innerHTML='';return}box.hidden=false;
  const late=T.b30+T.b60+T.b90+T.b90p,c=v=>Math.abs(v)>0.005?money2(v):'–';
@@ -3740,6 +3741,68 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#cmBody')||roleCur()!=='owner')return;
  if(t.dataset.cr){const n=t.closest('tr').dataset.cn,R={...commRates()};R[n]={...R[n],[t.dataset.cr]:t.dataset.cr==='login'?t.value.trim().toLowerCase():(+t.value||0)};BRAND.commRates=R;writeDoc('settings/brand',clone(BRAND));renderComm();return}
  if(t.dataset.cc){const p=projects[t.closest('tr').dataset.cp];if(!p)return;commSave(p,c=>{if(t.value==='')delete c[t.dataset.cc];else c[t.dataset.cc]=+t.value})}});
+
+// ---- v2.36.3 Crew work order (Joe, Dec 22 2026): a work order contract sent to the installing crew. Paid at a $/square rate
+// for the roof install, plus optional extra line items. P.cwo={crewId,crew,rate,sq,lines[{d,q,u,p}],note,terms,posted}.
+// Squares default to the bid's roof area (deducts left out) / 100. "Post to job cost" puts the total on Job & changes as Labor.
+const CWO_PRESETS=[['Additional tear-off layer','sq'],['Tapered insulation install','sq'],['Cover board / extra insulation layer','sq'],['Wood blocking / nailer','lf'],['Sheet metal / coping install','lf'],['Wall flashing','lf'],['Curb flashing','ea'],['Penetration / pipe boot','ea'],['Drain','ea'],['Walkway pads','ea'],['Deck replacement','sf'],['Extra work (T&M)','hr'],['Travel / per diem','ls'],['Haul-off / clean-up','ls']];
+const CWO_TERMS=['Price covers all labor to install the roof system per the scope above, the plans and the manufacturer’s requirements. The Roof Generals supplies materials unless noted.',
+ 'No extra work without written approval from The Roof Generals before it is done. Unapproved extras will not be paid.',
+ 'Roof watertight at the end of every work day. Site cleaned daily. Crew is responsible for damage it causes to the building, site or materials.',
+ 'Crew provides its own tools, equipment, safety gear and fall protection meeting OSHA, and follows all site safety rules.',
+ 'Crew carries its own general liability and workers’ compensation insurance and gives certificates to The Roof Generals before starting.',
+ 'Work must pass The Roof Generals’ and the manufacturer’s inspections. Punch-list items are fixed at no extra charge.',
+ 'Final squares are as measured by The Roof Generals. Payment within 15 days after the work is complete and approved.',
+ 'Crew works as an independent contractor, not an employee of The Roof Generals.'].join('\n');
+function cwoD(){if(!P.cwo)P.cwo={crewId:'',crew:'',rate:+BRAND.cwoRate||'',sq:'',lines:[],note:'',terms:''};const w=P.cwo;if(!w.lines)w.lines=[];return w}
+function cwoAutoSq(){let sf=0;for(const a of P.areas||[]){const v=areaSF(a)||0;sf+=a.deduct?-v:v}return Math.round(Math.max(0,sf)/10)/10}
+function cwoSq(w){return w.sq===''||w.sq==null?cwoAutoSq():+w.sq||0}
+function cwoCrew(w){try{if(w.crewId){const c=crewById(w.crewId);if(c)return crewLabel(c)}}catch(e){}return w.crew||((P.site&&P.site.sched&&P.site.sched.lead)||'')}
+function cwoTot(w){const main=Math.round(cwoSq(w)*(+w.rate||0)*100)/100,ex=w.lines.reduce((t,l)=>t+Math.round((+l.q||0)*(+l.p||0)*100)/100,0);return{main,ex,tot:main+ex}}
+function cwoSync(w){if(w.posted){try{const t=cwoTot(w).tot;jcPost('cwo',{date:w.posted,cat:'Labor',d:'Crew work order'+(cwoCrew(w)?': '+cwoCrew(w):''),amt:t})}catch(e){}}}
+function renderCwo(){const host=$('stBody');if(!host||!P)return;let c=$('cwoCard');
+ let ok=true;try{ok=roleCan('money')!==false}catch(e){}if(document.body.classList.contains('nomny'))ok=false;
+ if(!c){c=document.createElement('div');c.className='card';c.id='cwoCard';const sch=$('stSch');(sch&&sch.closest('.card')||host.firstElementChild).after(c)}
+ c.hidden=!ok;if(!ok)return;const w=cwoD(),T=cwoTot(w),auto=cwoAutoSq();let crews=[];try{crews=BRAND.crews||[]}catch(e){}
+ c.innerHTML=`<h3>Crew work order <span class="note" style="font-weight:400">(contract for the installing crew)</span></h3>
+ <div class="cwoG"><label class="fld">Crew${crews.length?`<select data-cw="crewId"><option value="">${esc(w.crew?'(typed below)':'Pick a crew')}</option>${crews.map(x=>`<option value="${esc(x.id)}"${x.id===w.crewId?' selected':''}>${esc(crewLabel(x))}</option>`).join('')}</select>`:''}${!crews.length||!w.crewId?`<input data-cw="crew" placeholder="Crew / foreman name" value="${esc(w.crew||'')}">`:''}</label>
+ <label class="fld">Squares <span class="note">(roof ${num(auto,1)} sq)</span><input type="number" min="0" step="0.1" data-cw="sq" placeholder="${num(auto,1)}" value="${w.sq===''||w.sq==null?'':esc(w.sq)}"></label>
+ <label class="fld">Rate $/square<input type="number" min="0" step="0.01" data-cw="rate" value="${esc(w.rate===''?'':w.rate)}"></label>
+ <div class="fld"><span class="note">Roof install</span><b style="font-size:17px">${money2(T.main)}</b></div></div>
+ <div class="note" style="margin:10px 0 4px">Additional charges (optional)</div>
+ <div id="cwoL">${w.lines.map((l,i)=>`<div class="cwoR"><input list="cwoPre" data-cl="d" data-i="${i}" placeholder="Description" value="${esc(l.d||'')}"><input type="number" step="any" data-cl="q" data-i="${i}" placeholder="Qty" value="${esc(l.q??'')}"><select data-cl="u" data-i="${i}">${['sq','lf','sf','ea','hr','ls'].map(u=>`<option${u===(l.u||'ea')?' selected':''}>${u}</option>`).join('')}</select><input type="number" step="0.01" data-cl="p" data-i="${i}" placeholder="$ each" value="${esc(l.p??'')}"><span class="cwoA">${money2((+l.q||0)*(+l.p||0))}</span><button data-cx="${i}" title="Remove">✕</button></div>`).join('')}</div>
+ <datalist id="cwoPre">${CWO_PRESETS.map(p=>`<option value="${esc(p[0])}">`).join('')}</datalist>
+ <div class="btns" style="margin:6px 0"><button id="cwoAdd">+ Line item</button></div>
+ <div class="cwoTot">Total to crew <b>${money2(T.tot)}</b>${T.ex?` <span class="note">(install ${money2(T.main)} + extras ${money2(T.ex)})</span>`:''}</div>
+ <label class="fld" style="margin-top:8px">Notes for the crew<textarea rows="2" data-cw="note" placeholder="Access, staging, start time, special details…">${esc(w.note||'')}</textarea></label>
+ <details style="margin-top:6px"><summary class="note">Contract terms${w.terms?' (edited for this job)':''}</summary><textarea rows="8" data-cw="terms" style="width:100%">${esc(w.terms||BRAND.cwoTerms||CWO_TERMS)}</textarea><div class="btns"><button id="cwoDef">Save as default for all jobs</button>${w.terms?'<button id="cwoRst">Use the default</button>':''}</div></details>
+ <div class="btns" style="margin-top:8px"><button class="pri" id="cwoPdf">Crew work order PDF</button><button id="cwoPost">${w.posted?'✓ On job cost (updates automatically) · remove':'Post total to job cost'}</button></div>`;
+ const upd=()=>{cwoSync(w);changed();renderCwo()};
+ c.querySelectorAll('[data-cw]').forEach(f=>f.onchange=()=>{const k=f.dataset.cw;if(k==='terms'){const v=f.value.trim();w.terms=v===(BRAND.cwoTerms||CWO_TERMS).trim()?'':v}else if(k==='sq')w.sq=f.value===''?'':+f.value;else if(k==='rate'){w.rate=f.value===''?'':+f.value;if(w.rate)BRAND.cwoRate=w.rate}else w[k]=f.value;upd()});
+ c.querySelectorAll('[data-cl]').forEach(f=>f.onchange=()=>{const l=w.lines[+f.dataset.i],k=f.dataset.cl;l[k]=k==='q'||k==='p'?(f.value===''?'':+f.value):f.value;if(k==='d'){const pr=CWO_PRESETS.find(p=>p[0]===f.value);if(pr)l.u=pr[1]}upd()});
+ c.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{w.lines.splice(+b.dataset.cx,1);upd()});
+ $('cwoAdd').onclick=()=>{w.lines.push({d:'',q:'',u:'ea',p:''});changed();renderCwo();const r=c.querySelectorAll('.cwoR input[data-cl=d]');r.length&&r[r.length-1].focus()};
+ const df=$('cwoDef');if(df)df.onclick=()=>{const t=c.querySelector('[data-cw=terms]').value.trim();BRAND.cwoTerms=t;w.terms='';try{writeDoc('settings/brand',clone(BRAND))}catch(e){}changed();renderCwo();toast('Default crew terms saved')};
+ const rs=$('cwoRst');if(rs)rs.onclick=()=>{w.terms='';changed();renderCwo()};
+ $('cwoPost').onclick=()=>{if(w.posted){w.posted='';try{jcPost('cwo',null)}catch(e){}}else{if(!T.tot){toast('Enter the rate first');return}w.posted=todayStr()}upd();toast(w.posted?'Crew cost posted to Job & changes':'Removed from job cost')};
+ $('cwoPdf').onclick=()=>cwoPDF($('cwoPdf'))}
+async function cwoPDF(b){const w=cwoD(),T=cwoTot(w);if(!(+w.rate)&&!w.lines.length){toast('Enter the $/square rate first');return}const t0=b&&b.textContent;if(b){b.disabled=true;b.textContent='Creating…'}
+ try{const k=await pdfKit('Crew work order'),D=k.d,s=(P.site&&P.site.sched)||{};let sd={days:[],end:''};try{if(s.start)sd=schDates(P)}catch(e){}
+  k.title('Crew Work Order',`${P.name}${P.address?' — '+P.address:''}`);
+  k.table([{w:k.CW*.3},{w:k.CW*.7}],[['Date',ntDate(todayStr())],['Crew',cwoCrew(w)],['Job',P.name||''],['Job address',P.address||''],['Start',s.start?fmtD(s.start):'To be scheduled'],['Finish (planned)',sd.end?fmtD(sd.end):'']].filter(r=>String(r[1]).trim()),{boldFirst:true});
+  let S={A:[]};try{S=prodScope()}catch(e){}if(S.A.length){k.ensure(110);k.head('Scope of work');k.table([{w:k.CW*.27},{w:k.CW*.73}],S.A,{head:['Area','Roof assembly and work']})}
+  if(w.note){k.head('Notes');k.para(w.note)}
+  const rows=[];const sq=cwoSq(w);if(+w.rate)rows.push(['Roof install, complete per scope',num(sq,1),'sq',money2(+w.rate),money2(T.main)]);
+  for(const l of w.lines)if(l.d||+l.q||+l.p)rows.push([l.d||'Additional work',num(+l.q||0,2).replace(/\.00$/,''),l.u||'ea',money2(+l.p||0),money2((+l.q||0)*(+l.p||0))]);
+  rows.push(['Total','','','',money2(T.tot)]);
+  k.ensure(120);k.head('Price');k.table([{w:k.CW*.46},{w:k.CW*.12,a:'r'},{w:k.CW*.08},{w:k.CW*.16,a:'r'},{w:k.CW*.18,a:'r'}],rows,{head:['Item','Qty','Unit','Rate','Amount']});
+  k.para('Squares are paid on the final roof area as measured by The Roof Generals. Additional charges are paid only as listed above or approved in writing.',8.5);
+  k.ensure(140);k.head('Terms');for(const t of String(w.terms||BRAND.cwoTerms||CWO_TERMS).split('\n').map(x=>x.trim()).filter(Boolean))k.para('•  '+t,9);
+  k.ensure(110);k.head('Acceptance');k.para('Signing below accepts this work order at the prices and terms above.');
+  for(const who of['The Roof Generals','Crew']){k.y+=26;D.setDrawColor(120);D.setLineWidth(.6);D.line(k.M,k.y,k.M+k.CW*.55,k.y);D.line(k.M+k.CW*.65,k.y,k.M+k.CW,k.y);k.y+=11;D.setFontSize(8.5);D.setTextColor(90);D.text(who+' (signature, printed name)',k.M,k.y);D.text('Date',k.M+k.CW*.65,k.y);k.y+=4}
+  await save(fname(P.name)+' crew work order '+todayStr()+'.pdf',k.done())}
+ catch(e){toast('Could not create the crew work order: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent=t0}}}
+renderSched=(f=>function(){f.apply(this,arguments);try{renderCwo()}catch(e){console.warn('cwo',e)}})(renderSched);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
