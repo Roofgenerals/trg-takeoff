@@ -331,6 +331,26 @@ nav button[data-tab="docs"]::before,nav button[data-tab="conds"]::before{content
 .phLow{color:#e2bf4a!important;font-weight:700;font-size:14px!important}
 .phFlash{outline:3px solid #c9a227;outline-offset:2px;transition:outline-color 1s}
 </style><style>.cwoG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}.cwoR{display:grid;grid-template-columns:minmax(0,1fr) 80px 66px 100px 100px 34px;gap:6px;align-items:center;margin:4px 0}.cwoA{text-align:right;font-variant-numeric:tabular-nums}.cwoTot{margin-top:6px;font-size:15px}@media(max-width:760px){.cwoG{grid-template-columns:1fr 1fr}.cwoR{grid-template-columns:1fr 1fr 1fr;}.cwoR input[data-cl=d]{grid-column:1/-1}}</style>
+<style>
+#cuLine select{width:100%!important;max-width:520px!important;box-sizing:border-box}
+.ntnew .fld>select,.ntnew .fld>input{margin:4px 0 0!important;height:46px;min-height:46px;box-sizing:border-box}
+.ntnew input,.ntnew select,.ntnew textarea{width:100%;min-width:0;box-sizing:border-box}
+.ntnew .fld{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+#ntDate{-webkit-appearance:none;appearance:none;min-height:44px;text-align:left}
+#ntDate::-webkit-date-and-time-value{text-align:left}
+@media(max-width:760px){
+ .ntnew{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+ .ntnew>span{display:none}
+ .ntnew textarea{grid-column:1/-1;min-height:96px}
+ #ntTitle{font-size:26px!important;margin:4px 0 10px!important}
+ #cuLine{margin-bottom:12px}
+ .hcur{min-width:0;max-width:46vw}
+ .hcur b,.hcur #status{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .hcur #status{font-size:11px}
+ [data-nt=nadd]{width:100%;min-height:46px}
+}
+</style>
+<style>.rpDD{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--mut,#888)}.rpDD input{flex:0 0 auto;min-height:40px;-webkit-appearance:none;appearance:none}</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -534,7 +554,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.36.3</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.36.4</div><div hidden></div>
 </section>
 
 <style>
@@ -2862,7 +2882,7 @@ function renderRepairs(){const el=$('rpCard');if(!el||!P)return;const L=rpList()
  <div id="rpL">${L.map(f=>{const d=f.fd,b=(f.photos||[]).length,a=(d.after||[]).length;return`<div class="rpi${d.done?' ok':''}" data-sid="${esc(f.id)}"><div class="rph"><span class="inlab" style="background:${svyColor(f)}">${svyLab(f)}</span><b>${esc(inTitle(f))}</b><span class="note mny">${money(+d.cost||0)}</span><span style="flex:1"></span>${f.plan?'<button data-rp="go">Find on plan</button>':'<span class="note">no plan location</span>'}</div>
   <div class="rpfix">${esc(d.fix||'Repair as needed')}${f.text&&f.text.trim()!==inTitle(f)?`<div class="note">${esc(f.text.trim())}</div>`:''}</div>
   <div class="rpph"><div><span class="note">Before (${b})</span><div class="rpth" data-th="b"></div></div><div><span class="note">After (${a})</span><div class="rpth" data-th="a"></div><button data-rp="ph">+ After photo</button><input type="file" accept="image/*" multiple hidden data-rp="phf"></div></div>
-  <div class="rpft"><input data-rp="tn" value="${esc(d.tn||'')}" placeholder="Tech note (what was done, materials used)"><button data-rp="done" class="${d.done?'':'pri'}">${d.done?`✓ Fixed ${esc(fmtD?fmtD(d.done):d.done)}${d.by?' · '+esc(d.by):''} (undo)`:'Mark fixed'}</button></div></div>`}).join('')}</div>`;
+  <div class="rpft"><input data-rp="tn" value="${esc(d.tn||'')}" placeholder="Tech note (what was done, materials used)"><button data-rp="done" class="${d.done?'':'pri'}">${d.done?`✓ Fixed ${esc(fmtD?fmtD(d.done):d.done)}${d.by?' · '+esc(d.by):''} (undo)`:'Mark fixed'}</button>${d.done?`<label class="rpDD">Date fixed<input type="date" data-rp="dd" value="${esc(d.done)}"></label>`:''}</div></div>`}).join('')}</div>`;
  el.querySelectorAll('.rpi').forEach(r=>{const f=svyList().find(x=>x.id===r.dataset.sid);if(!f)return;rpThumbs(f.photos,r.querySelector('[data-th=b]'));rpThumbs(f.fd.after,r.querySelector('[data-th=a]'))});
  if(!el.dataset.w){el.dataset.w=1;el.addEventListener('click',rpClick);el.addEventListener('change',rpChange)}}
 function rpFind(e){const r=e.target.closest('.rpi');return r?svyList().find(x=>x.id===r.dataset.sid):null}
@@ -2874,7 +2894,7 @@ function rpClick(e){const b=e.target.closest('[data-rp]');if(!b||b.tagName==='IN
  if(a==='done'){if(f.fd.done){f.fd.done='';f.fd.by=''}else{if(!(f.fd.after||[]).length&&!confirmNoPhoto(f))return;f.fd.done=todayStr();f.fd.by=rpWho()}changed();renderInsp();drawOverlay&&drawOverlay()}}
 function confirmNoPhoto(f){dialog('No after photo yet',`<p style="margin:0">Mark <b>${esc(inTitle(f))}</b> fixed without an after photo? The customer report will only show the before photo.</p>`,()=>{f.fd.done=todayStr();f.fd.by=rpWho();changed();renderInsp()},'Mark fixed');return false}
 async function rpChange(e){const t=e.target;if(!t.dataset||!t.dataset.rp)return;const f=rpFind(e);if(!f)return;
- if(t.dataset.rp==='tn'){f.fd.tn=t.value;changed();return}
+ if(t.dataset.rp==='dd'){if(t.value){f.fd.done=t.value;changed();renderInsp()}else t.value=f.fd.done;return}if(t.dataset.rp==='tn'){f.fd.tn=t.value;changed();return}
  if(t.dataset.rp==='phf'){const fs=[...t.files];if(!fs.length)return;setStatus('Saving photos…');try{for(const file of fs){const ph=await svyPhoto(file);(f.fd.after||(f.fd.after=[])).push(ph)}changed();renderInsp();toast(fs.length>1?fs.length+' after photos saved':'After photo saved')}catch(err){toast(err&&err.message||'Could not save that photo')}finally{setStatus('')}}}
 async function rpImg(ph){const u=await svySrc(ph);if(!u)return null;let d=u;if(!/^data:/.test(u)){try{const b=await(await fetch(u)).blob();d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}catch(e){return null}}return{d,w:ph.w||4,h:ph.h||3}}
 async function rpPages(k,mode){const L=rpList().filter(f=>mode==='wo'||f.fd.done),I=P.insp||{};const D=k.d,cw=(k.CW-12)/2;
@@ -3375,7 +3395,7 @@ async function cuStmtPDF(c,b){const t0=b&&b.textContent;if(b){b.disabled=true;b.
  let blob;const sv=P;P=Object.assign({},sv||{},{name:c.name});try{blob=k.done()}finally{P=sv}await save(fname(c.name)+' statement '+now+'.pdf',blob)}catch(e){console.error(e);toast('Could not create the statement: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent=t0}}}
 function cuCSV(rows){save('Customers '+todayStr()+'.csv',csv([['Customer','Type','Contact','Phone','Email','Bids','Won','Win rate','Open bids $','Won contracts $','Billed $','Collected $','Open A/R $','Past due $'],...rows.map(({c,s})=>[c.name,CUT[c.type]||'',c.contact||'',c.phone||'',c.email||'',s.n,s.won,s.wr!=null?Math.round(s.wr*100)+'%':'',Math.round(s.openV),Math.round(s.contract),Math.round(s.billed),Math.round(s.paid),Math.round(s.ar),Math.round(s.late)])]))}
 // Notes tab: which customer this bid belongs to, with a link to their page
-function cuNoteLine(){const v=$('v-notes');if(!v||!P)return;let el=$('cuLine');if(!el){el=document.createElement('div');el.id='cuLine';el.className='card';v.prepend(el)}
+function cuNoteLine(){const v=$('v-notes');if(!v||!P)return;let el=$('cuLine');if(!el){el=document.createElement('div');el.id='cuLine';el.className='card';const t=$('ntTitle');if(t)t.after(el);else v.prepend(el)}else{const t=$('ntTitle');if(t&&el.previousElementSibling!==t)t.after(el)}
  const L=cuList(),m=cuOfP(P);el.innerHTML=`<h3>Customer</h3><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${m.map(c=>`<button class="linkb" data-cugo="${esc(c.id)}"><b>${esc(c.name)}</b></button><span class="note">${cuRole(c,P)}</span>`).join(' · ')||'<span class="note">Not linked to a customer yet.</span>'}<span style="flex:1"></span>
  <select id="cuPick" style="max-width:240px"><option value="">${L.length?'Set customer…':'Add customers on the Customers tab'}</option>${L.map(c=>`<option value="${esc(c.id)}"${P.custId===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
  <select id="cuPickO" style="max-width:240px" title="Building owner, when the client is a GC"><option value="">Building owner (if different)…</option>${L.map(c=>`<option value="${esc(c.id)}"${P.ownerId===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>`;
@@ -3804,6 +3824,7 @@ async function cwoPDF(b){const w=cwoD(),T=cwoTot(w);if(!(+w.rate)&&!w.lines.leng
  catch(e){toast('Could not create the crew work order: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent=t0}}}
 renderSched=(f=>function(){f.apply(this,arguments);try{renderCwo()}catch(e){console.warn('cwo',e)}})(renderSched);
 
+renderNotes=(f=>function(){const r=f.apply(this,arguments);try{const c=$('ntChips');if(c)c.hidden=!(P&&(P.notes||[]).length)}catch(e){}return r})(renderNotes);
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
