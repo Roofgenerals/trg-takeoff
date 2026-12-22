@@ -126,7 +126,7 @@ const BK={who:'TRG app',planMax:60e6,root:'',
   catch(e){if(e&&e.code==='offline'){BK.root=root;BK.offline=true;return true}if(e&&(e.status===403||e.status===404||e.status===400)){msg('Can’t open the TRG Takeoff Data folder.','');folderForm(`Signed in as ${acct.username}. This account can’t see the folder yet. Ask Joe to share the "TRG Takeoff Data" folder with you (Can edit), then tap Try again.`);
     const b=document.getElementById('odRetry');b.hidden=false;b.onclick=()=>location.reload();return false}throw e}
   BK.root=root;return true},
- listId:async id=>{const out=[];let u=`/drives/${drive}/items/${id}/children?$select=id,name,size,folder,file&$top=999`;while(u){const j=await gj(u);for(const x of j.value)out.push({n:x.name,folder:!!x.folder,size:x.size||0,id:x.id});u=j['@odata.nextLink']}return out},
+ listId:async id=>{const out=[];let u=`/drives/${drive}/items/${id}/children?$select=id,name,size,folder,file,eTag,lastModifiedDateTime&$top=999`;while(u){const j=await gj(u);for(const x of j.value)out.push({n:x.name,folder:!!x.folder,size:x.size||0,id:x.id,e:x.eTag||x.lastModifiedDateTime||''});u=j['@odata.nextLink']}return out},
  readId:async id=>(await gf(`/drives/${drive}/items/${id}/content`,{cache:'no-store'})).text(),
  odList:async ref=>{if(!ref||!ref.d||!ref.id)throw{code:'scope'};const out=[];let u=`/drives/${ref.d}/items/${ref.id}/children?$select=id,name,size,folder,file,parentReference&$top=999`;
   while(u){const j=await gj(u);for(const x of j.value)out.push({n:x.name,folder:!!x.folder,size:x.size||0,d:(x.parentReference&&x.parentReference.driveId)||ref.d,id:x.id,mt:x.file&&x.file.mimeType||''});u=j['@odata.nextLink']}return out},
@@ -174,14 +174,14 @@ window.TRG_BACKEND=BK;window.trgSignOut=signOut;
    reads come from the cache, writes update it at once and are uploaded in the background, and a refresher pulls changes made on the PC. */
 (function(){
 const SRV='Microsoft 365',DRIVE='b!mNecpc5E3EiUQ_3ubQ21q-N66xxEl3hImtsXeHTK59irZ3n8GfRaSIkDJ6EPGBeV',MAIN='trg-takeoff-data.json',SUBS=['projects','revs','locks','deleted','backups','plans'];
-let ROOT='01WY4A24GM6PJ5EZFHZZE23CWORTN7XIAL';const C={t:{},id:{},sz:{},m:{}},F={},Q=new Map();let mcp=null,BK=null,mainT='',mainId='',mainM=0,busy=false,lastErr='',ready=false,authErr='';
+let ROOT='01WY4A24GM6PJ5EZFHZZE23CWORTN7XIAL';const C={t:{},id:{},sz:{},m:{},e:{}},F={},Q=new Map();let mcp=null,BK=null,mainT='',mainId='',mainM=0,busy=false,lastErr='',ready=false,authErr='';
 const now=()=>Date.now();
 /* v2.11 offline: everything the app has loaded, plus unsent changes, is kept in IndexedDB so the app opens and saves with no signal */
 let offline=false;const IDBN='trg-offline';
 function idb(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej('no idb');const r=indexedDB.open(IDBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function kvGet(k){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)})}catch(e){return undefined}}
 async function kvSet(k,v){try{const d=await idb();await new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=res})}catch(e){}}
-let snT=0;function snap(d=1500){clearTimeout(snT);snT=setTimeout(()=>{if(!ready)return;kvSet('snap:'+ROOT,{v:1,ts:now(),mainT,mainId,mainM,F:{...F},C:{t:C.t,id:C.id,sz:C.sz,m:C.m},Q:[...Q.entries()]})},d)}
+let snT=0;function snap(d=1500){clearTimeout(snT);snT=setTimeout(()=>{if(!ready)return;kvSet('snap:'+ROOT,{v:1,ts:now(),mainT,mainId,mainM,F:{...F},C:{t:C.t,id:C.id,sz:C.sz,m:C.m,e:C.e},Q:[...Q.entries()]})},d)}
 const isNet=e=>!navigator.onLine||!!(e&&(e.code==='offline'||e.code==='server_unavailable'||/Failed to fetch|NetworkError|network connection|internet/i.test(e.message||'')));
 const offMsg=()=>say(Q.size?`Offline: ${Q.size} change${Q.size>1?'s':''} saved on this device. They sync when you're back online.`:'Offline: working from this device. Changes sync when you\u2019re back online.');
 const bar=document.createElement('div');bar.id='odBar';bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#111;color:#c9a227;font:600 13px system-ui,sans-serif;padding:8px 12px;display:none;gap:10px;align-items:center;justify-content:space-between;border-top:2px solid #c9a227';
@@ -227,7 +227,7 @@ let rT=0,lkT=0,refreshing=false;
 async function refresh(){if(refreshing||!ready||document.hidden||offline)return;refreshing=true;try{
   const root=await BK.listId(ROOT);const mf=root.find(x=>!x.folder&&x.n===MAIN);if(mf){mainId=mf.id;const t=await BK.readId(mf.id);if(t&&t!==mainT&&!Q.has(MAIN)){mainT=t;mainM=now()}}
   for(const f of root)if(f.folder&&SUBS.includes(f.n))F[f.n]=f.id;
-  for(const sub of['projects','locks']){if(!F[sub])continue;const L=await BK.listId(F[sub]),seen=new Set();for(const f of L){if(f.folder)continue;const rel=sub+'/'+f.n;seen.add(rel);C.id[rel]=f.id;const cur=window.trgCurId&&window.trgCurId(),open=sub==='projects'&&cur&&rel==='projects/'+String(cur).replace(/[^A-Za-z0-9_-]/g,'_')+'.json';if(Q.has(rel))continue;if(C.t[rel]===undefined||C.sz[rel]!==f.size||sub==='locks'||open){const t=await BK.readId(f.id);if(t!==C.t[rel]){C.t[rel]=t;C.m[rel]=now()}C.sz[rel]=f.size}}
+  for(const sub of['projects','locks']){if(!F[sub])continue;const L=await BK.listId(F[sub]),seen=new Set();for(const f of L){if(f.folder)continue;const rel=sub+'/'+f.n;seen.add(rel);C.id[rel]=f.id;const cur=window.trgCurId&&window.trgCurId(),open=sub==='projects'&&cur&&rel==='projects/'+String(cur).replace(/[^A-Za-z0-9_-]/g,'_')+'.json';if(Q.has(rel))continue;if(C.t[rel]===undefined||C.sz[rel]!==f.size||(f.e&&C.e[rel]!==f.e)||sub==='locks'||open){const t=await BK.readId(f.id);if(t!==C.t[rel]){C.t[rel]=t;C.m[rel]=now()}C.sz[rel]=f.size;C.e[rel]=f.e||''}}
    for(const rel of Object.keys(C.t))if(rel.startsWith(sub+'/')&&!seen.has(rel)&&!Q.has(rel)){delete C.t[rel];delete C.m[rel];delete C.id[rel]}}
   if(!lastErr&&!Q.size)say('');snap()}catch(e){if(isNet(e)){goOffline()}else{const t=BK.errText(e);if(t)say(t)}}finally{refreshing=false}}
 function sched(){clearInterval(rT);rT=setInterval(refresh,45000)}
@@ -256,14 +256,14 @@ async function boot(){document.getElementById('odRetry').hidden=true;msg('Connec
  BK=window.TRG_BACKEND||MCPBK;
  try{const r=await BK.init(msg);if(r===false)return false;if(BK.root)ROOT=BK.root}catch(e){if(e&&e.code==='no_host'){msg(...BK.noHost);return false}const b=document.getElementById('odRetry');msg('Couldn’t sign in.',BK.errText(e)||(e&&e.message)||'Unknown error');b.hidden=false;b.onclick=()=>location.reload();return false}
  const sv=await kvGet('snap:'+ROOT);
- const fromSnap=()=>{mainT=sv.mainT;mainId=sv.mainId;mainM=sv.mainM||1;Object.assign(F,sv.F||{});Object.assign(C.t,sv.C.t);Object.assign(C.id,sv.C.id);Object.assign(C.sz,sv.C.sz);Object.assign(C.m,sv.C.m);for(const[k,v]of sv.Q||[])Q.set(k,v)};
+ const fromSnap=()=>{mainT=sv.mainT;mainId=sv.mainId;mainM=sv.mainM||1;Object.assign(F,sv.F||{});Object.assign(C.t,sv.C.t);Object.assign(C.id,sv.C.id);Object.assign(C.sz,sv.C.sz);Object.assign(C.m,sv.C.m);Object.assign(C.e,sv.C.e||{});for(const[k,v]of sv.Q||[])Q.set(k,v)};
  const openOffline=()=>{fromSnap();offline=true;ready=true;ov.remove();sched();offMsg();return true};
  if(BK.offline&&sv)return openOffline();
  try{msg('Opening the TRG Takeoff Data folder…','');const root=await BK.listId(ROOT);const mf=root.find(x=>!x.folder&&x.n===MAIN);for(const f of root)if(f.folder)F[f.n]=f.id;
   if(mf){mainId=mf.id;mainT=await BK.readId(mf.id);mainM=now()}
-  const jobs=[];for(const sub of['projects','revs','locks','deleted']){if(!F[sub])continue;for(const f of await BK.listId(F[sub])){if(f.folder)continue;const rel=sub+'/'+f.n;C.id[rel]=f.id;C.sz[rel]=f.size;if(sub!=='deleted')jobs.push(rel)}}
+  const jobs=[],ET={};let reused=0;for(const sub of['projects','revs','locks','deleted']){if(!F[sub])continue;for(const f of await BK.listId(F[sub])){if(f.folder)continue;const rel=sub+'/'+f.n;C.id[rel]=f.id;C.sz[rel]=f.size;if(sub==='deleted')continue;/* v2.37.2: reuse the saved copy when OneDrive says the file is unchanged */if(f.e&&sv&&sv.C&&sv.C.e&&sv.C.e[rel]===f.e&&sv.C.t&&sv.C.t[rel]!==undefined&&sub!=='locks'){C.t[rel]=sv.C.t[rel];C.m[rel]=1;C.e[rel]=f.e;reused++;continue}ET[rel]=f.e||'';jobs.push(rel)}}
   let done=0;msg('Loading bids from OneDrive…',`0 of ${jobs.length}`);
-  const worker=async()=>{while(jobs.length){const rel=jobs.shift();try{C.t[rel]=await BK.readId(C.id[rel]);C.m[rel]=1}catch(e){if(e&&BK.errText(e))throw e}msg('Loading bids from OneDrive…',`${++done} of ${done+jobs.length}`)}};
+  const worker=async()=>{while(jobs.length){const rel=jobs.shift();try{C.t[rel]=await BK.readId(C.id[rel]);C.m[rel]=1;C.e[rel]=ET[rel]}catch(e){if(e&&BK.errText(e))throw e}msg('Loading bids from OneDrive…',`${++done} of ${done+jobs.length}`)}};
   await Promise.all([worker(),worker(),worker(),worker()]);
   if(sv&&sv.Q&&sv.Q.length){for(const[k,v]of sv.Q){Q.set(k,v);if(v.t!==undefined&&!v.del&&!v.trash){if(k===MAIN)mainT=v.t;else{C.t[k]=v.t;C.m[k]=now()}}}}
   ready=true;ov.remove();sched();snap(500);if(Q.size){say('Syncing changes saved on this device…');kick(800)}return true}
@@ -558,7 +558,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.37.1</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.37.2</div><div hidden></div>
 </section>
 
 <style>
