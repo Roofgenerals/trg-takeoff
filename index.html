@@ -558,7 +558,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.37.3</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.37.4</div><div hidden></div>
 </section>
 
 <style>
@@ -3871,13 +3871,26 @@ function renderPhotos(){const v=$('v-photos');if(!v)return;if(!P){v.innerHTML='<
  ${sel?`<div class="jphSB"><b>${sel.size} selected</b><button class="pri" id="jphTo"${sel.size?'':' disabled'}>Add to…</button><button id="jphDel"${sel.size?'':' disabled'}>Remove from library</button></div>`:''}`;
  $('jphFl').value=jphF;$('jphFl').onchange=e=>{jphF=e.target.value;renderPhotos()};
  $('jphAdd').onclick=()=>$('jphIn').click();
- $('jphIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;setStatus&&setStatus('Saving photos…');let n=0;for(const f of fs){try{const ph=await svyPhoto(f);ph.date=f.lastModified?jphDay(f.lastModified):todayStr();ph.by=rpWho();jphLib().push(ph);n++}catch(er){toast(er.message||'Could not read a photo')}}changed();renderPhotos();toast(n+' photo'+(n===1?'':'s')+' added')};
+ $('jphIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)jphAddFiles(fs)};
  $('jphSelB').onclick=()=>{jphSel=jphSel?null:new Set();renderPhotos()};
  v.querySelectorAll('[data-jt]').forEach(b=>b.onclick=()=>{const id=b.dataset.jt;if(jphSel){jphSel.has(id)?jphSel.delete(id):jphSel.add(id);renderPhotos();return}jphView(A.find(e=>e.ph.id===id))});
  if(sel){$('jphTo').onclick=()=>jphTo(A.filter(e=>sel.has(e.ph.id)));
   $('jphDel').onclick=()=>{const ids=[...sel].filter(id=>jphLib().some(p=>p.id===id));if(!ids.length){toast('Those photos belong to a pin, repair or log. Remove them there.');return}
    dialog('Remove from library?',`<p>${ids.length} photo${ids.length>1?'s':''} will leave the job library. Copies already on findings, repairs or logs stay there.</p>`,()=>{P.jphotos=jphLib().filter(p=>!ids.includes(p.id));jphSel=null;changed();renderPhotos()},'Remove')}}
  jphThumbs(v)}
+// v2.37.4: add many photos one at a time with progress; each is saved and shown as soon as it is ready, so a slow or
+// interrupted batch keeps what was done. Decoding downscaled (createImageBitmap) keeps iPhone memory low.
+let jphBusy=false;
+async function jphShrink(file){const M=1600;let bmp=null;
+ try{if(window.createImageBitmap){const b0=await createImageBitmap(file);const s=Math.min(1,M/Math.max(b0.width,b0.height));if(s<1){try{bmp=await createImageBitmap(file,{resizeWidth:Math.round(b0.width*s),resizeHeight:Math.round(b0.height*s),resizeQuality:'high'});b0.close&&b0.close()}catch(e){bmp=b0}}else bmp=b0}}catch(e){bmp=null}
+ if(!bmp)return svyPhoto(file);
+ const s=Math.min(1,M/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(bmp.width*s));cv.height=Math.max(1,Math.round(bmp.height*s));cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);bmp.close&&bmp.close();
+ const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.72)),id='svy_'+uid(),ph={id,w:cv.width,h:cv.height,ts:Date.now()};cv.width=cv.height=0;
+ let ok=true;try{const r=await PDB.put(id,blob);if(r===false)ok=false}catch(e){ok=false}if(!ok)throw new Error('Could not save the photo');svyURL[id]=URL.createObjectURL(blob);return ph}
+async function jphAddFiles(fs){if(jphBusy){toast('Still adding the last photos…');return}jphBusy=true;let n=0,bad=0;const pid=P&&P.id;
+ try{for(let i=0;i<fs.length;i++){const f=fs[i];toast(`Adding photo ${i+1} of ${fs.length}…`);try{const ph=await jphShrink(f);if(!P||P.id!==pid)break;ph.date=f.lastModified?jphDay(f.lastModified):todayStr();ph.by=rpWho();jphLib().push(ph);n++;changed();if(tab==='photos')renderPhotos()}catch(er){bad++;console.warn('photo',f&&f.name,er)}await new Promise(r=>setTimeout(r,30))}}
+ finally{jphBusy=false}
+ toast(n+' photo'+(n===1?'':'s')+' added'+(bad?` · ${bad} could not be read (try sending them as JPEG / "Most Compatible")`:''))}
 function jphView(e){if(!e)return;dialog(jphDayLab(e.date)+(e.by?' · '+e.by:''),`<img id="jphBig" alt="" style="width:100%;max-height:60vh;object-fit:contain;border-radius:8px;background:var(--bg)">${e.used.length?`<p class="note">Used on: ${esc(e.used.map(u=>u.lab).join(' · '))}</p>`:'<p class="note">Not used anywhere yet.</p>'}${e.lib?`<label class="fld">Note<input id="jphNote" value="${esc(e.libo.note||'')}" placeholder="What this shows"></label>`:''}`,()=>{const n=$('jphNote');if(n&&e.libo){e.libo.note=n.value;changed()}},'Done');svySrc({id:e.ph.id}).then(u=>{const im=$('jphBig');if(im&&u)im.src=u})}
 function jphTargets(){const T=[];const sv=(typeof svyList==='function'?svyList():(P.survey||[]));
  for(const it of sv){let lab;try{lab=svyLab(it)+' '+inTitle(it)}catch(e){lab=it.title||'Pin'}T.push({k:'insp:'+it.id,g:'Inspection / survey pin (before photos)',lab});if(it.fd&&it.fd.ok)T.push({k:'rep:'+it.id,g:'Repair after photos',lab:lab+(it.fd.done?' (fixed)':'')})}
