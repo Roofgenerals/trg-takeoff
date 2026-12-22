@@ -497,6 +497,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   <button data-tab="summary">Summary</button>
   <button data-tab="proposal">Proposal</button>
   <button data-tab="docs">Documents</button>
+  <button data-tab="photos">Photos</button>
   <button data-tab="notes">Notes</button>
   <button data-tab="insp">Inspection</button>
   <button data-tab="job">Job &amp; changes</button>
@@ -554,7 +555,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.36.4</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.37.0</div><div hidden></div>
 </section>
 
 <style>
@@ -847,6 +848,19 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
     </div>
   </div>
 </section>
+<section id="v-photos" hidden></section>
+<style>.jphBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.jphBar select{width:auto;min-height:40px}
+.jphD{font-weight:700;margin:14px 0 6px;opacity:.8}.jphG{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.jphT{position:relative;padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;aspect-ratio:1;background:var(--bg);min-height:0}
+.jphT img{width:100%;height:100%;object-fit:cover;display:block}.jphT.on{border-color:var(--gold)}
+.jphB{position:absolute;left:6px;bottom:6px;width:30px;height:30px;border-radius:50%;background:#111;color:var(--gold);font:700 12px/30px sans-serif;text-align:center;border:2px solid var(--gold)}
+.jphU{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:2px 7px;border-radius:9px}
+.jphC{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.45);color:transparent;font:700 15px/26px sans-serif;text-align:center;border:2px solid #fff}
+.jphT.on .jphC{background:var(--gold);color:#111}
+.jphSB{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;margin-top:12px;background:var(--card,var(--bg));border:1px solid var(--line);border-radius:12px}
+.jphPk{max-height:55vh;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}
+@media(max-width:760px){.jphBar h3{flex:1 1 100%!important}.jphBar>button,.jphBar>select{flex:1 1 0;min-width:0}.jphSB>button{flex:1 1 0}.jphSB>b{flex-basis:100%}.jphG{grid-template-columns:repeat(3,1fr);gap:5px}.jphB{width:24px;height:24px;font-size:10px;line-height:24px}.jphSB{bottom:calc(70px + env(safe-area-inset-bottom))}}
+</style>
 <section id="v-docs" hidden>
   <style>
   #dcBody{border:2px dashed transparent;border-radius:10px;transition:border-color .15s}#dcBody.dcdrag{border-color:var(--gold);background:rgba(201,162,39,.06)}
@@ -2116,7 +2130,7 @@ function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dl
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
-const TABS=['projects','takeoff','estimate','summary','proposal','docs','notes','insp','job','site','bill','fin','cust','comm','conds','prices','team'];
+const TABS=['projects','takeoff','estimate','summary','proposal','docs','photos','notes','insp','job','site','bill','fin','cust','comm','conds','prices','team'];
 function setTab(t){if(t==='projects')calcV++;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));TABS.forEach(x=>$('v-'+x).hidden=x!==t);renderAll();if(t==='takeoff')renderPlan()}
 $('keysBtn').onclick=()=>keysHelp();
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -2272,7 +2286,7 @@ $('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.create
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='site')renderSite();if(tab==='fin')renderFin();if(tab==='cust')renderCust();if(tab==='comm')renderComm();if(tab==='team')renderTeam();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='photos')renderPhotos();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='site')renderSite();if(tab==='fin')renderFin();if(tab==='cust')renderCust();if(tab==='comm')renderComm();if(tab==='team')renderTeam();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -3825,6 +3839,60 @@ async function cwoPDF(b){const w=cwoD(),T=cwoTot(w);if(!(+w.rate)&&!w.lines.leng
 renderSched=(f=>function(){f.apply(this,arguments);try{renderCwo()}catch(e){console.warn('cwo',e)}})(renderSched);
 
 renderNotes=(f=>function(){const r=f.apply(this,arguments);try{const c=$('ntChips');if(c)c.hidden=!(P&&(P.notes||[]).length)}catch(e){}return r})(renderNotes);
+// ---- v2.37.0 Job photos (Joe, Dec 22 2026): one photo library per job. Photos can be added first, then put on inspection
+// findings, repair after photos and daily logs. The grid also shows every photo already in the job (pins, repairs, logs),
+// grouped by date, with a badge for who took it. P.jphotos=[{id,w,h,ts,date,by,note}] (files in PDB like survey photos).
+let jphSel=null,jphF='all';
+function jphLib(){if(!Array.isArray(P.jphotos))P.jphotos=[];return P.jphotos}
+function jphDay(ts){const d=new Date(ts||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function jphAll(){const M=new Map(),add=(ph,src,lab,date,by)=>{if(!ph||!ph.id)return;let e=M.get(ph.id);if(!e){e={ph,date:date||ph.date||jphDay(ph.ts),by:by||ph.by||'',lib:false,used:[]};M.set(ph.id,e)}if(src==='lib'){e.lib=true;e.libo=ph;if(ph.date)e.date=ph.date;if(ph.by)e.by=ph.by}else e.used.push({src,lab})};
+ for(const ph of jphLib())add(ph,'lib');
+ for(const it of(typeof svyList==='function'?svyList():(P.survey||[]))){const L=(()=>{try{return svyLab(it)+' '+inTitle(it)}catch(e){return it.title||'Pin'}})();
+  for(const ph of it.photos||[])add(ph,'insp',L);for(const ph of(it.fd&&it.fd.after)||[])add(ph,'rep',L+' (after)')}
+ const lg=(P.site&&P.site.logs)||[];for(const l of lg)for(const id of l.photos||[])add({id,ts:Date.parse(l.date+'T12:00')},'log','Daily log '+fmtD(l.date),l.date,l.by);
+ return[...M.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date))||((b.ph.ts||0)-(a.ph.ts||0)))}
+function jphIni(n){n=String(n||'').trim();if(!n)return'';const p=n.split(/[\s._-]+/).filter(Boolean);return((p[0]||'')[0]+((p[1]||'')[0]||'')).toUpperCase()}
+function jphDayLab(d){const t=todayStr(),y=jphDay(Date.now()-864e5);return d===t?'Today':d===y?'Yesterday':fmtD(d)}
+async function jphThumbs(root){for(const im of root.querySelectorAll('img[data-jid]')){if(im.src)continue;try{const u=await svySrc({id:im.dataset.jid});if(u)im.src=u}catch(e){}}}
+function renderPhotos(){const v=$('v-photos');if(!v)return;if(!P){v.innerHTML='<div class="empty">Open a project first.</div>';return}
+ const A=jphAll(),people=[...new Set(A.map(e=>e.by).filter(Boolean))];
+ const keep=e=>jphF==='all'||(jphF==='lib'&&e.lib)||(jphF==='unused'&&!e.used.length)||(['insp','rep','log'].includes(jphF)&&e.used.some(u=>u.src===jphF))||(jphF.startsWith('by:')&&e.by===jphF.slice(3));
+ const L=A.filter(keep),G=[];for(const e of L){const g=G[G.length-1];if(g&&g.d===e.date)g.l.push(e);else G.push({d:e.date,l:[e]})}
+ const sel=jphSel;v.innerHTML=`<h2 style="margin:0 0 4px">${esc(P.name||'')}</h2>
+ <div class="jphBar"><h3 style="margin:0;flex:1">Photos <span class="note" style="font-weight:400">${A.length}</span></h3>
+  <button class="pri" id="jphAdd">+ Add photos</button><input type="file" id="jphIn" accept="image/*" multiple hidden>
+  <select id="jphFl" aria-label="Show"><option value="all">All photos</option><option value="lib">Added here</option><option value="unused">Not used yet</option><option value="insp">On inspection pins</option><option value="rep">Repair after photos</option><option value="log">Daily logs</option>${people.map(p=>`<option value="by:${esc(p)}">By ${esc(p)}</option>`).join('')}</select>
+  <button id="jphSelB">${sel?'Cancel':'Select'}</button></div>
+ <p class="note" style="margin:4px 0 10px">Take or upload photos here any time, then tap Select to add them to an inspection finding, a repair or a daily log. Photos added in those places show up here too.</p>
+ ${G.length?G.map(g=>`<div class="jphD">${esc(jphDayLab(g.d))}</div><div class="jphG">${g.l.map(e=>`<button class="jphT${sel&&sel.has(e.ph.id)?' on':''}" data-jt="${esc(e.ph.id)}"><img data-jid="${esc(e.ph.id)}" alt="">${e.by?`<span class="jphB" title="${esc(e.by)}">${esc(jphIni(e.by))}</span>`:''}${e.used.length?`<span class="jphU" title="${esc(e.used.map(u=>u.lab).join(', '))}">${e.used.length>1?e.used.length+' uses':e.used[0].src==='log'?'Log':e.used[0].src==='rep'?'Repair':'Pin'}</span>`:''}${sel?'<span class="jphC">✓</span>':''}</button>`).join('')}</div>`).join(''):'<p class="note">No photos yet. Tap + Add photos to take pictures or pick them from the photo library.</p>'}
+ ${sel?`<div class="jphSB"><b>${sel.size} selected</b><button class="pri" id="jphTo"${sel.size?'':' disabled'}>Add to…</button><button id="jphDel"${sel.size?'':' disabled'}>Remove from library</button></div>`:''}`;
+ $('jphFl').value=jphF;$('jphFl').onchange=e=>{jphF=e.target.value;renderPhotos()};
+ $('jphAdd').onclick=()=>$('jphIn').click();
+ $('jphIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;setStatus&&setStatus('Saving photos…');let n=0;for(const f of fs){try{const ph=await svyPhoto(f);ph.date=f.lastModified?jphDay(f.lastModified):todayStr();ph.by=rpWho();jphLib().push(ph);n++}catch(er){toast(er.message||'Could not read a photo')}}changed();renderPhotos();toast(n+' photo'+(n===1?'':'s')+' added')};
+ $('jphSelB').onclick=()=>{jphSel=jphSel?null:new Set();renderPhotos()};
+ v.querySelectorAll('[data-jt]').forEach(b=>b.onclick=()=>{const id=b.dataset.jt;if(jphSel){jphSel.has(id)?jphSel.delete(id):jphSel.add(id);renderPhotos();return}jphView(A.find(e=>e.ph.id===id))});
+ if(sel){$('jphTo').onclick=()=>jphTo(A.filter(e=>sel.has(e.ph.id)));
+  $('jphDel').onclick=()=>{const ids=[...sel].filter(id=>jphLib().some(p=>p.id===id));if(!ids.length){toast('Those photos belong to a pin, repair or log. Remove them there.');return}
+   dialog('Remove from library?',`<p>${ids.length} photo${ids.length>1?'s':''} will leave the job library. Copies already on findings, repairs or logs stay there.</p>`,()=>{P.jphotos=jphLib().filter(p=>!ids.includes(p.id));jphSel=null;changed();renderPhotos()},'Remove')}}
+ jphThumbs(v)}
+function jphView(e){if(!e)return;dialog(jphDayLab(e.date)+(e.by?' · '+e.by:''),`<img id="jphBig" alt="" style="width:100%;max-height:60vh;object-fit:contain;border-radius:8px;background:var(--bg)">${e.used.length?`<p class="note">Used on: ${esc(e.used.map(u=>u.lab).join(' · '))}</p>`:'<p class="note">Not used anywhere yet.</p>'}${e.lib?`<label class="fld">Note<input id="jphNote" value="${esc(e.libo.note||'')}" placeholder="What this shows"></label>`:''}`,()=>{const n=$('jphNote');if(n&&e.libo){e.libo.note=n.value;changed()}},'Done');svySrc({id:e.ph.id}).then(u=>{const im=$('jphBig');if(im&&u)im.src=u})}
+function jphTargets(){const T=[];const sv=(typeof svyList==='function'?svyList():(P.survey||[]));
+ for(const it of sv){let lab;try{lab=svyLab(it)+' '+inTitle(it)}catch(e){lab=it.title||'Pin'}T.push({k:'insp:'+it.id,g:'Inspection / survey pin (before photos)',lab});if(it.fd&&it.fd.ok)T.push({k:'rep:'+it.id,g:'Repair after photos',lab:lab+(it.fd.done?' (fixed)':'')})}
+ const lg=((P.site&&P.site.logs)||[]).slice().sort((a,b)=>String(b.date).localeCompare(a.date));T.push({k:'log:new',g:'Daily log',lab:'Today’s log ('+fmtD(todayStr())+')'});for(const l of lg)if(l.date!==todayStr())T.push({k:'log:'+l.id,g:'Daily log',lab:fmtD(l.date)+(l.by?' · '+l.by:'')});return T}
+function jphTo(list){if(!list.length)return;const T=jphTargets(),gs=[...new Set(T.map(t=>t.g))];
+ dialog('Add '+list.length+' photo'+(list.length>1?'s':'')+' to…',`<select id="jphTg" style="width:100%">${gs.map(g=>`<optgroup label="${esc(g)}">${T.filter(t=>t.g===g).map(t=>`<option value="${esc(t.k)}">${esc(t.lab)}</option>`).join('')}</optgroup>`).join('')}</select>`,()=>{jphApply($('jphTg').value,list.map(e=>e.ph));jphSel=null;renderPhotos()},'Add')}
+function jphApply(k,phs){const[kind,id]=[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];const cp=p=>({id:p.id,w:p.w,h:p.h,ts:p.ts||Date.now()});let n=0;
+ if(kind==='insp'||kind==='rep'){const it=(P.survey||[]).find(x=>x.id===id);if(!it)return;const arr=kind==='insp'?(it.photos||(it.photos=[])):((it.fd||(it.fd={})).after||(it.fd.after=[]));for(const p of phs)if(!arr.some(x=>x.id===p.id)){arr.push(cp(p));n++}}
+ else if(kind==='log'){const s=ensureSite();let l=id==='new'?s.logs.find(x=>x.date===todayStr()):s.logs.find(x=>x.id===id);if(!l){const last=(s.logs||[]).slice(-1)[0];l={id:uid(),date:todayStr(),by:(last&&last.by)||(s.sched&&s.sched.lead)||'',wx:'',crew:last?(last.crew||[]).map(c=>({n:c.n,h:8})):[{n:'',h:8}],work:'',mat:[],issues:'',photos:[]};s.logs.push(l);try{logPost(l)}catch(e){}}
+  const arr=l.photos||(l.photos=[]);for(const p of phs)if(!arr.includes(p.id)){arr.push(p.id);n++}}
+ changed();toast(n?n+' photo'+(n>1?'s':'')+' added':'Already there')}
+// "From job photos" pickers next to the repair "+ After photo" and the daily log "+ Photos" buttons
+function jphPick(title,cb){const A=jphAll();if(!A.length){toast('No job photos yet. Add them on the Photos tab.');return}const S=new Set();
+ dialog(title,`<p class="note" style="margin:0 0 6px">Tap photos to pick them.</p><div class="jphG jphPk">${A.map(e=>`<button type="button" class="jphT" data-pk="${esc(e.ph.id)}"><img data-jid="${esc(e.ph.id)}" alt=""><span class="jphC">✓</span></button>`).join('')}</div>`,()=>{if(S.size)cb(A.filter(e=>S.has(e.ph.id)).map(e=>e.ph))},'Add');
+ const b=$('dlgB');b.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{const id=x.dataset.pk;S.has(id)?S.delete(id):S.add(id);x.classList.toggle('on',S.has(id))});jphThumbs(b)}
+renderInsp=(f=>function(){const r=f.apply(this,arguments);try{document.querySelectorAll('[data-rp="ph"]').forEach(b=>{if(b.nextElementSibling&&b.parentNode.querySelector('.jphFrom'))return;const it=b.closest('[data-sid]');if(!it)return;const x=document.createElement('button');x.type='button';x.className='jphFrom';x.textContent='From job photos';x.onclick=e=>{e.stopPropagation();jphPick('Add after photos',phs=>{jphApply('rep:'+it.dataset.sid,phs);renderInsp()})};b.parentNode.insertBefore(x,b.nextElementSibling&&b.nextElementSibling.tagName==='INPUT'?b.nextElementSibling.nextSibling:b.nextSibling)})}catch(e){}return r})(renderInsp);
+logEd=(f=>function(l){const r=f.apply(this,arguments);try{const b=$('lgPhB');if(b&&!$('lgJph')){const x=document.createElement('button');x.id='lgJph';x.type='button';x.textContent='From job photos';x.onclick=()=>jphPick('Add photos to this log',phs=>{jphApply('log:'+l.id,phs);logEd(l);try{lgUpd(l)}catch(e){}});b.after(x)}}catch(e){}return r})(logEd);
+
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
@@ -4129,7 +4197,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite'],['bill','Billing'],['fin','Finances'],['cust','Customers'],['comm','Commissions'],['team','Team & crews'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['photos','Photos'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite'],['bill','Billing'],['fin','Finances'],['cust','Customers'],['comm','Commissions'],['team','Team & crews'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
