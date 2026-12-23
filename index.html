@@ -402,6 +402,8 @@ body:has(#dlg:not([hidden])) #toast{top:calc(12px + env(safe-area-inset-top));bo
 .ctT td,.ctT th{white-space:nowrap}.ctTot td{border-top:2px solid var(--gold)}.ctMon{display:flex;flex-wrap:wrap;gap:6px}.ctMon span{border:1px solid var(--line,#555);border-radius:8px;padding:4px 8px}.ctMon i{font-style:normal;opacity:.7;margin-right:4px}
 .ohW{display:inline-flex;align-items:center;gap:3px}.ohW input{width:64px}.ohAmt{opacity:.8}
 @media(max-width:760px){table.cmL td{flex-wrap:wrap}table.cmL td .clList{flex-basis:100%;text-align:right}table.cmL td .clBtn{margin:0}}</style>
+<style>.pfNeg{color:#e5533d}.pfT td,.pfT th{white-space:nowrap}#pfBox{display:block!important;min-width:0;max-width:100%;overflow:hidden}#pfBox .finT{max-width:100%;overflow:auto}</style>
+<style>.wrN{display:block;font-size:11px;opacity:.75;font-weight:400;margin-top:2px;line-height:1.25}</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -606,7 +608,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.39.1</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.40.0</div><div hidden></div>
 </section>
 
 <style>
@@ -2977,7 +2979,7 @@ async function rpPDF(mode,b){const t0=b&&b.textContent;if(b){b.disabled=true;b.t
   try{for(const sh of sheets){const[pid,pn]=sh.split('|');try{const cv=await repPlan(pid,+pn,L),im=cv.toDataURL('image/jpeg',.82),mw=k.CW,mh=470,sc=Math.min(mw/cv.width,mh/cv.height);k.ensure(cv.height*sc+30);k.y+=6;k.d.addImage(im,'JPEG',k.M+(mw-cv.width*sc)/2,k.y,cv.width*sc,cv.height*sc,undefined,'FAST');k.y+=cv.height*sc+12}catch(e){console.warn('repair plan',e)}}}finally{svyList=sv}}
  const n=await rpPages(k,mode);if(!n){toast(mode==='wo'?'No approved repairs':'No repairs marked fixed yet');return}
  await save(fname(P.name)+(mode==='wo'?' Repair work order ':' Repair photo report ')+todayStr()+'.pdf',k.done())}catch(e){toast('Could not create the PDF: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent=t0}}}
-function rpInvoice(){const dn=rpList().filter(f=>f.fd.done&&!f.fd.inv);if(!dn.length){toast('No fixed repairs left to invoice');return}
+function rpInvoice(){const dn=rpList().filter(f=>f.fd.done&&!rpInvLive(f.fd));if(!dn.length){toast('No fixed repairs left to invoice');return}
  const v=blNew('once',dn.map(f=>({d:`${svyLab(f)} ${inTitle(f)}: ${(f.fd.fix||'Repair').replace(/\.$/,'')}`,...(svyLF(f)?{q:svyLF(f),u:'lf',p:Math.round((+f.fd.cost||0)/svyLF(f)*100)/100}:{q:1,u:'ls',p:+f.fd.cost||0})})),'Roof repairs completed '+ntDate(todayStr()),{rp:dn.map(f=>f.id),rpPhotos:true});
  dn.forEach(f=>f.fd.inv=v.id);P.bill.method=P.bill.method||'once';changed();setTab('bill');toast(`Invoice started with ${dn.length} repair${dn.length>1?'s':''}. Its PDF includes the before/after photos.`)}
 // invoice PDF: append the before/after pages for the repairs on that invoice
@@ -3027,7 +3029,7 @@ function renderFin(){const el=$('finBody');if(!el)return;const D=finData(),now=t
  const F=finForecast(D),fm=F.M.map(m=>{const d=new Date(m+'-15T12:00:00');return d.toLocaleDateString('en-US',{month:'short',year:'2-digit'})});
  const J=D.jobs.filter(j=>j.won&&(j.billed||j.contract)).sort((a,b)=>b.contract-a.contract);
  el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px"><h2 class="finh" style="font-size:34px;flex:1">Finances</h2><label class="note" style="display:flex;gap:6px;align-items:center">Year<select id="finY">${years.map(y=>`<option${y===Y?' selected':''}>${y}</option>`).join('')}</select></label><button id="finCsv">Download (Excel CSV)</button></div>
- <div class="stats finst"><div class="st"><span>Billed ${ytd?'YTD':Y}</span><b>${money(billed)}</b></div><div class="st"><span>Collected ${ytd?'YTD':Y}</span><b>${money(coll)}</b></div><div class="st"><span>Open A/R now</span><b>${money(A.owed)}</b></div><div class="st${A.b30+A.b60+A.b90+A.b90p>0?' late':''}"><span>Past due now</span><b>${money(A.b30+A.b60+A.b90+A.b90p)}</b></div><div class="st"><span>Jobs won ${Y}</span><b>${wonY.length} · ${money(wonV)}</b></div><div class="st"><span>Win rate ${Y}</span><b>${wl+ll?Math.round(wl/(wl+ll)*100)+'%':'–'}</b></div><div class="st"><span>Avg. days to get paid</span><b>${dso??'–'}</b></div></div>
+ <div class="stats finst"><div class="st"><span>Billed ${ytd?'YTD':Y}</span><b>${money(billed)}</b></div><div class="st"><span>Collected ${ytd?'YTD':Y}</span><b>${money(coll)}</b></div><div class="st"><span>Open A/R now</span><b>${money(A.owed)}</b></div><div class="st${A.b30+A.b60+A.b90+A.b90p>0?' late':''}"><span>Past due now</span><b>${money(A.b30+A.b60+A.b90+A.b90p)}</b></div><div class="st"><span>Jobs won ${Y}</span><b>${wonY.length} · ${money(wonV)}</b></div><div class="st"><span>Win rate ${Y}</span><b>${wl+ll?Math.round(wl/(wl+ll)*100)+'%':'–'}</b><small class="wrN">${wl} won · ${ll} lost · ${Object.values(projects||{}).filter(p=>p.status==='Bidding'||p.status==='Submitted').length} open bids not counted until won or lost</small></div><div class="st"><span>Avg. days to get paid</span><b>${dso??'–'}</b></div></div>
  <div class="card"><h3>By month, ${Y}</h3>${finBars([{n:'Billed',c:'#c9a227',v:bm},{n:'Collected',c:'#2b2b2b',v:cm},{n:'Collected '+pY,c:'#b9b9b9',v:pm}],ML,finK)}
   <div class="finT"><table class="jt"><tr><th></th>${ML.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr><tr><td>Billed</td>${bm.map(v=>`<td>${v?finK(v):''}</td>`).join('')}<td><b>${money(bm.reduce((a,b)=>a+b,0))}</b></td></tr><tr><td>Collected</td>${cm.map(v=>`<td>${v?finK(v):''}</td>`).join('')}<td><b>${money(cm.reduce((a,b)=>a+b,0))}</b></td></tr><tr><td>Collected ${pY}</td>${pm.map(v=>`<td>${v?finK(v):''}</td>`).join('')}<td>${money(pm.reduce((a,b)=>a+b,0))}</td></tr></table></div></div>
  <div class="card"><h3>Forecast: cash expected</h3>${finBars([{n:'Open invoices (by due date)',c:'#2b2b2b',v:F.M.map(m=>F.ar[m])},{n:'Won jobs not yet billed (by schedule)',c:'#c9a227',v:F.M.map(m=>F.bl[m])}],fm,finK)}
@@ -3546,7 +3548,7 @@ appPDF=async function(i){const j=ensureJob(),a=j.apps[i],c=appCalc(i),pr=P.prop|
 // ---- v2.36 Billing: invoice from completed repairs (Joe, Dec 21 2026: "create an invoice from repair work that has been approved and completed…
 // so we don't have to manually enter the items"). One-time billing gets a "Completed repairs" button: pick from the approved repairs that are
 // marked fixed and not invoiced yet; each becomes an invoice line (LF runs bill as LF × $/LF), with the before/after photo pages attached.
-function blRepDone(){try{return inFind().filter(f=>f.fd.ok&&f.fd.done&&!f.fd.inv)}catch(e){return[]}}
+function blRepDone(){try{return inFind().filter(f=>f.fd.ok&&f.fd.done&&!rpInvLive(f.fd))}catch(e){return[]}}
 function blRepOpen(){try{return inFind().filter(f=>f.fd.ok&&!f.fd.done)}catch(e){return[]}}
 blRenderOnce=(f=>function(b){const r=f.apply(this,arguments);try{const L=blRepDone(),O=blRepOpen(),el=$('blOnceB');if(el&&(L.length||O.length)){const t=L.reduce((s,x)=>s+(+x.fd.cost||0),0);
  el.insertAdjacentHTML('afterbegin',`<button data-o="rep" class="pri"${L.length?'':' disabled'} title="${L.length?'Approved repairs marked fixed, not invoiced yet':'No approved repairs are marked fixed yet'}">Completed repairs${L.length?` (${L.length}, ${money(t)})`:''}</button>`)}}catch(e){}return r})(blRenderOnce);
@@ -4181,6 +4183,40 @@ renderComm=(f=>function(){const r=f.apply(this,arguments);try{if(roleCur()!=='ow
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('#cmBody [data-coh]')||roleCur()!=='owner')return;const id=t.closest('tr').dataset.cp,p=P&&P.id===id?P:projects[id];if(!p)return;
  const v=t.value.trim();commSave(p,c=>{if(v==='')delete c.ohPct;else c.ohPct=+v})});
 
+// ---- v2.40.0 Profit on the Finances page (Joe, Dec 23 2026: "I want to be able to track profit on each project and overall on the
+// Finances Page"). Per won job: revenue, job cost, gross profit, overhead, commission, net profit, margin. Job cost is the same one the
+// commission uses: the cost entered on Commissions (line items) if any, else actual costs posted on Job & changes, else the bid's estimate
+// (projects only). Repairs with no cost yet are listed as "needs cost" and left out of the totals.
+const pfF={yr:'',type:'',est:''};
+function pfRow(p){if(!p||p.status!=='Won')return null;const rep=rcIsRep(p),c=p.comm||{};let rev=0,cost=0,src='',sv=P;
+ try{P=p;if(p.past)rev=+((p.prop||{}).base)||0;else if(rep)rev=rcInfo(p).amt;else{const s=jobSum(p,compute(p));rev=s.contract;if(s.act>0){cost=s.act;src='actual'}else{const r=compute(p);cost=r.cost+s.coCost;src='estimate'}}
+  if(rep&&!p.past){const act=((p.jcost||{}).costs||[]).reduce((s,x)=>s+(+x.amt||0),0);if(act>0){cost=act;src='actual'}}}catch(e){}finally{P=sv}
+ if(c.cost!==undefined&&c.cost!==''&&c.cost!==null){cost=+c.cost;src=(c.lines||[]).length?'line items':'entered'}
+ const need=!src;const ohPct=c.ohPct!==undefined&&c.ohPct!==''&&c.ohPct!==null?+c.ohPct:+(p.oh||0),oh=need?0:cost*ohPct/100;
+ let cm=0;try{const r=commRow(p);if(r&&!r.need)cm=r.amt}catch(e){}
+ const gross=rev-cost,net=rev-cost-oh-cm;return{p,rep,rev,cost,src,need,oh,ohPct,cm,gross,net,mg:rev?net/rev:null,won:String(finWonDate(p)||p.wonAt||p.due||'').slice(0,10),est:p.estimator||''}}
+function pfRows(){return Object.values(projects||{}).map(p=>pfRow(P&&P.id===p.id?P:p)).filter(Boolean).filter(r=>(!pfF.yr||r.won.startsWith(pfF.yr))&&(!pfF.type||(pfF.type==='rep')===r.rep)&&(!pfF.est||r.est===pfF.est)).sort((a,b)=>b.won.localeCompare(a.won))}
+function pfHTML(){const R=pfRows(),ok=R.filter(r=>!r.need),S=k=>ok.reduce((s,r)=>s+r[k],0),rev=S('rev'),net=S('net'),yrs=[...new Set(Object.values(projects||{}).filter(p=>p.status==='Won').map(p=>String(finWonDate(p)||p.wonAt||p.due||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+ const ests=[...new Set(Object.values(projects||{}).map(p=>p.estimator).filter(Boolean))],pc=v=>v==null?'–':num(v*100,1)+'%',cls=v=>v<0?' class="pfNeg"':'';
+ return`<h3>Profit</h3><div class="ctF"><label>Year won<select data-pf="yr"><option value="">All years</option>${yrs.map(y=>`<option${y===pfF.yr?' selected':''}>${y}</option>`).join('')}</select></label>
+ <label>Type<select data-pf="type"><option value="">Repairs and projects</option><option value="rep"${pfF.type==='rep'?' selected':''}>Repairs</option><option value="proj"${pfF.type==='proj'?' selected':''}>Projects</option></select></label>
+ <label>Estimator<select data-pf="est"><option value="">Everyone</option>${ests.map(n=>`<option${n===pfF.est?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+ <div class="blstats"><div class="blst"><span>Revenue</span><b>${money(rev)}</b></div><div class="blst"><span>Gross profit (after job cost)</span><b>${money(S('gross'))} · ${pc(rev?S('gross')/rev:null)}</b></div><div class="blst"><span>Overhead + commissions</span><b>${money(S('oh')+S('cm'))}</b></div><div class="blst"><span>Net profit</span><b${cls(net)}>${money(net)} · ${pc(rev?net/rev:null)}</b></div></div>
+ ${R.length-ok.length?`<p class="note" style="margin:6px 0">${R.length-ok.length} job${R.length-ok.length>1?'s':''} without a job cost ${R.length-ok.length>1?'are':'is'} left out of the totals. Add the cost on the Commissions tab or Job &amp; changes.</p>`:''}
+ <div class="finT"><table class="jt fint pfT"><tr><th>Job</th><th>Won</th><th>Type</th><th>Revenue</th><th>Job cost</th><th>Gross profit</th><th>Overhead</th><th>Commission</th><th>Net profit</th><th>Margin</th></tr>
+ ${R.length?R.map(r=>`<tr><td><button class="linkb" data-fj="${esc(r.p.id)}">${esc(r.p.name||'Untitled')}</button></td><td>${esc(r.won?ntDate(r.won):'')}</td><td>${r.rep?'Repair':'Project'}</td><td>${money(r.rev)}</td>
+  <td>${r.need?'<span class="note">needs cost</span>':money(r.cost)+`<div class="note">${esc(r.src)}</div>`}</td><td${cls(r.gross)}>${r.need?'–':money(r.gross)}</td><td>${r.need?'–':money(r.oh)}</td><td>${r.cm?money(r.cm):'–'}</td><td${cls(r.net)}><b>${r.need?'–':money(r.net)}</b></td><td>${r.need?'–':pc(r.mg)}</td></tr>`).join('')
+  +`<tr class="ctTot"><td><b>Total</b></td><td></td><td></td><td>${money(rev)}</td><td>${money(S('cost'))}</td><td>${money(S('gross'))}</td><td>${money(S('oh'))}</td><td>${money(S('cm'))}</td><td${cls(net)}><b>${money(net)}</b></td><td>${pc(rev?net/rev:null)}</td></tr>`:'<tr><td colspan="10" class="note">No won jobs for this filter.</td></tr>'}</table></div>
+ <div class="btns" style="margin-top:8px"><button data-pf="csv">Download (CSV)</button></div>`}
+function pfCSV(){const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,rows=[['Job','Won','Type','Estimator','Revenue','Job cost','Cost source','Gross profit','Overhead','Commission','Net profit','Margin %']];
+ for(const r of pfRows())rows.push([r.p.name,r.won,r.rep?'Repair':'Project',r.est,r.rev.toFixed(2),r.need?'':r.cost.toFixed(2),r.need?'needs cost':r.src,r.need?'':r.gross.toFixed(2),r.need?'':r.oh.toFixed(2),r.cm.toFixed(2),r.need?'':r.net.toFixed(2),r.need||r.mg==null?'':(r.mg*100).toFixed(1)]);
+ save(`Job profit ${pfF.yr||'all years'}.csv`,new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}))}
+function pfDraw(){const b=$('pfBox');if(b)b.innerHTML=pfHTML()}
+renderFin=(f=>function(){const r=f.apply(this,arguments);try{const el=$('finBody');if(el&&!$('pfBox')){const d=document.createElement('div');d.id='pfBox';d.className='card';const h=[...el.querySelectorAll('.card h3')].find(x=>/Won jobs/.test(x.textContent));(h?h.closest('.card'):el.lastElementChild).before(d)}pfDraw()}catch(e){console.warn('finprofit',e)}return r})(renderFin);
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#pfBox')||!t.dataset.pf)return;pfF[t.dataset.pf]=t.value;pfDraw()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pfBox [data-pf="csv"]');if(b){e.preventDefault();pfCSV()}});
+
+function rpInvLive(fd){return!!(fd&&fd.inv&&P&&P.bill&&(P.bill.inv||[]).some(v=>v.id===fd.inv))}
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
