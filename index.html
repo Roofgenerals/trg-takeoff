@@ -386,6 +386,13 @@ body:has(#dlg:not([hidden])) #toast{top:calc(12px + env(safe-area-inset-top));bo
 }
 </style>
 <style>#repTgl.off{opacity:.65;border-style:dashed}</style>
+<style>.pjG{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.pjG input,.pjG select{width:100%}
+@media(max-width:760px){table.cmL,table.cmL tbody,table.cmL tr,table.cmL td{display:block;width:auto}table.cmL tr:first-child{display:none}
+ table.cmL tr{border:1px solid var(--line,#444);border-radius:12px;padding:8px 12px;margin:0 0 10px}
+ table.cmL td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:4px 0;text-align:right}
+ table.cmL td[data-l]::before{content:attr(data-l);opacity:.7;text-align:left;font-size:13px}
+ table.cmL td:first-child{font-size:17px;font-weight:700;justify-content:flex-start}table.cmL td:first-child::before{display:none}
+ table.cmL td input{width:130px!important;min-height:42px;font-size:16px}table.cmL td>div{display:none}}</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -590,7 +597,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.38.1</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.39.0</div><div hidden></div>
 </section>
 
 <style>
@@ -4059,6 +4066,40 @@ function repTglSet(v){showRep=v;localStorage.setItem('trg-showrep',v?'1':'0');co
 svyPins=(f=>function(){if(!showRep&&tool!=='survey'&&tool!=='rline')return'';return f.apply(this,arguments)})(svyPins);
 svyGo=(f=>function(){if(!showRep)repTglSet(true);return f.apply(this,arguments)})(svyGo);
 (()=>{const m=$('mapTgl');if(!m||$('repTgl'))return;const b=document.createElement('button');b.id='repTgl';b.className='tbR';b.title='Show or hide inspection pins and LF repairs on the plan';m.after(b);repTglSet(showRep);b.onclick=()=>{repTglSet(!showRep);drawOverlay()}})();
+
+// ---- v2.39.0 Finished jobs from before the app (Joe, Dec 23 2026: MN Opera, 3 jobs done and paid; "need to pay Steve for his commission.
+// I don't want to use my old CRM"). "+ Add a finished job" (Commissions tab and a customer's page, owners/office) makes a Won bid with
+// the price, the estimator, an invoice (sent) and, if paid, a payment in full, so it counts in Commissions, Finances and the customer's
+// history. p.past=true. Its commission uses the price and the job cost typed here (Needs cost until there is one), never an empty takeoff.
+function pjDlg(pre){pre=pre||{};const t=todayStr(),L=cuList(),ests=estList();
+ dialog('Add a finished job',`<p class="note" style="margin:0 0 8px">For a job that was already done (and maybe paid) before it was in the app. It shows in Commissions, Finances and the customer's history.</p>
+ <label>Customer<input id="pjC" list="pjCL" value="${esc(pre.cust||'')}" placeholder="e.g. MN Opera"><datalist id="pjCL">${L.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
+ <label>Job name<input id="pjN" placeholder="e.g. Opera Center roof repair"></label>
+ <label>Job address<input id="pjA" placeholder="Street, city"></label>
+ <div class="pjG"><label>Type<select id="pjT"><option value="repair">Repair</option><option value="proj">Project</option></select></label>
+ <label>Estimator<select id="pjE"><option value="">Unassigned</option>${ests.map(n=>`<option${n===pre.est?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+ <label>Price ($)<input id="pjP" type="number" step="0.01" min="0" inputmode="decimal"></label>
+ <label>Job cost ($)<input id="pjK" type="number" step="0.01" min="0" inputmode="decimal" placeholder="labor + material"></label>
+ <label>Date won<input id="pjW" type="date" value="${t}"></label>
+ <label>Paid in full on<input id="pjD" type="date" value="${t}"></label></div>
+ <p class="note" style="margin:4px 0 0">Leave "Paid in full on" blank if it's not paid yet. Job cost can be added later on the Commissions tab.</p>`,()=>{
+  const cn=$('pjC').value.trim(),nm=$('pjN').value.trim(),pr=+$('pjP').value||0;if(!nm){toast('Enter the job name');return false}if(!(pr>0)){toast('Enter the price');return false}
+  if(P&&dirty)flush();const won=$('pjW').value||t,pd=$('pjD').value,rep=$('pjT').value==='repair',k=$('pjK').value;
+  const p=newProject({name:nm,client:cn,address:$('pjA').value.trim(),due:won});p.status='Won';p.wonAt=won;p.past=true;
+  const est=$('pjE').value;if(est)p.estimator=est;const c=cuList().find(x=>cuN(x.name)===cuN(cn)||cuNames(x).includes(cuN(cn)));if(c)p.custId=c.id;
+  p.prop={type:rep?'repair':'owner',base:pr};if(k!=='')p.comm={cost:+k};
+  const inv={id:uid(),no:'',date:pd||won,due:pd||won,kind:'final',desc:'Final invoice',lines:[{d:nm,q:1,u:'ls',p:pr}],tax:0,sent:pd||won,pays:[]};
+  if(pd)inv.pays.push({id:uid(),g:uid(),date:pd,amt:pr,ref:'Paid before the app'});p.bill={method:'once',ms:[],inv:[inv]};
+  p.notes=[{id:uid(),type:'Note',date:t,ts:Date.now(),by:'',text:'Added as a finished job (done before it was in the app).'}];
+  projects[p.id]=p;writeDoc('projects/'+p.id,clone(p));toast(`${nm} added`);try{if(tab==='comm')renderComm();if(tab==='cust')renderCust();renderProjects()}catch(e){}},'Add job')}
+commRow=(f=>function(p){const r=f.apply(this,arguments);if(!r||!p.past)return r;const c=p.comm||{},R=commRates()[r.est]||{},rev=+((p.prop||{}).base)||0;
+ const has=c.cost!==undefined&&c.cost!==''&&c.cost!==null,cost=has?+c.cost:0,oh=cost*(+p.oh||0)/100,pct=c.pct!==undefined&&c.pct!==''?+c.pct:+(r.rep?R.rep??45:R.proj??25);
+ const net=rev-cost-oh,calc=has?Math.max(0,net)*pct/100:0,st=c.paid?'Paid':!has?'Needs cost':rev>0&&r.paidIn>=rev-0.5?'Earned':'Pending';
+ return{...r,rev,cost,oh,src:has?'entered':'needed',net,pct,calc,amt:c.paid?+c.paid.amt:calc,st,need:!has}})(commRow);
+renderComm=(f=>function(){const r=f.apply(this,arguments);try{const el=$('cmBody');if(el&&roleCur()!=='crew'&&roleCur()!=='estimator'&&!$('pjAdd')){const h=el.querySelector('h2');if(h){const b=document.createElement('button');b.id='pjAdd';b.className='pri';b.textContent='+ Add a finished job';b.style.margin='0 0 8px';b.onclick=()=>pjDlg({});h.after(b)}}
+  // phone: each job becomes a card with labels, so the job cost box is easy to reach
+  const T=el&&el.querySelector('table.cmL');if(T){const hd=[...T.rows[0].cells].map(c=>c.textContent.trim());[...T.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(hd[i])c.dataset.l=hd[i]}))}}catch(e){}return r})(renderComm);
+cuDetail=(f=>function(c){const r=f.apply(this,arguments);try{const ed=$('cuEd');if(ed&&!$('pjAdd2')&&roleCur()!=='crew'&&roleCur()!=='estimator'){const b=document.createElement('button');b.id='pjAdd2';b.textContent='+ Finished job';b.onclick=()=>pjDlg({cust:c.name});ed.before(b)}}catch(e){}return r})(cuDetail);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
