@@ -404,6 +404,9 @@ body:has(#dlg:not([hidden])) #toast{top:calc(12px + env(safe-area-inset-top));bo
 @media(max-width:760px){table.cmL td{flex-wrap:wrap}table.cmL td .clList{flex-basis:100%;text-align:right}table.cmL td .clBtn{margin:0}}</style>
 <style>.pfNeg{color:#e5533d}.pfT td,.pfT th{white-space:nowrap}#pfBox{display:block!important;min-width:0;max-width:100%;overflow:hidden}#pfBox .finT{max-width:100%;overflow:auto}</style>
 <style>.wrN{display:block;font-size:11px;opacity:.75;font-weight:400;margin-top:2px;line-height:1.25}</style>
+<style>.trkAd{font-size:12px;opacity:.75;margin:-2px 0 4px}.trkH{cursor:pointer;flex-wrap:wrap;gap:6px}.trkC{width:14px;display:inline-block}
+.trkFl{min-height:34px;font-size:14px;padding:2px 6px}.trkCnt{font-size:12px;opacity:.7}#trkBox.trkShut>:not(.trkH){display:none!important}
+.rnHist{margin:0 0 10px}.rnHist summary{cursor:pointer}.rnJobs{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0}.rnT{margin-top:6px}.rnT td{vertical-align:top}.rnChk{display:flex;gap:8px;align-items:center;margin-top:8px}.rnChk input{width:20px;min-height:20px}</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -608,7 +611,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.40.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.41.0</div><div hidden></div>
 </section>
 
 <style>
@@ -3411,9 +3414,9 @@ function cuStats(c,D){D=D||finData();const ps=cuProjects(c),ids=new Set(ps.map(p
   ar:inv.reduce((s,x)=>s+Math.max(0,x.bal),0),late:due.reduce((s,x)=>s+x.bal,0),dso,inv,jobs,last:Math.max(0,...ps.map(p=>p.updatedAt||p.created||0))}}
 function cuMoney(){return roleCan('money')}function cuAR(){return roleCan('ar')}
 function renderCust(){const el=$('cuBody');if(!el)return;const L=cuList();if(cuSel&&!L.find(c=>c.id===cuSel))cuSel=null;if(cuSel)return cuDetail(L.find(c=>c.id===cuSel));
- const D=finData(),rows=L.map(c=>({c,s:cuStats(c,D)})).filter(r=>!cuQ||cuNames(r.c).some(n=>n.includes(cuN(cuQ)))).sort((a,b)=>(b.s.ar-a.s.ar)||(b.s.bidV-a.s.bidV)||a.c.name.localeCompare(b.c.name));
+ const D=finData(),rows=L.map(c=>({c,s:cuStats(c,D)})).filter(r=>!cuQ||(cuNames(r.c).some(n=>n.includes(cuN(cuQ)))||cuAddrHit(r.c,cuQ))).sort((a,b)=>(b.s.ar-a.s.ar)||(b.s.bidV-a.s.bidV)||a.c.name.localeCompare(b.c.name));
  const sug=cuSuggest();const M=cuMoney(),A=cuAR();
- el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px"><h2 class="finh" style="font-size:34px;flex:1">Customers</h2><input id="cuQ" placeholder="Search customers" value="${esc(cuQ)}" style="max-width:240px"><button id="cuAdd" class="pri">+ New customer</button>${A?'<button id="cuCsv">Download (Excel CSV)</button>':''}</div>
+ el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px"><h2 class="finh" style="font-size:34px;flex:1">Customers</h2><input id="cuQ" placeholder="Search customers or addresses" value="${esc(cuQ)}" style="max-width:240px"><button id="cuAdd" class="pri">+ New customer</button>${A?'<button id="cuCsv">Download (Excel CSV)</button>':''}</div>
  ${sug.length?`<div class="card cusug"><h3>Customers found on your bids <span class="note" style="font-weight:400">${sug.length} name${sug.length>1?'s':''} not set up yet</span><span style="flex:1"></span>${sug.filter(s=>s.n>1).length?`<button id="cuSugAll">Add all with 2+ bids (${sug.filter(s=>s.n>1).length})</button>`:''}</h3><div class="cusugl">${sug.slice(0,12).map((s,i)=>`<button data-cusug="${i}" title="Add as a customer">+ ${esc(s.name)} <span class="note">${s.n} bid${s.n>1?'s':''} · ${esc(s.as)}</span></button>`).join('')}</div></div>`:''}
  <div class="card"><div class="finT"><table class="jt cut"><tr><th>Customer</th><th>Type</th><th>Bids</th><th>Won</th>${M?'<th>Open bids</th><th>Won contracts</th>':''}${A?'<th>Collected '+todayStr().slice(0,4)+'</th><th>Open A/R</th><th>Past due</th>':''}</tr>
  ${rows.map(({c,s})=>`<tr data-cuid="${esc(c.id)}" class="curow"><td><button class="linkb"><b>${esc(c.name)}</b></button>${c.contact?`<div class="note">${esc(c.contact)}</div>`:''}</td><td>${esc(CUT[c.type]||'')}</td><td>${s.n}</td><td>${s.won}${s.wr!=null?` <span class="note">(${Math.round(s.wr*100)}%)</span>`:''}</td>${M?`<td>${s.open?money(s.openV):'–'}</td><td>${s.contract?money(s.contract):'–'}</td>`:''}${A?`<td>${s.paidY?money(s.paidY):'–'}</td><td>${s.ar>0.5?money(s.ar):'–'}</td><td${s.late>0.5?' style="color:var(--red,#b3261e);font-weight:700"':''}>${s.late>0.5?money(s.late):'–'}</td>`:''}</tr>`).join('')||`<tr><td colspan="9" class="note">No customers yet. Add one, or add the names found on your bids above.</td></tr>`}</table></div></div>`;
@@ -4217,6 +4220,65 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closes
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pfBox [data-pf="csv"]');if(b){e.preventDefault();pfCSV()}});
 
 function rpInvLive(fd){return!!(fd&&fd.inv&&P&&P.bill&&(P.bill.inv||[]).some(v=>v.id===fd.inv))}
+// ---- v2.41.0 Call-back repairs as their own job (Joe, Dec 23 2026: "if i bill out the repair we made at the 705 project. Then we are
+// called back out for another repair. How can we keep those separate, so the inspection list doesnt get congested over time").
+// "+ New repair call" on a repair job's Inspection tab makes a new repair job for the same property: customer, address, contacts,
+// estimator and the roof plan sheets (same files, nothing re-uploaded). Findings not fixed yet are copied into the new job (pins, photos,
+// prices) and marked fd.moved={to,name,date} in the old job, which then leaves them out of its list, totals, forms and plan. Fixed and
+// billed items stay with the old job. Each job keeps its own invoice, commission and profit. Repair jobs show the property's history.
+function rnAddrKey(a){return String(a||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,18)}
+function rnSiblings(p){const k=rnAddrKey(p.address);if(!k)return[];return Object.values(projects||{}).filter(x=>x.id!==p.id&&rnAddrKey(x.address)===k&&rcIsRep(x)).sort((a,b)=>String(b.wonAt||b.due||'').localeCompare(String(a.wonAt||a.due||'')))}
+function rnOpen(p){return(p.survey||[]).filter(x=>x.fd&&INSPO.includes(x.fd.pri)&&!x.fd.done&&!x.fd.moved)}
+function rnNew(){if(!P)return;const o=P,t=todayStr(),op=rnOpen(o);
+ dialog('New repair call for this property',`<p class="note" style="margin:0 0 8px">Starts a new repair job at <b>${esc(o.address||o.name)}</b> with the same customer, contacts, estimator and roof plan. The findings list starts empty. <b>${esc(o.name)}</b> stays as it is, with its own invoice.</p>
+ <label>Job name<input id="rnN" value="${esc((o.address||o.name).replace(/ – repair .*$/,''))} – repair ${esc(ntDate(t))}"></label><label>What they called about (optional)<input id="rnW" placeholder="e.g. leak over the office"></label>
+ ${op.length?`<label class="rnChk"><input type="checkbox" id="rnMv" checked> Bring the ${op.length} open finding${op.length>1?'s':''} (not fixed yet) to the new job</label><p class="note" style="margin:2px 0 0">${op.map(f=>esc(inTitle(f))).join(' · ')}</p>`:'<p class="note">No open findings to bring over.</p>'}`,()=>{
+  const nm=$('rnN').value.trim()||`${o.name} – repair ${ntDate(t)}`;if(dirty)flush();
+  const p=newProject({name:nm,client:o.client||'',address:o.address||'',due:t});
+  for(const k of ['custId','ownerId','estimator'])if(o[k])p[k]=o[k];
+  if(o.custInfo)p.custInfo=clone(o.custInfo);if(o.contacts)p.contacts=clone(o.contacts);
+  p.plans=clone(o.plans||[]);p.scales=clone(o.scales||{});p.prop={type:'repair'};p.rnFrom=o.id;p.insp={date:t};p.survey=[];
+  const mv=op.length&&$('rnMv')&&$('rnMv').checked;if(mv){p.survey=op.map(f=>{const c=clone(f);c.id=uid();c.fd.from={id:o.id,name:o.name};delete c.fd.inv;return c});op.forEach(f=>f.fd.moved={to:p.id,name:nm,date:t});changed()}
+  const w=$('rnW').value.trim();p.notes=[{id:uid(),type:'Note',date:t,ts:Date.now(),by:'',text:`New repair call at this property${w?': '+w:''}. Earlier repair job: ${o.name}.${mv?` ${op.length} open finding${op.length>1?'s':''} brought over.`:''}`}];
+  projects[p.id]=p;writeDoc('projects/'+p.id,clone(p));openProject(p.id);setTimeout(()=>{try{setTab('insp')}catch(e){}},300);toast('New repair job started')},'Start repair job')}
+renderInsp=(f=>function(){const r=f.apply(this,arguments);try{if(!P||!rcIsRep(P)||roleCur()==='crew')return r;const hd=document.querySelector('#inBody>div:first-child');
+ if(hd&&!$('rnBtn')){const b=document.createElement('button');b.id='rnBtn';b.textContent='+ New repair call';b.title='Called back to this property? Start a separate repair job';b.onclick=rnNew;hd.appendChild(b)}
+ const oh=$('rnHist'),wasOpen=!!(oh&&oh.open);if(oh)oh.remove();
+ const S=rnSiblings(P),v=$('v-insp'),mvd=(P.survey||[]).filter(x=>x.fd&&x.fd.moved);if((S.length||mvd.length)&&v){const d=document.createElement('details');d.id='rnHist';d.className='card rnHist';d.open=wasOpen;
+  const past=[];for(const x of S)for(const f of (x.survey||[]))if(f.fd&&f.fd.done)past.push({x,f});past.sort((a,b)=>String(b.f.fd.done).localeCompare(String(a.f.fd.done)));
+  const invd=(x,f)=>!!(f.fd.inv&&((x.bill||{}).inv||[]).some(v=>v.id===f.fd.inv));
+  d.innerHTML=`<summary><b>Property history</b> <span class="note">${S.length} other repair job${S.length===1?'':'s'} here · ${past.length} past repair${past.length===1?'':'s'}${mvd.length?` · ${mvd.length} moved out`:''}</span></summary>
+  ${S.length?`<div class="rnJobs">${S.map(x=>{let a=0;try{a=rcInfo(x).amt}catch(e){}return`<button class="linkb" data-rn="${esc(x.id)}">${esc(x.name)}${a?' · '+money(a):''}${x.status==='Won'?'':' · '+esc(x.status)}</button>`}).join('')}</div>`:''}
+  ${past.length?`<table class="jt rnT"><tr><th>Fixed</th><th>Repair</th><th>Job</th><th>Billed</th></tr>${past.slice(0,40).map(({x,f})=>`<tr><td>${esc(ntDate(String(f.fd.done).slice(0,10)))}</td><td>${esc(inTitle(f))}${f.fd.cost?' · '+money(+f.fd.cost):''}</td><td><button class="linkb" data-rn="${esc(x.id)}">${esc(x.name)}</button></td><td>${invd(x,f)?'Invoiced':'<span class="note">not invoiced</span>'}</td></tr>`).join('')}</table>`:''}
+  ${mvd.length?`<p class="note" style="margin:6px 0 0">Moved to a later repair job: ${mvd.map(f=>`${esc(inTitle(f))} → <button class="linkb" data-rn="${esc(f.fd.moved.to)}">${esc(f.fd.moved.name||'new job')}</button>`).join(' · ')}</p>`:''}`;
+  hd&&hd.after(d)}}catch(e){console.warn('repnew',e)}return r})(renderInsp);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#rnHist [data-rn]');if(!b)return;e.preventDefault();openProject(b.dataset.rn);setTimeout(()=>{try{setTab('insp')}catch(e){}},300)});
+// moved findings belong to the newer job: leave them out of this job's list, totals, forms and plan
+inFind=(f=>function(){return f.apply(this,arguments).filter(x=>!(x.fd&&x.fd.moved))})(inFind);
+svyPins=(f=>function(){if(!P||!(P.survey||[]).some(x=>x.fd&&x.fd.moved))return f.apply(this,arguments);const all=P.survey;P.survey=all.filter(x=>!(x.fd&&x.fd.moved));try{return f.apply(this,arguments)}finally{P.survey=all}})(svyPins);
+rcInfo=(f=>function(p){if(!p||!(p.survey||[]).some(x=>x.fd&&x.fd.moved))return f.apply(this,arguments);return f.call(this,{...p,survey:p.survey.filter(x=>!(x.fd&&x.fd.moved))})})(rcInfo);
+
+// ---- v2.41.0 Approved work list (Joe, Dec 23 2026: "I want to see the addresses in the Approved Work Section under the project/Repair
+// name. Once more approved work gets added, the list will become long. There should be a click to open that section, also a filter by
+// option for their status"). The header opens/closes the list (remembered on this device; starts closed). A filter picks Active, Needs
+// billing, Repairs, Jobs, Service calls, Finished or All. Each row shows the job address under its name.
+let trkFlt=localStorage.getItem('trg-trk-flt')||'active',trkOpen=localStorage.getItem('trg-trk-open')==='1',trkIn=false;
+const TRKF=[['active','Active'],['bill','Needs billing'],['rep','Repairs'],['job','Jobs'],['svc','Service calls'],['done','Finished'],['all','All']];
+trkRows=(f=>function(){const R=f.apply(this,arguments);if(!trkIn)return R;return R.filter(r=>trkFlt==='all'?true:trkFlt==='active'?!r.closed:trkFlt==='done'?r.closed:trkFlt==='bill'?r.flags.some(x=>!x.warn):trkFlt==='rep'?r.kind==='rep':trkFlt==='svc'?r.kind==='svc':r.kind!=='rep'&&r.kind!=='svc')})(trkRows);
+renderTrk=(f=>function(){let all=0,shown=0;try{trkIn=false;all=trkRows().length;trkIn=true;shown=trkRows().length}catch(e){}trkIn=true;const sv=trkAll;trkAll=true;let r;try{r=f.apply(this,arguments)}finally{trkIn=false;trkAll=sv}
+ try{const el=$('trkBox');if(!el)return r;if(!all){el.hidden=true;return r}el.hidden=false;if(!shown)el.innerHTML='<div class="trkH"><b>Approved work</b><span style="flex:1"></span></div><p class="note" style="margin:6px 0 0"></p>';const h=el.querySelector('.trkH');if(!h)return r;
+  const n=el.querySelectorAll('.trkR').length,ex=h.querySelector('[data-tk]');if(ex)ex.remove();
+  const em=el.querySelector(':scope>p.note');if(em&&!n)em.textContent=trkFlt==='active'?'Everything approved is billed and paid.':'Nothing matches this filter.';
+  const fl=document.createElement('select');fl.className='trkFl';fl.setAttribute('aria-label','Filter approved work');fl.innerHTML=TRKF.map(([k,l])=>`<option value="${k}"${k===trkFlt?' selected':''}>${l}</option>`).join('');h.appendChild(fl);
+  fl.addEventListener('click',e=>e.stopPropagation());fl.addEventListener('change',e=>{e.stopPropagation();trkFlt=fl.value;localStorage.setItem('trg-trk-flt',trkFlt);trkOpen=true;localStorage.setItem('trg-trk-open','1');renderTrk()});
+  const c=document.createElement('span');c.className='trkC';c.textContent=trkOpen?'▾':'▸';h.prepend(c);h.setAttribute('role','button');h.title=trkOpen?'Close the list':'Open the list';
+  const cnt=document.createElement('span');cnt.className='trkCnt';cnt.textContent=`${n} shown`;fl.before(cnt);
+  el.classList.toggle('trkShut',!trkOpen);
+  el.querySelectorAll('.trkR[data-tp]').forEach(row=>{const p=projects[row.dataset.tp];const a=p&&p.address;const nm=row.querySelector('.trkN');if(a&&nm&&!row.querySelector('.trkAd')){const d=document.createElement('div');d.className='trkAd';d.textContent='📍 '+a;nm.after(d)}});
+  if(!el.dataset.tw){el.dataset.tw=1;el.addEventListener('click',e=>{const hh=e.target.closest('.trkH');if(!hh||e.target.closest('select,button'))return;e.stopPropagation();trkOpen=!trkOpen;localStorage.setItem('trg-trk-open',trkOpen?'1':'0');renderTrk()},true)}}catch(e){console.warn('trkui',e)}return r})(renderTrk);
+// Customers search also finds a customer by its address or by the address of any of its jobs
+function cuAddrHit(c,q){const k=cuN(q);if(!k)return false;if(cuN(c.addr||'').includes(k))return true;try{return cuProjects(c).some(p=>cuN(p.address||'').includes(k))}catch(e){return false}}
+
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
