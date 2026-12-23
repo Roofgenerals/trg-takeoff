@@ -354,6 +354,37 @@ nav button[data-tab="docs"]::before,nav button[data-tab="conds"]::before{content
 <style>.addrL{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}.addrRow{margin:-6px 0 12px;font-size:15px}
 #addrMenu{position:fixed;z-index:9999;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:6px;display:flex;flex-direction:column}
 #addrMenu button{background:none;border:0;text-align:left;padding:12px 14px;font-size:16px;border-radius:10px;color:inherit;min-height:44px}#addrMenu button:hover{background:rgba(201,162,39,.15)}</style>
+<style>.svtBox{border:1px dashed var(--gold);border-radius:12px;padding:8px 10px;margin:0 0 10px;background:rgba(201,162,39,.08)}.svtBox select{width:100%;min-height:46px;font-size:16px}.svtRow{display:flex;justify-content:flex-end;margin-top:4px}.svtRow .linkb{font-size:13px}
+.infs{font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.inHelp summary{cursor:pointer;font-size:13px;opacity:.8;margin:4px 0}
+body:has(#dlg:not([hidden])) #toast{top:calc(12px + env(safe-area-inset-top));bottom:auto}
+#dlgB textarea#svFx{width:100%;min-height:56px}
+@media(max-width:760px){
+ #inBody>div:first-child{display:flex!important;flex-wrap:wrap!important;gap:8px;align-items:center}
+ #inBody>div:first-child>h2{flex:1 1 100%!important;margin:0 0 2px!important;font-size:26px!important}
+ #inBody>div:first-child>button{flex:1 1 0}
+ .ing{display:flex!important;flex-direction:column;gap:12px}.ing>div{display:contents}
+ .ing>div:first-child>.card:has([data-ina=pin]){order:1}
+ .ing>div:first-child>#rpCard{order:2}
+ .ing>div:last-child>.card:first-child{order:3}
+ .ing>div:first-child>.card:has(.inck){order:4}
+ .ing>div:last-child>.card:nth-child(2){order:5}
+ .ing>div:last-child>#mtBox{order:6}
+ .ing .card{margin:0}
+ .card:has([data-ina=pin]) h3{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ .card:has([data-ina=pin]) h3>.inFhT{flex:1 1 100%}
+ .card:has([data-ina=pin]) h3>button{flex:1 1 30%;min-height:46px;margin:0;font-size:14px;padding:6px}
+ .card:has([data-ina=pin]) h3>button[data-ina=pin]{order:1}.card:has([data-ina=pin]) h3>button[data-ina=lpin]{order:2}.card:has([data-ina=pin]) h3>button[data-ina=add]{order:3}
+ .card:has([data-ina=pin])>p.note:first-of-type{display:none}
+ .infd.fdc>:not(.infh){display:none!important}
+ .infd.fdc{padding-bottom:8px}
+ .infd .infh{cursor:pointer;flex-wrap:wrap;row-gap:2px}
+ .infd .infh .infs{flex-basis:100%;order:5;padding-left:40px}
+ .inck input[data-inn]:placeholder-shown{display:none}
+ .inck:has(.r-F.on) input[data-inn],.inck:has(.r-P.on) input[data-inn],.inck.shown input[data-inn]{display:block}
+ .inck>span{cursor:pointer}.inck>span::after{content:' ＋note';font-size:11px;opacity:.5}
+}
+</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -558,7 +589,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.37.4</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.38.0</div><div hidden></div>
 </section>
 
 <style>
@@ -3924,6 +3955,100 @@ addEventListener('scroll',()=>{const m=$('addrMenu');if(m)m.remove()},true);
 function addrLine(){if(!P)return;for(const id of['ntTitle','stTitle']){const t=$(id);if(!t)continue;let d=t.nextElementSibling;if(!(d&&d.classList.contains('addrRow'))){d=document.createElement('div');d.className='addrRow';t.after(d)}d.innerHTML=P.address?'📍 '+addrA(P.address):''}}
 setTab=(f=>function(){const r=f.apply(this,arguments);try{addrLine()}catch(e){}return r})(setTab);
 renderNotes=(f=>function(){const r=f.apply(this,arguments);try{addrLine()}catch(e){}return r})(renderNotes);
+
+// ---- v2.38.0 Quick-pick findings (Joe, Dec 23 2026): premade common commercial roof deficiencies for the pin and LF repair
+// dialogs. Picking one fills the type (Finding), title, priority, repair wording and a starting budget ($ each, or $/LF on an
+// LF repair). Everything stays editable; manual entry is unchanged. Budgets are starting points at $90/man-hour (2 hr min)
+// plus typical material; edit them per job. "Save as my template" keeps your own (BRAND.svyTpl). Recent picks float to the top.
+// k: 'p' pin, 'l' LF. pri: urgent | year | monitor. {m} = the roof's membrane (TPO, PVC, EPDM) or "matching".
+const SVTPL=[
+ ['Seams & membrane','p','Open lap seam','urgent','Clean and prime the seam area, install 6-inch {m} cover strip over the open seam, probe adjacent seams.',300],
+ ['Seams & membrane','l','Open lap seam (run)','urgent','Clean and prime, install 6-inch {m} cover strip over the open seam length; probe and seal adjacent seams.',12],
+ ['Seams & membrane','p','Puncture / hole in membrane','urgent','Clean and prime, install {m} target patch extending at least 3 inches past the damage on all sides.',275],
+ ['Seams & membrane','p','Cut or tear in membrane','urgent','Clean and prime, install {m} patch extending at least 3 inches past the tear; round the corners.',325],
+ ['Seams & membrane','p','Failed previous patch','year','Remove the failed patch, clean and prime, install a new {m} patch.',300],
+ ['Seams & membrane','p','Blister / delamination','monitor','Cut out the blister, dry and re-adhere the plies, patch with matching material.',350],
+ ['Seams & membrane','p','Exposed scrim / weathered membrane','year','Clean and patch the worn area with {m}; plan for recover or coating if widespread.',450],
+ ['Seams & membrane','p','Wet insulation (soft area)','year','Cut out and replace wet insulation and cover board (about 4×8 ft), install new {m} membrane over the area.',1200],
+ ['Seams & membrane','l','Membrane shrinkage / bridging at wall','year','Release the bridged membrane, add membrane and new base flashing with termination bar along the run.',22],
+ ['Seams & membrane','p','Foot-traffic damage','year','Patch damaged membrane and install walkway pads along the traffic path.',350],
+ ['Flashings','l','Loose / open base flashing','urgent','Re-adhere or replace base flashing with {m}, install termination bar and sealant along the run.',18],
+ ['Flashings','l','Termination bar loose / missing fasteners','year','Re-fasten termination bar at 6 inches on center, seal the top edge with water-cut-off and caulk.',9],
+ ['Flashings','l','Counterflashing loose / missing','urgent','Re-secure or replace counterflashing, seal the reglet or top edge.',16],
+ ['Flashings','l','Failed sealant / caulk joint','year','Remove failed sealant, clean, prime and install new sealant.',6],
+ ['Flashings','p','Curb flashing open / deteriorated','urgent','Strip and re-flash the curb with {m}, termination bar and counterflashing as needed.',450],
+ ['Flashings','p','Open inside / outside corner','urgent','Clean and prime, install pre-molded {m} corner and seal.',225],
+ ['Penetrations','p','Pipe boot split / loose clamp','urgent','Replace the pipe boot with a new {m} boot, new clamp and sealant.',225],
+ ['Penetrations','p','Pitch pan low / cracked','year','Clean out and refill the pitch pan with pourable sealer; replace the pan if cracked.',200],
+ ['Penetrations','p','Missing storm collar / vent cap','year','Install storm collar or cap and seal.',150],
+ ['Penetrations','p','Failed sealant at penetration','year','Remove old sealant, clean and install new sealant around the penetration.',150],
+ ['Penetrations','p','Abandoned penetration / curb','monitor','Remove the abandoned item, fill the opening and patch the roof with {m}.',450],
+ ['Penetrations','p','Conduit / gas line on membrane','year','Raise the line onto new pipe supports with pads to protect the membrane.',250],
+ ['Drainage','p','Clogged roof drain','urgent','Clear debris from the drain body and strainer, flush and confirm flow.',180],
+ ['Drainage','p','Missing / broken drain strainer','year','Install a new drain strainer (dome).',175],
+ ['Drainage','p','Loose drain clamping ring / missing bolts','urgent','Re-set the clamping ring, replace missing bolts and re-seal the membrane at the drain.',225],
+ ['Drainage','p','Ponding water','monitor','Monitor; add tapered crickets or a drain/sump to remove ponding (price after layout).',650],
+ ['Drainage','p','Scupper blocked / open flashing','urgent','Clear the scupper and re-flash the scupper box with {m} and sealant.',275],
+ ['Drainage','l','Gutter clogged / loose','year','Clean the gutter and re-secure hangers along the run.',8],
+ ['Drainage','p','Downspout disconnected / damaged','year','Reconnect or replace the downspout section and straps.',250],
+ ['Sheet metal & edge','l','Coping loose / displaced','urgent','Re-secure coping to the cleat, replace missing fasteners and seal joints along the run.',22],
+ ['Sheet metal & edge','p','Coping joint open','year','Clean and seal the coping joint, install joint cover plate if missing.',175],
+ ['Sheet metal & edge','l','Edge metal / drip edge lifting','urgent','Re-fasten edge metal at 3 inches on center and strip in with {m} cover strip.',14],
+ ['Sheet metal & edge','p','Rusted / corroded metal','year','Remove rust, prime and paint, or replace the corroded piece.',300],
+ ['Sheet metal & edge','l','Masonry / parapet mortar joints open','year','Grind and tuckpoint open mortar joints along the wall.',20],
+ ['Rooftop equipment','p','Condensate draining on roof','year','Extend the condensate line to a drain or install a protection pad.',250],
+ ['Rooftop equipment','p','Equipment support sinking / no pad','year','Install new support pads or blocks under the equipment.',200],
+ ['Rooftop equipment','p','Skylight cracked / curb leaking','urgent','Re-flash the skylight curb; replace the dome if cracked (quote separately).',400],
+ ['Rooftop equipment','p','Roof hatch flashing / gasket failed','year','Re-flash the hatch curb and replace the hatch gasket.',350],
+ ['Rooftop equipment','p','Unsealed equipment panels / screws','monitor','Re-seal panel seams and screw heads on the unit housing.',150],
+ ['Safety','p','No guardrail at roof hatch','urgent','Install hatch safety railing (OSHA 1910.28).',1800],
+ ['Safety','p','Skylight without fall protection','urgent','Install skylight safety screen.',650],
+ ['Other','p','Debris on roof','monitor','Remove debris from the roof and dispose.',180],
+ ['Other','p','Vegetation / organic growth','year','Remove vegetation and clean the area; check for membrane damage below.',250],
+ ['Other','p','Sign / satellite mount on membrane','year','Remove or re-set the mount on a protection pad; seal any penetrations.',300]
+];
+function svtMem(){try{for(const a of P.areas||[]){if(a.deduct)continue;const n=(condOf('area',a).name||'')+' '+(a.cond||'');const m=n.match(/\b(TPO|PVC|EPDM)\b/i);if(m)return m[1].toUpperCase()}}catch(e){}return'matching'}
+function svtAll(){const own=((BRAND&&BRAND.svyTpl)||[]).map(t=>['My templates',t.k,t.t,t.pri,t.fix,t.cost,1]);return[...own,...SVTPL]}
+function svtRecent(){try{return JSON.parse(localStorage.getItem('trg-svt-recent')||'[]')}catch(e){return[]}}
+function svtUse(t){try{const r=svtRecent().filter(x=>x!==t);r.unshift(t);localStorage.setItem('trg-svt-recent',JSON.stringify(r.slice(0,6)))}catch(e){}}
+function svtUI(B){if(!B||B.querySelector('#svTpl'))return;const lf=!!B.querySelector('#svLf'),k=lf?'l':'p',all=svtAll(),mine=all.filter(t=>t[1]===k),other=all.filter(t=>t[1]!==k);
+ const rec=svtRecent().map(n=>mine.find(t=>t[2]===n)).filter(Boolean),grp=[...new Set(mine.map(t=>t[0]))];
+ const opt=t=>`<option value="${esc(t[2])}">${esc(t[2])}${t[1]==='l'?` · $${t[5]}/LF`:` · $${num(t[5])}`}</option>`;
+ const d=document.createElement('div');d.className='svtBox';
+ d.innerHTML=`<label class="fld"><span>⚡ Quick pick a common ${lf?'LF repair':'finding'}</span><select id="svTpl"><option value="">Choose… (or fill in below)</option>${rec.length?`<optgroup label="Recent">${rec.map(opt).join('')}</optgroup>`:''}${grp.map(g=>`<optgroup label="${esc(g)}">${mine.filter(t=>t[0]===g).map(opt).join('')}</optgroup>`).join('')}</select></label><div class="svtRow"><button type="button" id="svtSave" class="linkb">Save this as my template</button></div>`;
+ B.prepend(d);
+ B.querySelector('#svTpl').onchange=e=>{const t=all.find(x=>x[2]===e.target.value&&x[1]===k);if(!t)return;svtUse(t[2]);const q=s=>B.querySelector(s),set=(s,v)=>{const el=q(s);if(el){el.value=v}};
+  set('#svK','issue');set('#svT',t[2].replace(/ \(run\)$/,''));set('#svPr',t[3]);set('#svFx',String(t[4]).replace(/\{m\}/g,svtMem()));
+  if(lf&&q('#svRt')){set('#svRt',t[5]);q('#svRt').dispatchEvent(new Event('input',{bubbles:true}))}else set('#svCo',t[5]);
+  q('#svK').dispatchEvent(new Event('change',{bubbles:true}));toast('Filled in — edit anything before saving')};
+ B.querySelector('#svtSave').onclick=()=>{const q=s=>B.querySelector(s),t=(q('#svT')||{}).value||'';if(!t.trim()){toast('Type a title first');return}
+  const T={k,t:t.trim(),pri:(q('#svPr')||{}).value||'year',fix:(q('#svFx')||{}).value||'',cost:+((lf?q('#svRt'):q('#svCo'))||{}).value||0};
+  BRAND.svyTpl=((BRAND.svyTpl)||[]).filter(x=>!(x.t===T.t&&x.k===k));BRAND.svyTpl.unshift(T);try{writeDoc('settings/brand',clone(BRAND))}catch(e){}toast('Saved to My templates')}}
+svyEdit=(f=>function(id,isNew){const r=f.apply(this,arguments);try{const it=svyList().find(x=>x.id===id);if(it&&(isNew||!it.title))svtUI($('dlgB'));else{const B=$('dlgB');if(B&&!B.querySelector('#svTpl')){const b=document.createElement('button');b.type='button';b.className='linkb';b.textContent='⚡ Quick pick a common finding';b.style.marginBottom='6px';b.onclick=()=>{b.remove();svtUI(B)};B.prepend(b)}}}catch(e){console.warn('svtpl',e)}return r})(svyEdit);
+
+// ---- v2.38.0 Phone inspection polish (Joe, Dec 23 2026: "inspect the UI as if making a full repair/finding/inspection
+// report, mainly the phone app"). On phones: findings come first, each finding folds to one line (tap to open), the long
+// help text folds away, checklist notes only show when needed, the pin dialog puts the repair right under the title.
+const inOpen=new Set();let inLastN=-1,inLastP=null;
+function inPhone(){return matchMedia('(max-width:760px)').matches}
+function inPolish(){const v=$('v-insp');if(!v||!P)return;const ph=inPhone();
+ // findings header: title on its own line, the three add buttons in one row below
+ const fh=v.querySelector('h3 [data-ina=pin]');if(fh){const h3=fh.parentNode;[...h3.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim()){const s=document.createElement('span');s.className='inFhT';s.textContent=n.textContent;n.replaceWith(s)}})}
+ // approved-repairs help text folds away
+ const rp=$('rpCard');if(rp){const p=[...rp.querySelectorAll('p.note')].find(x=>/technician works/.test(x.textContent));if(p&&!p.closest('details')){const d=document.createElement('details');d.className='inHelp';d.innerHTML='<summary>How approved repairs work</summary>';p.before(d);d.appendChild(p)}}
+ // findings fold to one line on phones; the newest one stays open
+ const cards=[...v.querySelectorAll('.infd[data-sid]')],sv=svyList();if(inLastP!==P.id){inLastP=P.id;inLastN=-1}if(inLastN>=0&&sv.length>inLastN){const nw=sv[sv.length-1];if(nw)inOpen.add(nw.id)}inLastN=sv.length;
+ for(const c of cards){const id=c.dataset.sid,f=sv.find(x=>x.id===id);if(!f)continue;const h=c.querySelector('.infh');
+  if(h&&!h.querySelector('.infs')){const fd=f.fd||{},pri={urgent:'Urgent',year:'1 yr',monitor:'Monitor'}[fd.pri]||'';const s=document.createElement('span');s.className='infs';s.textContent=[fd.cost?money(+fd.cost):'',pri,fd.ok?'✓ approved':''].filter(Boolean).join(' · ');h.querySelector('b')&&h.querySelector('b').after(s);
+   h.addEventListener('click',e=>{if(e.target.closest('button,input,select,a'))return;if(!inPhone())return;inOpen.has(id)?inOpen.delete(id):inOpen.add(id);c.classList.toggle('fdc',!inOpen.has(id))})}
+  c.classList.toggle('fdc',ph&&!inOpen.has(id))}
+ // checklist: tap the item name to add a note
+ v.querySelectorAll('.inck').forEach(r=>{const sp=r.querySelector('span');if(sp&&!sp.dataset.w){sp.dataset.w=1;sp.addEventListener('click',()=>{r.classList.add('shown');const i=r.querySelector('[data-inn]');i&&i.focus()})}})}
+renderInsp=(f=>function(){const r=f.apply(this,arguments);try{inPolish()}catch(e){console.warn('inPolish',e)}return r})(renderInsp);
+// pin dialog: recommended repair right under the title (2 lines), notes smaller and after the repair
+svyEdit=(f=>function(){const r=f.apply(this,arguments);try{const B=$('dlgB');if(!B)return r;const fx=B.querySelector('#svFx');
+  if(fx&&fx.tagName==='INPUT'){const t=document.createElement('textarea');t.id='svFx';t.rows=2;t.value=fx.value;t.placeholder=fx.placeholder;fx.replaceWith(t)}
+  const x=B.querySelector('#svX'),fxl=B.querySelector('#svFx')&&B.querySelector('#svFx').closest('label');if(x){x.rows=2;const xl=x.closest('label');if(xl&&fxl&&xl!==fxl){fxl.after(xl)}}}catch(e){}return r})(svyEdit);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
