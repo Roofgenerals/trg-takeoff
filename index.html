@@ -407,6 +407,26 @@ body:has(#dlg:not([hidden])) #toast{top:calc(12px + env(safe-area-inset-top));bo
 <style>.trkAd{font-size:12px;opacity:.75;margin:-2px 0 4px}.trkH{cursor:pointer;flex-wrap:wrap;gap:6px}.trkC{width:14px;display:inline-block}
 .trkFl{min-height:34px;font-size:14px;padding:2px 6px}.trkCnt{font-size:12px;opacity:.7}#trkBox.trkShut>:not(.trkH){display:none!important}
 .rnHist{margin:0 0 10px}.rnHist summary{cursor:pointer}.rnJobs{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0}.rnT{margin-top:6px}.rnT td{vertical-align:top}.rnChk{display:flex;gap:8px;align-items:center;margin-top:8px}.rnChk input{width:20px;min-height:20px}</style>
+<style>
+.calTop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.calMn{min-width:130px;text-align:center}.calTop select,#calBody>select,.calFl select{min-height:38px;width:auto!important;max-width:260px}
+.calFl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 10px;font-size:13px}.calFl label{display:flex;align-items:center;gap:5px}.calFl input{width:18px;min-height:18px}.calFl i,.calI i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.calG{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.calH{font-size:12px;opacity:.7;padding:4px 6px;border-bottom:1px solid var(--line)}
+.calD{min-height:104px;padding:3px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;min-width:0}.calD.out{opacity:.45}.calD.today .calN{background:var(--gold);color:#111;border-radius:10px;padding:0 6px;display:inline-block}.calD.sel{outline:2px solid var(--gold);outline-offset:-2px}
+.calN{font-size:12px;font-weight:700;margin:0 0 2px 2px}
+.calI{display:flex;gap:4px;align-items:center;width:100%;text-align:left;font-size:11px;padding:2px 4px;margin:0 0 2px;border:0;border-left:3px solid var(--c);border-radius:4px;background:var(--bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0;line-height:1.3}
+.calI b{overflow:hidden;text-overflow:ellipsis}.calI span{opacity:.7;overflow:hidden;text-overflow:ellipsis}.calI.done{opacity:.5;text-decoration:line-through}.calD .calI span{display:none}
+.calMore{font-size:11px;padding:0 4px;min-height:0;border:0;background:none;text-decoration:underline}
+.calDay{margin-top:10px}.calDay .calI,.calLD .calI{font-size:14px;padding:8px 10px;white-space:normal;margin-bottom:6px}.calDay .calI span,.calLD .calI span{display:inline}
+.calLD{margin:0 0 12px}.calLH{font-weight:700;margin:0 0 4px;font-size:14px}.calLD.today .calLH{color:var(--gold)}
+.pcSec{margin:10px 0}.pcSec>summary{cursor:pointer;font-weight:700;padding:8px 2px;opacity:.85}
+.pc.pcMin{padding:8px 12px!important}.pc.pcMin h3{font-size:17px!important;margin:0!important}.pc.pcMin>div:first-child{align-items:center!important}
+.pc.pcMin:not(.pcX)>:not(:first-child):not(.pcSum){display:none!important}.pc.pcMin select.st{display:none}
+.pcSum{display:block;font-size:13px;opacity:.85;margin-top:2px}.pcPaid{color:#3fae5a}.pcLost{color:#e5533d}.pcTg{min-height:30px;padding:0 10px;margin-left:6px}
+</style>
+<style>.bsAsg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:end}.bsAsg .fld{min-width:220px}</style>
+<style>body.role-estimator #qbAll{display:none!important}.earS h4{margin:12px 0 4px}.earI{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:0 0 6px}.earC{margin:0 0 8px}.earC div{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.earC .btn{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit}</style>
+<style>#evBar{position:sticky;top:0;z-index:9999;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;background:var(--gold);color:#111;padding:6px 12px;font-size:14px}#evBar button{min-height:32px;padding:0 12px;background:#111;color:var(--gold);border:0;border-radius:6px;font-weight:700}.epf>summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 2px}#epfBox{margin:8px 0}</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -560,6 +580,7 @@ main>section{padding:16px;max-width:1600px;margin:0 auto}
   <button data-tab="site">Jobsite</button>
   <button data-tab="bill">Billing</button>
   <button data-tab="fin">Finances</button>
+  <button data-tab="cal">Calendar</button>
   <button data-tab="cust">Customers</button>
   <button data-tab="comm">Commissions</button>
   <button data-tab="conds">Assemblies</button>
@@ -611,7 +632,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.41.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.42.0</div><div hidden></div>
 </section>
 
 <style>
@@ -1083,6 +1104,7 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 .tmCrew{margin:4px 0}.tmCrew small{display:block;opacity:.7}.dangerB{color:var(--red,#b3261e)}
 @media(max-width:760px){.tmRow{grid-template-columns:1fr 1fr}.tmWho{grid-column:1/-1}.tmRow button{grid-column:1/-1;min-height:44px}}
 </style><div id="teamBody"></div></section>
+<section id="v-cal" hidden><div id="calBody"></div></section>
 <section id="v-comm" hidden><style>.cmT{border-collapse:collapse;width:100%;font-size:13px}.cmT th{text-align:left;font-size:12px;opacity:.75;padding:4px 6px;white-space:nowrap}.cmT td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}.cmT input{min-height:32px}.cmL td:first-child{min-width:150px}.cmS{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}.cm-Paid{color:#1e7d3a;border-color:#1e7d3a}.cm-Earned{color:var(--gold2);border-color:var(--gold)}.cm-Needscost{color:var(--red);border-color:var(--red)}</style><div id="cmBody"></div></section>
 <section id="v-cust" hidden><style>
 .cut td,.cut th{white-space:nowrap}.cut td:first-child{white-space:normal;min-width:180px}.curow{cursor:pointer}.curow:hover td{background:rgba(201,162,39,.08)}
@@ -2186,7 +2208,7 @@ function dialog(title,body,ok,okText='OK',cancel){if(!$('dlg').dataset.bk){$('dl
 $('dlgNo').onclick=()=>{$('dlg').hidden=true;dlgOk=null;const c=dlgCancel;dlgCancel=null;if(c)c()};
 $('dlgOk').onclick=()=>{const f=dlgOk;$('dlg').hidden=true;dlgOk=null;dlgCancel=null;if(f)f()};
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgOk').click()}if(e.key==='Escape')$('dlgNo').click()});
-const TABS=['projects','takeoff','estimate','summary','proposal','docs','photos','notes','insp','job','site','bill','fin','cust','comm','conds','prices','team'];
+const TABS=['projects','takeoff','estimate','summary','proposal','docs','photos','notes','insp','job','site','bill','fin','cal','cust','comm','conds','prices','team'];
 function setTab(t){if(t==='projects')calcV++;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));TABS.forEach(x=>$('v-'+x).hidden=x!==t);renderAll();if(t==='takeoff')renderPlan()}
 $('keysBtn').onclick=()=>keysHelp();
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
@@ -2338,11 +2360,11 @@ $('jcFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
  const rows=(hasH?R.slice(1):R).map(r=>{const g=k=>ix[k]>=0?r[ix[k]]:'';return{date:toDate(g('date')),cat:catOf(g('cat')+' '+(ix.cat<0?g('d'):'')),d:String(g('d')||g('cat')||'').trim(),amt:toAmt(g('amt')),hrs:ix.hrs>=0?(+g('hrs')||''):''}}).filter(x=>x.amt);
  if(!rows.length){toast('No amounts found. The file needs date, category, description and amount columns.');return}
  const tot=rows.reduce((s,x)=>s+x.amt,0);dialog('Import costs?',`<p style="margin:0 0 6px">Add <b>${rows.length}</b> cost${rows.length>1?'s':''} totaling <b>${money2(tot)}</b> to this job?</p><div class="note" style="max-height:180px;overflow:auto">${rows.slice(0,12).map(x=>`${esc(x.date)} · ${x.cat} · ${esc(x.d)} · ${money2(x.amt)}`).join('<br>')}${rows.length>12?'<br>…':''}</div>`,()=>{ensureJob().costs.push(...rows);changed();renderJC();renderJobNums();toast(rows.length+' costs imported')},'Import')};
-$('bidLog').onclick=()=>{const all=Object.values(projects).sort((a,b)=>(b.created||0)-(a.created||0));if(!all.length){toast('No bids yet');return}
+$('bidLog').onclick=()=>{const all=bsVals().sort((a,b)=>(b.created||0)-(a.created||0));if(!all.length){toast('No bids yet');return}
  const rows=[['Project','Client / GC','Address','Estimator','Status','Bid due','Roof SF','Bid total','$ per SF','Approved change orders','Revised contract','Actual cost to date','Job complete','Final profit % (after overhead)','Bid profit %','Substantial completion','Workmanship warranty ends','Manufacturer warranty ends','Last updated']];
  for(const p of all){const js=p.jobSum||{},sf=+p.sf||0,tot=+p.total||0,base=+(p.prop&&p.prop.base)||tot;rows.push([p.name,p.client||'',p.address||'',p.estimator||'',p.status||'Bidding',p.due||'',sf||'',tot||'',sf?(tot/sf).toFixed(2):'',js.co||'',js.contract||(p.status==='Won'?base:''),js.act||'',js.done?'Yes':'',js.done&&js.contract?((js.contract-js.act-(+js.oh||0))/js.contract*100).toFixed(1):'',js.bm??'',js.comp||'',wEnd(js.comp,js.rep?0:js.wk),wEnd(js.comp,js.mt),p.updatedAt?new Date(p.updatedAt).toLocaleDateString('en-US'):''])}
  save(BRAND.name.replace(/[^\w ]/g,'')+' bid log '+todayStr()+'.csv',csv(rows));toast('Bid log downloaded: '+all.length+' bids')};
-function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='photos')renderPhotos();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='site')renderSite();if(tab==='fin')renderFin();if(tab==='cust')renderCust();if(tab==='comm')renderComm();if(tab==='team')renderTeam();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
+function renderAll(){odButtons();$('curName').textContent=P?P.name:'No project open';fillTypeSels();if(tab==='projects')renderProjects();if(tab==='takeoff'){renderPlanSel();renderSide();drawOverlay()}if(tab==='estimate')renderEstimate();if(tab==='summary')renderSummary();if(tab==='proposal')renderProposal();if(tab==='docs')renderDocs();if(tab==='photos')renderPhotos();if(tab==='notes')renderNotes();if(tab==='insp')renderInsp();if(tab==='job')renderJob();if(tab==='bill')renderBilling();if(tab==='site')renderSite();if(tab==='fin')renderFin();if(tab==='cust')renderCust();if(tab==='comm')renderComm();if(tab==='cal')renderCal();if(tab==='team')renderTeam();if(tab==='conds')renderConds();if(tab==='prices')renderPB();updUndo()}
 
 /* ---------- projects ---------- */
 function newProject(f){return{id:uid(),name:f.name,client:f.client||'',address:f.address||'',due:f.due||'',created:Date.now(),updatedAt:Date.now(),plans:[],scales:{},areas:[],lines:[],counts:[],extras:DEF_EXTRAS(),opts:[],mk:{...DEF_MK},labMode:'sq',labRate:65,taxExempt:false,tools:{mode:'pctLab',v:3},tax:6.875,oh:10,profit:15,crew:5,total:0,sf:0,status:'Bidding',warr:defWarr()}}
@@ -2355,9 +2377,9 @@ const daysTo=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);const t
 function computeFor(p){if(P&&p.id===P.id)return compute(P);const sv=P;P=migrate(clone(p));try{return compute(P)}catch(e){return null}finally{P=sv}}
 let calcV=1;const liveC={};
 function renderDue(){const el=$('dueStrip');if(!el)return;const st=p=>p.status||'Bidding';
- const L=Object.values(projects).filter(p=>['Bidding','Submitted'].includes(st(p))).map(p=>({p,d:daysTo(p.due)})).filter(x=>x.d!==null&&x.d<=7&&x.d>=-14).sort((a,b)=>a.d-b.d||String(a.p.name).localeCompare(String(b.p.name)));
- const FU=Object.values(projects).filter(p=>p.follow&&p.follow.next&&!['Lost'].includes(st(p))).map(p=>({p,d:daysTo(p.follow.next)})).filter(x=>x.d!==null&&x.d<=7).sort((a,b)=>a.d-b.d);
- const MV=Object.values(projects).map(p=>({p,n:mtNext(p)})).filter(x=>x.n).map(x=>({...x,d:daysTo(x.n)})).filter(x=>x.d!==null&&x.d<=14).sort((a,b)=>a.d-b.d);
+ const L=bsVals().filter(p=>['Bidding','Submitted'].includes(st(p))).map(p=>({p,d:daysTo(p.due)})).filter(x=>x.d!==null&&x.d<=7&&x.d>=-14).sort((a,b)=>a.d-b.d||String(a.p.name).localeCompare(String(b.p.name)));
+ const FU=bsVals().filter(p=>p.follow&&p.follow.next&&!['Lost'].includes(st(p))).map(p=>({p,d:daysTo(p.follow.next)})).filter(x=>x.d!==null&&x.d<=7).sort((a,b)=>a.d-b.d);
+ const MV=bsVals().map(p=>({p,n:mtNext(p)})).filter(x=>x.n).map(x=>({...x,d:daysTo(x.n)})).filter(x=>x.d!==null&&x.d<=14).sort((a,b)=>a.d-b.d);
  const IV=blOwed();
  if(!L.length&&!FU.length&&!MV.length&&!IV.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
  const lbl=d=>d<0?(-d)+' day'+(d<-1?'s':'')+' late':d===0?'today':d===1?'tomorrow':'in '+d+' days';
@@ -2773,7 +2795,7 @@ async function poPDF(o){const b=$('poPdf');if(b){b.disabled=true;b.textContent='
  k.para('Prices as quoted. Please confirm availability and delivery date. Call before delivery; deliveries must be scheduled with our foreman.'+(P.taxExempt?' This project is tax exempt: exemption certificate available on request.':''));if(o.note){k.head('Notes');k.para(o.note)}
  k.signC('Ordered by: '+BRAND.name);await save(fname(P.name)+' PO '+fname(o.sup||'supplier')+' '+(o.date||'')+'.pdf',k.done())}catch(e){toast('Could not create the PDF: '+(e&&e.message||'error'))}finally{if(b){b.disabled=false;b.textContent='Purchase order PDF'}}}
 // ---- Bids page: crew schedule for the next 4 weeks ----
-function renderSchBox(){const el=$('schBox');if(!el)return;const t0=todayStr(),end=dAdd(t0,27),J=Object.values(projects).filter(p=>p.site&&p.site.sched&&p.site.sched.start&&(p.site.sched.st||'')!=='Complete').map(p=>({p,sd:schDates(p)})).filter(x=>x.sd.end>=t0&&x.p.site.sched.start<=end).sort((a,b)=>a.p.site.sched.start.localeCompare(b.p.site.sched.start));
+function renderSchBox(){const el=$('schBox');if(!el)return;const t0=todayStr(),end=dAdd(t0,27),J=bsVals().filter(p=>p.site&&p.site.sched&&p.site.sched.start&&(p.site.sched.st||'')!=='Complete').map(p=>({p,sd:schDates(p)})).filter(x=>x.sd.end>=t0&&x.p.site.sched.start<=end).sort((a,b)=>a.p.site.sched.start.localeCompare(b.p.site.sched.start));
  if(!J.length||document.body.classList.contains('role-office-no')){el.hidden=true;return}el.hidden=false;const D=[...Array(28)].map((_,i)=>dAdd(t0,i));
  el.innerHTML=`<details class="ar sch"${localStorage.getItem('trg-sch-open')==='0'?'':' open'}><summary><b>Crew schedule</b> <span class="arS">${J.length} job${J.length>1?'s':''} in the next 4 weeks</span></summary><div class="schG"><div class="schR schH"><span></span>${D.map(d=>`<span class="${isWk(d)?'wk':''}">${new Date(d+'T12:00:00').getDate()}</span>`).join('')}</div>
  ${J.map(({p,sd})=>{const m={};sd.days.forEach(x=>m[x.d]=x.rain?'rn':'on');return`<button class="schR" data-sch="${esc(p.id)}"><span class="schN">${esc(p.name)}<small>${esc(p.site.sched.lead||'')}</small></span>${D.map(d=>`<span class="${m[d]||''}${isWk(d)?' wk':''}"></span>`).join('')}</button>`}).join('')}</div></details>`;
@@ -2902,7 +2924,7 @@ function rolesDlg(){const R={...(BRAND.roles||{})},me=roleMe(),PM={estimator:[..
  <div class="pmT"><table class="jt" id="pmT"><tr><th>Section</th><th>Estimator</th><th>Office</th><th>Crew</th></tr>${PERMS.map(([k,n])=>`<tr><td>${n}</td>${['estimator','office','crew'].map(r=>`<td style="text-align:center"><input type="checkbox" data-pr="${r}" data-pk="${k}" aria-label="${esc(ROLES[r][0]+': '+n)}"${PM[r].includes(k)?'':' checked'}></td>`).join('')}</tr>`).join('')}</table></div>
  <button type="button" id="pmDef" style="justify-self:start">Back to the default permissions</button></div>`,()=>{
   if(!Object.values(R).includes('owner')){toast('Keep at least one Owner, or you could lock yourself out of this screen');return}
-  BRAND.roles=R;BRAND.roleDef=$('rlDef').value;BRAND.perm=PM;BRAND.permV2=1;BRAND.permV3=1;try{writeDoc('settings/brand',clone(BRAND))}catch(e){}roleApply();renderAll();toast('Roles saved for the team')},'Save roles');
+  BRAND.roles=R;BRAND.roleDef=$('rlDef').value;BRAND.perm=PM;BRAND.permV2=1;BRAND.permV3=1;BRAND.permV4=1;try{writeDoc('settings/brand',clone(BRAND))}catch(e){}roleApply();renderAll();toast('Roles saved for the team')},'Save roles');
  const wire=()=>{$('rlL').querySelectorAll('.rlr').forEach(el=>{const u=el.dataset.u;el.querySelector('[data-rl=r]').onchange=e=>{R[u]=e.target.value};el.querySelector('[data-rl=x]').onclick=()=>{delete R[u];$('rlL').innerHTML=rows();wire()}})};wire();
  $('pmT').onchange=e=>{const c=e.target.closest('[data-pr]');if(!c)return;const L=PM[c.dataset.pr],k=c.dataset.pk;if(c.checked){const i=L.indexOf(k);if(i>=0)L.splice(i,1)}else if(!L.includes(k))L.push(k)};
  $('pmDef').onclick=()=>{for(const r of['estimator','office','crew']){PM[r]=[...ROLEDEF[r]]}$('pmT').querySelectorAll('[data-pr]').forEach(c=>c.checked=!PM[c.dataset.pr].includes(c.dataset.pk))};
@@ -3402,7 +3424,7 @@ function cuSave(){try{writeDoc('settings/brand',clone(BRAND))}catch(e){}}
 const cuN=s=>String(s||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').replace(/\b(inc|llc|co|corp|corporation|company|the|ltd|construction|constructors|contractors|contracting|builders|group|companies)\b/g,'').replace(/\s+/g,' ').trim();
 function cuNames(c){return[c.name,...(c.aka||[])].map(cuN).filter(Boolean)}
 function cuRole(c,p){if(p.custId===c.id)return'Client';if(p.ownerId===c.id)return'Owner';const ns=cuNames(c),ci=p.custInfo||{};if(ns.includes(cuN(p.client)))return'Client';if(ns.includes(cuN(ci.owner)))return'Owner';if(ns.includes(cuN(ci.gc)))return'GC';return''}
-function cuProjects(c){return Object.values(projects||{}).filter(p=>cuRole(c,p))}
+function cuProjects(c){return bsVals().filter(p=>cuRole(c,p))}
 function cuOfP(p){return cuList().filter(c=>cuRole(c,p))}
 function cuStats(c,D){D=D||finData();const ps=cuProjects(c),ids=new Set(ps.map(p=>p.id)),now=todayStr();const bid=p=>+(p.prop&&p.prop.base)||+p.total||0;
  const jobs=D.jobs.filter(j=>ids.has(j.p.id)),inv=D.inv.filter(x=>ids.has(x.p.id)),pay=D.pay.filter(x=>ids.has(x.p.id));
@@ -3425,7 +3447,7 @@ function renderCust(){const el=$('cuBody');if(!el)return;const L=cuList();if(cuS
  el.querySelectorAll('[data-cusug]').forEach(b=>b.onclick=()=>{const s=sug[+b.dataset.cusug];cuEdit({name:s.name,type:s.type})});
  if($('cuSugAll'))$('cuSugAll').onclick=()=>{const add=sug.filter(s=>s.n>1);for(const s of add)cuList().push({id:'cu_'+uid(),name:s.name,type:s.type,aka:[],contact:'',phone:'',email:'',addr:'',note:''});if(!Array.isArray(BRAND.customers))BRAND.customers=cuList();cuSave();renderCust();toast(`${add.length} customers added`)}}
 function cuSuggest(){const L=cuList(),m={};const add=(nm,as,type)=>{const k=cuN(nm);if(!k||L.some(c=>cuNames(c).includes(k)))return;(m[k]||(m[k]={name:String(nm).trim(),n:0,as:{},type})).n++;m[k].as[as]=1};
- for(const p of Object.values(projects||{})){const ci=p.custInfo||{};add(p.client,'client',(p.prop||{}).type==='gc'||/construct|contract|builder|general/i.test(p.client||'')?'gc':/propert|manage|realty|apartment/i.test(p.client||'')?'pm':'owner');add(ci.owner,'owner','owner');add(ci.gc,'GC','gc')}
+ for(const p of bsVals()){const ci=p.custInfo||{};add(p.client,'client',(p.prop||{}).type==='gc'||/construct|contract|builder|general/i.test(p.client||'')?'gc':/propert|manage|realty|apartment/i.test(p.client||'')?'pm':'owner');add(ci.owner,'owner','owner');add(ci.gc,'GC','gc')}
  return Object.values(m).map(s=>({...s,as:Object.keys(s.as).join(', ')})).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}
 function cuEdit(c0){const isNew=!c0||!c0.id,c={type:'owner',aka:[],...(c0||{})};
  dialog(isNew?'New customer':'Edit customer',`<div class="rg"><label class="full">Company or owner name<input id="ceN" value="${esc(c.name||'')}" placeholder="e.g. Kraus-Anderson, Hamberg Properties"></label>
@@ -3439,7 +3461,7 @@ function cuEdit(c0){const isNew=!c0||!c0.id,c={type:'owner',aka:[],...(c0||{})};
  if(!isNew)$('ceDel').onclick=()=>{$('dlg').hidden=true;dialog('Delete customer?',`<p style="margin:0">Delete <b>${esc(c.name)}</b>? Their bids stay as they are.</p>`,()=>{BRAND.customers=cuList().filter(x=>x.id!==c.id);for(const p of Object.values(projects||{}))if(p.custId===c.id||p.ownerId===c.id)cuLink(p,null,p.ownerId===c.id?'ownerId':'custId');cuSel=null;cuSave();renderCust()},'Delete')}}
 function cuLink(p,id,key){key=key||'custId';if(id)p[key]=id;else delete p[key];if(P&&p.id===P.id){P[key]=p[key];if(!id)delete P[key];changed()}else{projects[p.id]=p;try{writeDoc('projects/'+p.id,clone(p))}catch(e){}}}
 function cuDetail(c){const el=$('cuBody'),s=cuStats(c),M=cuMoney(),A=cuAR(),bid=p=>+(p.prop&&p.prop.base)||+p.total||0,j=Object.fromEntries(s.jobs.map(x=>[x.p.id,x]));
- const ps=s.ps.slice().sort((a,b)=>(b.updatedAt||b.created||0)-(a.updatedAt||a.created||0)),un=Object.values(projects||{}).filter(p=>!cuRole(c,p)).sort((a,b)=>String(a.name).localeCompare(b.name));
+ const ps=s.ps.slice().sort((a,b)=>(b.updatedAt||b.created||0)-(a.updatedAt||a.created||0)),un=bsVals().filter(p=>!cuRole(c,p)).sort((a,b)=>String(a.name).localeCompare(b.name));
  const cts=[];for(const p of ps)for(const x of p.contacts||[])if(x.name&&!cts.some(y=>cuN(y.name)===cuN(x.name)))cts.push({...x,job:p.name});
  el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><button id="cuBack">‹ All customers</button><span style="flex:1"></span><button id="cuEd">Edit</button>${A&&s.ar>0.5?'<button id="cuStmt" class="pri">Statement PDF</button>':''}</div>
  <h2 class="finh" style="font-size:30px;margin:0">${esc(c.name)}</h2><p class="note" style="margin:2px 0 10px">${esc(CUT[c.type]||'')}${c.contact?' · '+esc(c.contact):''}${c.phone?` · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''}${c.email?` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}${c.addr?' · '+esc(c.addr):''}</p>
@@ -3481,7 +3503,7 @@ permLoad=(f=>function(){f.apply(this,arguments);try{if(BRAND.perm&&!BRAND.permV3
 // (file names). Every word typed must match. Results respect the person's role (no Customers/Billing hits for those who can't see them).
 function gsN(s){return String(s||'').toLowerCase()}
 function gsIndex(){const out=[],can=t=>{try{return roleCan(t)}catch(e){return true}};
- for(const p of Object.values(projects||{})){const ci=p.custInfo||{};out.push({k:'Bid',t:p.name||'(no name)',s:[p.client,p.address,p.status].filter(Boolean).join(' · '),h:[p.name,p.client,p.address,ci.owner,ci.gc,p.status,p.due].join(' '),go:()=>gsOpen(p.id)});
+ for(const p of bsVals()){const ci=p.custInfo||{};out.push({k:'Bid',t:p.name||'(no name)',s:[p.client,p.address,p.status].filter(Boolean).join(' · '),h:[p.name,p.client,p.address,ci.owner,ci.gc,p.status,p.due].join(' '),go:()=>gsOpen(p.id)});
   for(const c of p.contacts||[])if(c.name)out.push({k:'Contact',t:c.name,s:[c.role,c.company,c.phone,p.name].filter(Boolean).join(' · '),h:[c.name,c.role,c.company,c.phone,c.email].join(' '),go:()=>gsOpen(p.id,'notes')});
   if(can('bill'))for(const v of(p.bill&&p.bill.inv)||[])out.push({k:'Invoice',t:(v.no?'#'+v.no+' ':'')+(v.desc||'Invoice'),s:[p.name,v.date&&ntDate(v.date)].filter(Boolean).join(' · '),h:[v.no,v.desc,p.name,p.client].join(' '),go:()=>gsOpen(p.id,'bill')});
   if(can('docs'))for(const d of p.docs||[])out.push({k:'Document',t:d.name,s:[d.cat,p.name].filter(Boolean).join(' · '),h:[d.name,d.cat,p.name].join(' '),go:()=>gsOpen(p.id,'docs')})}
@@ -3600,7 +3622,7 @@ function trkRep(p){const F=(p.survey||[]).filter(f=>f.fd&&f.fd.ok);if(!F.length)
  const st=a=>a.length===F.length?1:a.length?.5:0;
  const steps=[[`Approved ${F.length}`,1],[`Fixed ${fixed.length}`,st(fixed)],[`Invoiced ${billed.length}`,st(billed)],[`Paid ${paid.length}`,st(paid)]];
  return{p,kind:'rep',steps,flags,info,closed:!open.length&&!toBill.length&&paid.length===F.length,tot:c(F)}}
-function trkRows(){const R=[];for(const p of Object.values(projects||{})){const r=trkRep(p),rp=(p.prop||{}).type==='repair';if(p.status==='Won'&&!(rp&&r))R.push(trkJob(p));if(r)R.push(r)}
+function trkRows(){const R=[];for(const p of bsVals()){const r=trkRep(p),rp=(p.prop||{}).type==='repair';if(p.status==='Won'&&!(rp&&r))R.push(trkJob(p));if(r)R.push(r)}
  return R.sort((a,b)=>(b.flags.length?1:0)-(a.flags.length?1:0)||(a.closed?1:0)-(b.closed?1:0)||String(a.p.name).localeCompare(String(b.p.name)))}
 function trkGo(id,g){openProject(id);setTimeout(()=>{setTab(g==='rep'?'insp':'bill');if(g==='rep2')setTimeout(()=>{try{blRepPick()}catch(e){}},250)},80)}
 function renderTrk(){let el=$('trkBox');if(!el){const s=$('schBox');if(!s)return;el=document.createElement('div');el.id='trkBox';s.before(el)
@@ -4227,7 +4249,7 @@ function rpInvLive(fd){return!!(fd&&fd.inv&&P&&P.bill&&(P.bill.inv||[]).some(v=>
 // prices) and marked fd.moved={to,name,date} in the old job, which then leaves them out of its list, totals, forms and plan. Fixed and
 // billed items stay with the old job. Each job keeps its own invoice, commission and profit. Repair jobs show the property's history.
 function rnAddrKey(a){return String(a||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,18)}
-function rnSiblings(p){const k=rnAddrKey(p.address);if(!k)return[];return Object.values(projects||{}).filter(x=>x.id!==p.id&&rnAddrKey(x.address)===k&&rcIsRep(x)).sort((a,b)=>String(b.wonAt||b.due||'').localeCompare(String(a.wonAt||a.due||'')))}
+function rnSiblings(p){const k=rnAddrKey(p.address);if(!k)return[];return bsVals().filter(x=>x.id!==p.id&&rnAddrKey(x.address)===k&&rcIsRep(x)).sort((a,b)=>String(b.wonAt||b.due||'').localeCompare(String(a.wonAt||a.due||'')))}
 function rnOpen(p){return(p.survey||[]).filter(x=>x.fd&&INSPO.includes(x.fd.pri)&&!x.fd.done&&!x.fd.moved)}
 function rnNew(){if(!P)return;const o=P,t=todayStr(),op=rnOpen(o);
  dialog('New repair call for this property',`<p class="note" style="margin:0 0 8px">Starts a new repair job at <b>${esc(o.address||o.name)}</b> with the same customer, contacts, estimator and roof plan. The findings list starts empty. <b>${esc(o.name)}</b> stays as it is, with its own invoice.</p>
@@ -4279,8 +4301,174 @@ renderTrk=(f=>function(){let all=0,shown=0;try{trkIn=false;all=trkRows().length;
 // Customers search also finds a customer by its address or by the address of any of its jobs
 function cuAddrHit(c,q){const k=cuN(q);if(!k)return false;if(cuN(c.addr||'').includes(k))return true;try{return cuProjects(c).some(p=>cuN(p.address||'').includes(k))}catch(e){return false}}
 
+// ---- v2.42.0 Calendar tab (Joe, Dec 23 2026: "Should we make an internal app calendar to track items?" ... "Yes, build it").
+// One month / agenda view of every dated item already in the app, with nothing new to type: bid due dates, follow-ups, crew schedule
+// (work days per job), service calls, maintenance visits, invoice and pay-app due dates (unpaid only), plus your own reminders
+// (BRAND.calItems [{id,date,t,note,pid,by,done}], shared with the team). Filters by type and crew. Tap an item to open the job.
+// Money items show only to people who can see A/R; crew users see only their crews' schedule.
+let calM='',calView='',calSel='';const calF=JSON.parse(localStorage.getItem('trg-cal-f')||'{}');let calCrew='';
+const CALT={due:['Bids due','#c9a227'],fu:['Follow-ups','#8e7cc3'],sch:['Crew schedule','#2e86de'],svc:['Service calls','#e67e22'],mt:['Maintenance','#27ae60'],inv:['Invoices due','#e5533d'],me:['Reminders','#9aa0a6']};
+function calOn(k){return calF[k]!==false}
+function calItems(a,b){const out=[],inR=d=>d&&d>=a&&d<=b,can=k=>{try{return roleCan(k)}catch(e){return true}},seeAR=can('ar')&&can('money'),cr=roleCur&&roleCur()==='crew';
+ let mine=null;try{if(cr)mine=new Set(crewMine().map(c=>c.id))}catch(e){}
+ for(const p0 of bsVals()){const p=P&&P.id===p0.id?P:p0,nm=p.name||'Untitled',st=p.status;
+  if(!cr){if((st==='Bidding'||st==='Submitted')&&inR(p.due))out.push({k:'due',d:p.due,t:nm,s:'Bid due',pid:p.id,go:'projects'});
+   if(p.follow&&inR(p.follow.next))out.push({k:'fu',d:p.follow.next,t:nm,s:'Follow up'+(p.follow.what?': '+p.follow.what:''),pid:p.id,go:'notes'});}
+  const s=p.site&&p.site.sched;if(s&&s.start&&st!=='Lost'){let D=[];const sv=P;try{P=p;D=(schDates(p).days||[]).map(x=>x&&x.d?x.d:x).filter(x=>typeof x==="string")}catch(e){}finally{P=sv}
+   const c=s.crewId?crewById(s.crewId):null;if(!mine||(c&&mine.has(c.id)))D.forEach((d,i)=>{if(inR(d))out.push({k:'sch',d,t:nm,s:`Day ${i+1} of ${D.length}${c?' · '+crewLabel(c):s.lead?' · '+s.lead:''}`,pid:p.id,go:'site',crew:c?c.id:''})})}
+  if(p.svc&&p.svc.date&&inR(p.svc.date)){let sg='';try{sg=svcStage(p)}catch(e){}if(sg!=='Cancelled')out.push({k:'svc',d:p.svc.date,t:nm,s:'Service call · '+(sg||p.svc.st||'')+(p.svc.tech?' · '+p.svc.tech:''),pid:p.id,go:'bill'})}
+  if(p.maint&&p.maint.on&&p.maint.st==='Active'){let L=[];try{L=mtSched(p.maint)}catch(e){}const done=new Set((p.maint.visits||[]).map(v=>v.due));for(const d of L)if(inR(d))out.push({k:'mt',d,t:nm,s:done.has(d)?'Maintenance visit · done':'Maintenance visit due',pid:p.id,go:'insp',done:done.has(d)})}
+  if(seeAR){let L=[];try{L=blLedger(p)}catch(e){}for(const x of L)if(x.sentOk&&x.bal>0.005&&inR(x.due))out.push({k:'inv',d:x.due,t:nm,s:`${x.desc||'Invoice'}${x.no?' #'+x.no:''} due · ${money2(x.bal)} open`,pid:p.id,go:'bill'})}}
+ for(const m of (Array.isArray(BRAND.calItems)?BRAND.calItems:[]))if(inR(m.date))out.push({k:'me',d:m.date,t:m.t||'Reminder',s:[m.note,m.pid&&projects[m.pid]?projects[m.pid].name:''].filter(Boolean).join(' · '),pid:m.pid||'',id:m.id,done:!!m.done});
+ return out.filter(x=>calOn(x.k)&&(!calCrew||x.k!=='sch'||x.crew===calCrew)).sort((x,y)=>x.d.localeCompare(y.d)||x.k.localeCompare(y.k))}
+function calISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function calChip(x){return`<button class="calI${x.done?' done':''}" data-ci="${esc(x.id||'')}" data-cp="${esc(x.pid||'')}" data-cg="${esc(x.go||'')}" style="--c:${CALT[x.k][1]}" title="${esc(x.t+' – '+x.s)}"><i></i><b>${esc(x.t)}</b> <span>${esc(x.s)}</span></button>`}
+function renderCal(){const el=$('calBody');if(!el)return;const t=todayStr();if(!calM)calM=t.slice(0,7);const ph=matchMedia('(max-width:760px)').matches,view=calView||(ph?'list':'month');
+ const y=+calM.slice(0,4),mo=+calM.slice(5,7)-1,first=new Date(y,mo,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));const end=new Date(start);end.setDate(start.getDate()+41);
+ const a=view==='month'?calISO(start):`${calM}-01`,b=view==='month'?calISO(end):calISO(new Date(y,mo+1,0));const I=calItems(a,b),by={};I.forEach(x=>(by[x.d]=by[x.d]||[]).push(x));
+ const crews=(()=>{try{return crewList()}catch(e){return[]}})(),mn=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ let body='';if(view==='month'){body=`<div class="calG">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="calH">${d}</div>`).join('')}${[...Array(42)].map((_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);const k=calISO(d),L=by[k]||[];
+   return`<div class="calD${d.getMonth()!==mo?' out':''}${k===t?' today':''}${k===calSel?' sel':''}" data-cd="${k}"><div class="calN">${d.getDate()}</div>${L.slice(0,4).map(calChip).join('')}${L.length>4?`<button class="calMore" data-cd="${k}">+${L.length-4} more</button>`:''}</div>`}).join('')}</div>`;
+  if(calSel&&by[calSel])body+=`<div class="card calDay"><h3>${esc(ntDate(calSel))}</h3>${by[calSel].map(calChip).join('')}</div>`}
+ else{const days=Object.keys(by).sort();body=days.length?days.map(k=>`<div class="calLD${k===t?' today':''}"><div class="calLH">${esc(new Date(k+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}${k===t?' · Today':''}</div>${by[k].map(calChip).join('')}</div>`).join(''):'<p class="note">Nothing this month for the filters picked.</p>'}
+ el.innerHTML=`<div class="calTop"><h2 style="margin:0">Calendar</h2><span style="flex:1"></span><button data-cn="-1" aria-label="Previous month">‹</button><b class="calMn">${esc(mn)}</b><button data-cn="1" aria-label="Next month">›</button><button data-cn="0">Today</button>
+  <select id="calV" aria-label="View"><option value="month"${view==='month'?' selected':''}>Month</option><option value="list"${view==='list'?' selected':''}>List</option></select><button class="pri" id="calAdd">+ Reminder</button></div>
+  <div class="calFl">${Object.entries(CALT).filter(([k])=>k!=='inv'||(()=>{try{return roleCan('ar')&&roleCan('money')}catch(e){return true}})()).map(([k,[l,c]])=>`<label style="--c:${c}"><input type="checkbox" data-cf="${k}"${calOn(k)?' checked':''}><i></i>${l}</label>`).join('')}
+  ${crews.length?`<select id="calCrew" aria-label="Crew"><option value="">All crews</option>${crews.map(c=>`<option value="${esc(c.id)}"${c.id===calCrew?' selected':''}>${esc(crewLabel(c))}</option>`).join('')}</select>`:''}</div>${body}`}
+function calRemDlg(m0,date){const m={id:'',date:date||todayStr(),t:'',note:'',pid:'',...(m0||{})},L=bsVals().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ dialog(m.id?'Edit reminder':'New reminder',`<label>What<input id="crT" value="${esc(m.t)}" placeholder="e.g. Call Adam about the spring visit"></label><label>Date<input id="crD" type="date" value="${esc(m.date)}"></label>
+ <label>Job (optional)<select id="crP"><option value="">None</option>${L.map(p=>`<option value="${esc(p.id)}"${p.id===m.pid?' selected':''}>${esc(p.name||'Untitled')}</option>`).join('')}</select></label><label>Note<input id="crN" value="${esc(m.note)}"></label>
+ ${m.id?`<div class="btns" style="margin-top:6px"><button type="button" id="crDone">${m.done?'Mark not done':'Mark done'}</button><button type="button" id="crDel">Delete</button></div>`:''}`,()=>{
+  const t=$('crT').value.trim();if(!t){toast('Type what the reminder is for');return false}const L2=Array.isArray(BRAND.calItems)?BRAND.calItems:(BRAND.calItems=[]);
+  const v={id:m.id||uid(),date:$('crD').value||todayStr(),t,note:$('crN').value.trim(),pid:$('crP').value,by:(()=>{try{return roleIds()[0]||''}catch(e){return''}})(),done:!!m.done};
+  const i=L2.findIndex(x=>x.id===v.id);if(i>=0)L2[i]=v;else L2.push(v);writeDoc('settings/brand',clone(BRAND));renderCal()},'Save');
+ const sv=fn=>{const L2=BRAND.calItems||[];fn(L2);writeDoc('settings/brand',clone(BRAND));$('dlg').hidden=true;renderCal()};
+ if(m.id){$('crDone').onclick=()=>sv(L2=>{const x=L2.find(z=>z.id===m.id);if(x)x.done=!x.done});$('crDel').onclick=()=>sv(L2=>{const i=L2.findIndex(z=>z.id===m.id);if(i>=0)L2.splice(i,1)})}}
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#calBody');if(!r)return;const b=e.target.closest('button,[data-cd]');if(!b)return;
+ if(b.dataset.cn!==undefined){const n=+b.dataset.cn;if(!n)calM=todayStr().slice(0,7);else{const d=new Date(calM+'-15T12:00:00');d.setMonth(d.getMonth()+n);calM=calISO(d).slice(0,7)}calSel='';renderCal();return}
+ if(b.id==='calAdd'){calRemDlg(null,calSel||'');return}
+ if(b.classList.contains('calI')){e.stopPropagation();if(b.dataset.ci){const m=(BRAND.calItems||[]).find(x=>x.id===b.dataset.ci);if(m)calRemDlg(m);return}if(b.dataset.cp){const g=b.dataset.cg;openProject(b.dataset.cp);setTimeout(()=>{try{setTab(g||'takeoff')}catch(x){}},120)}return}
+ if(b.dataset.cd){calSel=calSel===b.dataset.cd?'':b.dataset.cd;renderCal()}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#calBody'))return;if(t.dataset.cf){calF[t.dataset.cf]=t.checked;localStorage.setItem('trg-cal-f',JSON.stringify(calF));renderCal()}
+ if(t.id==='calV'){calView=t.value;renderCal()}if(t.id==='calCrew'){calCrew=t.value;renderCal()}});
+
+// ---- v2.42.0 Closed jobs out of the way (Joe, Dec 23 2026: "Once projects are paid out and completed 100%, do you think it should stay so
+// large and take up a bunch of room on both of the phone and the computer bid screen?"). On the Bids list a closed job (Won, billed, every
+// invoice paid, nothing approved still unfixed, and for projects fully billed or marked done) becomes a one-line row in a folded
+// "Closed" section at the bottom; Lost bids fold into their own section. The filter gains "Active jobs" and "Closed (paid & done)".
+let pcOpenSec=JSON.parse(localStorage.getItem('trg-pc-sec')||'{}');
+function pcClosed(p){if(!p||p.status!=='Won')return false;let L=[];try{L=blLedger(p)}catch(e){}const sent=L.filter(x=>x.sentOk&&x.amt>0);if(!sent.length)return false;if(sent.some(x=>x.bal>0.005))return false;
+ if((p.survey||[]).some(f=>f.fd&&f.fd.ok&&!f.fd.done&&!f.fd.moved))return false;if(p.svc){try{if(svcStage(p)!=='Paid')return false}catch(e){}}
+ const rep=rcIsRep(p);if(rep||p.past||p.svc)return true;const billed=sent.reduce((s,x)=>s+x.amt,0);return!!((p.jcost&&p.jcost.done)||billed>=(+p.total||0)-1)}
+renderProjects=(f=>function(){const sel=$('pfilter'),v=sel?sel.value:'';let r;
+ if(v==='active'||v==='closed'){sel.value='Won';try{r=f.apply(this,arguments)}finally{sel.value=v}}else r=f.apply(this,arguments);
+ try{const list=$('plist');if(!list)return r;const cards=[...list.querySelectorAll('.pc[data-id]')];
+  for(const c of cards){const p=projects[c.dataset.id];if(!p)continue;const cl=pcClosed(p);
+   if(v==='active'&&cl){c.remove();continue}if(v==='closed'&&!cl){c.remove();continue}
+   if(p.past){c.querySelectorAll('.note').forEach(n=>{if(/^Repair · /.test(n.textContent))n.textContent=cl?'Finished job · paid in full':'Finished job · entered after the fact'})}
+   if(cl||p.status==='Lost'){c.classList.add('pcMin');const h=c.querySelector('h3');if(h&&!c.querySelector('.pcSum')){const s=document.createElement('span');s.className='pcSum';let amt=+p.total||0;try{if(rcIsRep(p))amt=rcInfo(p).amt||amt}catch(e){}
+     s.innerHTML=`${p.address?esc(p.address)+' · ':''}${roleCan('money')?money(amt)+' · ':''}<b class="${cl?'pcPaid':'pcLost'}">${cl?'Paid':'Lost'}</b>`;h.after(s);
+     const t=document.createElement('button');t.className='pcTg';t.type='button';t.textContent='⋯';t.title='Show buttons';t.setAttribute('aria-label','Show buttons');t.onclick=e=>{e.stopPropagation();c.classList.toggle('pcX')};h.parentNode.appendChild(t)}}}
+  if(v===''||v==='Won'||v==='Lost'){const mk=(id,lab,arr)=>{if(!arr.length)return;const d=document.createElement('details');d.id=id;d.className='pcSec';d.open=!!pcOpenSec[id];d.innerHTML=`<summary>${lab} (${arr.length})</summary>`;arr.forEach(c=>d.appendChild(c));d.addEventListener('toggle',()=>{pcOpenSec[id]=d.open;localStorage.setItem('trg-pc-sec',JSON.stringify(pcOpenSec))});list.appendChild(d)};
+   const live=[...list.querySelectorAll(':scope>.pc[data-id]')],cl=live.filter(c=>c.classList.contains('pcMin')&&projects[c.dataset.id].status==='Won'),lo=live.filter(c=>projects[c.dataset.id].status==='Lost');
+   if(v!=='Lost')mk('pClosed','Closed jobs (paid & done)',cl);if(v===''||v==='Lost'){if(v==='Lost'){lo.forEach(c=>c.classList.add('pcMin'))}else mk('pLostSec','Lost bids',lo)}}
+  if(sel&&!sel.querySelector('option[value="active"]')){const o1=new Option('Active jobs (won, not closed)','active'),o2=new Option('Closed (paid & done)','closed');const w=[...sel.options].find(o=>o.value==='Won');(w?w.nextSibling:null)?sel.insertBefore(o1,w.nextSibling):sel.appendChild(o1);sel.insertBefore(o2,o1.nextSibling);sel.value=v}
+ }catch(e){console.warn('pclosed',e)}return r})(renderProjects);
+
+// ---- v2.42.0 Who sees which bids (Joe, Dec 23 2026: "There should be the project estimator/assigned to ... on each project. This way i can
+// select only an owners profile so the estimators cant see it. If there is no one assigned to the job then everyone can see it. If another
+// estimator is assigned ... the other estimators [can] view the project but not the commissions/personal finances (owner still sees all).")
+// The estimator picker (Details, new bid form, and now an "Assigned to" row on the job's Notes tab) lists owners under "Owner only".
+// p.estimator = 'owner:<sign-in>' hides the bid from estimators everywhere (Bids list, search, calendar, customers, crew schedule, open).
+// Commissions were already per-estimator; Finances and the company tracker stay owner-only. Screens only, not file security.
+function bsOwners(){let L=[];try{L=teamList().filter(x=>x.role==='owner')}catch(e){L=ROLE_OWNERS.map(k=>({k,p:{}}))}
+ return L.map(x=>{const v='owner:'+String(x.k).toLowerCase(),n=(x.p&&x.p.name)||String(x.k).split('@')[0].replace(/^./,c=>c.toUpperCase());try{names[v]=n+' (owner only)'}catch(e){}return{v,n}})}
+function bsPriv(p){return!!p&&/^owner:/.test(String(p.estimator||''))}
+function bsLimited(){try{return roleCur()==='estimator'}catch(e){return false}}
+function bsVis(p){if(!p)return false;return!(bsLimited()&&bsPriv(p))}
+function bsVals(){const o=projects||{};return bsLimited()?Object.values(o).filter(bsVis):Object.values(o)}
+// which jobs are this estimator's own (their name is the estimator, or they started it): used for their A/R list
+function bsMe(){const ids=roleIds(),k=roleKeyFor(ids),pp=k?(rolePeople()[k]||{}):{};let n=[];try{n=commMine()||[]}catch(e){}if(pp.name)n.push(pp.name);return{ids,names:n.map(x=>String(x).trim().toLowerCase()).filter(Boolean)}}
+estOpts=(f=>function(sel){let h=f.apply(this,arguments);try{if(roleCur()!=='owner'){return h}const O=bsOwners();h=h.replace(/<option value="([^"]*)" selected>[^<]*<\/option>/,(m,v)=>/^owner:/.test(v)?'':m);
+  const g=`<optgroup label="Owner only (estimators can't see it)">${O.map(o=>`<option value="${esc(o.v)}"${o.v===sel?' selected':''}>${esc(o.n)} (owner only)</option>`).join('')}</optgroup>`;h=h.replace('<option value="__new">',g+'<option value="__new">')}catch(e){}return h})(estOpts);
+newProject=(f=>function(){const p=f.apply(this,arguments);try{if(p&&!p.by)p.by=roleMe()}catch(e){}return p})(newProject);
+openProject=(f=>function(id){const p=projects&&projects[id];if(p&&!bsVis(p)){toast('That bid is private to the owners.');return}return f.apply(this,arguments)})(openProject);
+renderProjects=(f=>function(){try{bsOwners()}catch(e){}return f.apply(this,arguments)})(renderProjects);
+// "Assigned to" on the job's Notes tab (owners and office can change it; others see the name)
+function bsAsgRow(){if(!P)return;const host=document.querySelector('#v-notes');if(!host)return;let r=$('bsAsg');if(!r){r=document.createElement('div');r.id='bsAsg';r.className='card bsAsg';const ref=$('cuCard')||host.firstElementChild;ref&&ref.nextSibling?host.insertBefore(r,ref.nextSibling):host.prepend(r)}
+ bsOwners();const can=['owner','office'].includes(roleCur());r.innerHTML=`<label class="fld">Assigned to (estimator)${can?`<select id="bsAsgS">${estOpts(P.estimator||'')}</select>`:`<b>${esc(estName(P.estimator)||'Unassigned')}</b>`}</label><span class="note">${bsPriv(P)?'Owner only: estimators can\'t see this bid.':P.estimator?'Other estimators can view this bid but not its commission.':'Unassigned: everyone can see it.'}</span>`;
+ const s=$('bsAsgS');if(s)s.onchange=()=>{if(s.value==='__new'){try{estPick(s)}catch(e){}return}P.estimator=s.value||null;changed();bsAsgRow()}}
+setTab=(f=>function(t){const r=f.apply(this,arguments);try{if(t==='notes')setTimeout(bsAsgRow,0)}catch(e){}return r})(setTab);
+
+// ---- v2.42.0 Estimators manage their own jobs (Joe, Dec 23 2026: "I want them to be able to track/see the A/R for their projects... call
+// their customer and ask for updates on when payment will be received. I also want them to be able to write change orders and send them.")
+// The A/R list on the Bids page is on for estimators by default (every bid they can see; owner-only bids are left out). Billing stays hidden for them: tapping an A/R row opens a call sheet with the invoice, the customer's phone and email,
+// and "Log the call" (a Call note plus an optional follow-up date). QuickBooks export stays owner/office only. Change orders were already open
+// to estimators on Job & changes (PDF, ✉ Email, Sign in person).
+function bsOwn(p){if(!p)return false;try{const m=bsMe(),e=String(p.estimator||'').trim().toLowerCase(),by=String(p.by||'').trim().toLowerCase();return(!!e&&m.names.includes(e))||(!!by&&m.ids.includes(by))}catch(e){return false}}
+function earOn(){try{return roleCur()==='estimator'}catch(e){return false}}
+permLoad=(f=>function(){f.apply(this,arguments);try{if(!BRAND.permV4)ROLEHIDE.estimator=ROLEHIDE.estimator.filter(k=>k!=='ar')}catch(e){}})(permLoad);
+arData=(f=>function(){if(!earOn())return f.apply(this,arguments);const sv=projects;let r;try{const o={};for(const [k,p] of Object.entries(sv||{}))if(bsVis(p))o[k]=p;projects=o;r=f.apply(this,arguments)}finally{projects=sv}return r})(arData);
+function earContacts(p){const out=[],add=(n,ph,em,w)=>{if(!ph&&!em)return;if(out.some(x=>(ph&&x.ph===ph)||(em&&x.em===em)))return;out.push({n:n||'',ph:ph||'',em:em||'',w:w||''})};
+ try{const L=cuList();for(const id of[p.custId,p.ownerId]){const c=L.find(x=>x.id===id);if(c)add(c.contact||c.name,c.phone,c.email,c.name)}}catch(e){}
+ for(const c of p.contacts||[])add(c.name,c.phone,c.email,[c.role,c.company].filter(Boolean).join(', '));
+ if(p.prop&&(p.prop.phone||p.prop.email))add(p.prop.attn||p.prop.to,p.prop.phone,p.prop.email,'On the proposal');return out}
+function earSheet(id,invId){const p0=projects[id];if(!p0)return;const p=P&&P.id===id?P:p0;let L=[];try{L=blLedger(p)}catch(e){}
+ const open=L.filter(x=>x.sentOk&&Math.abs(x.bal)>0.005),one=invId?open.filter(x=>x.id===invId):open,C=earContacts(p);
+ const inv=(one.length?one:open).map(x=>{const late=Math.max(0,-(daysTo(x.due)||0));return`<div class="earI"><b>${x.no?'#'+esc(x.no)+' · ':''}${esc(x.desc||'Invoice')}</b><span>Billed ${esc(blFmt(x.date))} · due ${esc(blFmt(x.due))}${late?` · <b style="color:var(--red)">${late} day${late>1?'s':''} late</b>`:''}</span><span>${money2(x.amt)}${x.paid>0?' · paid '+money2(x.paid):''} · <b>owed ${money2(x.bal)}</b></span></div>`}).join('')||'<p class="note">Nothing owed on this job.</p>';
+ const ct=C.length?C.map(c=>`<div class="earC"><b>${esc(c.n||'Contact')}</b>${c.w?` <span class="note">${esc(c.w)}</span>`:''}<div>${c.ph?`<a class="btn" href="tel:${esc(c.ph)}">📞 ${esc(c.ph)}</a>`:''}${c.em?`<a class="btn" href="mailto:${esc(c.em)}">✉ ${esc(c.em)}</a>`:''}</div></div>`).join(''):'<p class="note">No phone or email saved for this customer yet. Add one on the job\'s Notes tab.</p>';
+ const last=(p.notes||[]).filter(n=>n.type==='Call').sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+ dialog(esc(p.name||'Job')+' · payment',`<div class="earS">${inv}<h4>Call the customer</h4>${ct}${last?`<p class="note">Last call ${esc(blFmt(last.date))}: ${esc(String(last.text||'').slice(0,140))}</p>`:''}
+  <h4>Log the call</h4><label class="fld">What they said<textarea id="earT" rows="3" placeholder="Check is being cut Friday"></textarea></label><label class="fld">Follow up on (optional)<input type="date" id="earF"></label></div>`,
+  ()=>{const t=$('earT').value.trim(),fu=$('earF').value;if(!t&&!fu)return;const tgt=P&&P.id===id?P:projects[id];tgt.notes=Array.isArray(tgt.notes)?tgt.notes:[];
+   const owed=open.reduce((s,x)=>s+x.bal,0);tgt.notes.push({id:uid(),type:'Call',date:todayStr(),ts:Date.now(),by:(()=>{try{return ntWho()}catch(e){return roleMe()}})(),text:`Payment call (${money2(owed)} owed): ${t||'no notes'}`});
+   if(fu)tgt.follow={next:fu,what:'Payment follow-up'};if(tgt===P){changed()}else{tgt.updatedAt=Date.now();writeDoc('projects/'+id,clone(tgt))}toast('Call logged');try{renderProjects()}catch(e){}},'Log the call')}
+renderAR=(f=>function(){const r=f.apply(this,arguments);try{const box=$('arBox');if(box&&earOn()&&!box.hidden){const o=box.onclick;box.onclick=e=>{const a=e.target.closest('[data-arp]');if(a&&!e.target.closest('[data-arv]')){e.preventDefault();earSheet(a.dataset.arp,a.dataset.ari||null);return}return o&&o(e)};
+box.querySelectorAll('[data-arp]').forEach(b=>b.title='Payment status and customer phone')}}catch(e){}return r})(renderAR);
+
+// Joe, Dec 23 2026: "the estimators should be able to see the total AR, profit percentage, job cost total - but hide commission unless they
+// are the assigned estimator". Estimators get a folded "Job profit" card on the Bids page: revenue, job cost, gross profit, overhead and
+// profit BEFORE commission (so nobody can back out another estimator's pay), plus "Your commission" on their own rows only. Owners keep the
+// full card on Finances.
+let epfOpen=false;const epfF={yr:'',type:''};
+function epfHTML(){const me=bsMe(),mine=r=>{const e=String(r.p.estimator||'').trim().toLowerCase(),by=String(r.p.by||'').trim().toLowerCase();return(!!e&&me.names.includes(e))||(!!by&&me.ids.includes(by))};
+ const R=bsVals().map(p=>pfRow(P&&P.id===p.id?P:p)).filter(Boolean).filter(r=>(!epfF.yr||r.won.startsWith(epfF.yr))&&(!epfF.type||(epfF.type==='rep')===r.rep)).sort((a,b)=>b.won.localeCompare(a.won));
+ const ok=R.filter(r=>!r.need),S=k=>ok.reduce((s,r)=>s+r[k],0),rev=S('rev'),pb=ok.reduce((s,r)=>s+r.rev-r.cost-r.oh,0),pc=v=>v==null?'–':num(v*100,1)+'%',yrs=[...new Set(R.map(r=>r.won.slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+ return`<details class="epf"${epfOpen?' open':''}><summary><b>Job profit</b><span class="arS">${money(rev)} won · ${pc(rev?pb/rev:null)} profit before commission</span></summary>
+ <div class="ctF"><label>Year won<select data-epf="yr"><option value="">All years</option>${yrs.map(y=>`<option${y===epfF.yr?' selected':''}>${y}</option>`).join('')}</select></label><label>Type<select data-epf="type"><option value="">Repairs and projects</option><option value="rep"${epfF.type==='rep'?' selected':''}>Repairs</option><option value="proj"${epfF.type==='proj'?' selected':''}>Projects</option></select></label></div>
+ <p class="note" style="margin:4px 0 8px">Profit here is before commission. You see the commission only on your own jobs.</p>
+ <div class="finT"><table class="jt fint pfT"><tr><th>Job</th><th>Estimator</th><th>Won</th><th>Revenue</th><th>Job cost</th><th>Gross profit</th><th>Overhead</th><th>Profit before commission</th><th>Margin</th><th>Your commission</th></tr>
+ ${R.map(r=>{const p0=r.rev-r.cost-r.oh;return`<tr><td><button class="linkb" data-epj="${esc(r.p.id)}">${esc(r.p.name||'Untitled')}</button></td><td>${esc(estName(r.p.estimator)||'')}</td><td>${esc(r.won?ntDate(r.won):'')}</td><td>${money(r.rev)}</td><td>${r.need?'<span class="note">needs cost</span>':money(r.cost)}</td><td>${r.need?'–':money(r.gross)}</td><td>${r.need?'–':money(r.oh)}</td><td><b>${r.need?'–':money(p0)}</b></td><td>${r.need||!r.rev?'–':pc(p0/r.rev)}</td><td>${mine(r)&&r.cm?money(r.cm):''}</td></tr>`}).join('')}
+ ${ok.length?`<tr class="ctTot"><td><b>Total</b></td><td></td><td></td><td>${money(rev)}</td><td>${money(S('cost'))}</td><td>${money(S('gross'))}</td><td>${money(S('oh'))}</td><td><b>${money(pb)}</b></td><td>${pc(rev?pb/rev:null)}</td><td></td></tr>`:''}</table></div></details>`}
+function epfDraw(){let b=$('epfBox');if(!earOn()){if(b)b.remove();return}if(!b){const ar=$('arBox');if(!ar)return;b=document.createElement('div');b.id='epfBox';ar.after(b)}b.innerHTML=epfHTML();b.querySelector('details').ontoggle=e=>{epfOpen=e.target.open}}
+renderProjects=(f=>function(){const r=f.apply(this,arguments);try{epfDraw()}catch(e){console.warn('epf',e)}return r})(renderProjects);
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#epfBox')||!t.dataset.epf)return;epfF[t.dataset.epf]=t.value;epfDraw()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#epfBox [data-epj]');if(b){e.preventDefault();openProject(b.dataset.epj)}});
+
+// ---- v2.42.0 Estimator view (Joe, Dec 23 2026: "when im doing a review and sharing my screen on a Teams Call to go over the companys
+// forecasting/profit/overall there could be an Estimators View i could switch on/off"). Owners only. While on (this window only, it turns
+// off when the app is closed) the app acts as an estimator: owner-only bids are gone everywhere, Commissions and Team are hidden, A/R
+// leaves out owner-only bids. Finances stays open but is worked out without owner-only bids, and its Profit card shows profit before
+// commission only. A gold bar on top says it is on, with a Turn off button.
+let evOn=false;try{evOn=sessionStorage.getItem('trg-ev')==='1'}catch(e){}
+function evReal(){try{return roleOf(roleIds())==='owner'}catch(e){return false}}
+function evActive(){return evOn&&evReal()}
+roleCur=(f=>function(){const r=f.apply(this,arguments);return r==='owner'&&evOn?'estimator':r})(roleCur);
+roleHideList=(f=>function(){let L=f.apply(this,arguments);if(evActive()){L=L.filter(k=>k!=='fin'&&k!=='ar');for(const k of['comm','team'])if(!L.includes(k))L.push(k)}return L})(roleHideList);
+function evSet(on){evOn=!!on;try{on?sessionStorage.setItem('trg-ev','1'):sessionStorage.removeItem('trg-ev')}catch(e){}try{roleApply()}catch(e){}evBar();
+ try{if(typeof tab!=='undefined'&&tab==='fin')renderFin();else if(typeof tab!=='undefined'&&(tab==='projects'||!roleCan(tab)))setTab('projects');renderProjects()}catch(e){}toast(on?'Estimator view on':'Estimator view off')}
+function evBar(){let b=$('evBar');if(!evActive()){if(b)b.remove();document.body.classList.remove('evOn');return}
+ if(!b){b=document.createElement('div');b.id='evBar';document.body.prepend(b)}document.body.classList.add('evOn');
+ b.innerHTML='<b>Estimator view is on</b><span>Showing what estimators see. Owner-only bids and commissions are hidden.</span><button type="button" id="evOff">Turn off</button>';$('evOff').onclick=()=>evSet(false)}
+function evBtn(){const a=$('estMgr');if(!a)return;let b=$('evBtn');if(!evReal()){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='evBtn';b.type='button';a.after(b);b.onclick=()=>evSet(!evOn)}
+ b.textContent=evOn?'Estimator view: on':'Estimator view';b.classList.toggle('pri',evOn);b.title='Show the app the way an estimator sees it, for screen sharing'}
+renderProjects=(f=>function(){const r=f.apply(this,arguments);try{evBtn();evBar()}catch(e){}return r})(renderProjects);
+renderFin=(f=>function(){if(!evActive())return f.apply(this,arguments);const sv=projects;let r;try{const o={};for(const [k,p] of Object.entries(sv||{}))if(bsVis(p))o[k]=p;projects=o;r=f.apply(this,arguments);
+  const pb=$('pfBox');if(pb){epfOpen=true;pb.innerHTML=epfHTML().replace('<details class="epf"','<details class="epf" open');pb.querySelectorAll('select[data-epf]').forEach(s=>s.onchange=()=>{epfF[s.dataset.epf]=s.value;renderFin()})}}finally{projects=sv}return r})(renderFin);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pfBox [data-epj]');if(b){e.preventDefault();openProject(b.dataset.epj)}});
+
 function renderProjects(){fillEst();liveTotals();renderDue();
- const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
+ const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
  const f=$('pfilter').value,so=$('psort').value,q=$('psearch').value.trim().toLowerCase();
  const list=all.filter(p=>(!q||[p.name,p.client,p.address].join(' ').toLowerCase().includes(q))&&(!f||(f.startsWith('est:')?p.estimator===f.slice(4):f==='mine'?(p.estimator&&p.estimator===meId):f==='open'?['Bidding','Submitted'].includes(st(p)):st(p)===f))).sort((a,b)=>so==='due'?((a.due||'9999')<(b.due||'9999')?-1:1):so==='val'?(b.total||0)-(a.total||0):so==='psf'?((b.sf?b.total/b.sf:0)-(a.sf?a.total/a.sf:0)):(b.updatedAt||0)-(a.updatedAt||0));
@@ -4583,7 +4771,7 @@ var TCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1.8:1;
    full-screen plan mode on the Takeoff tab, and bid cards that open with a tap anywhere on the card. */
 (function(){
  const I={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'};
- const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['docs','Documents'],['photos','Photos'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite'],['bill','Billing'],['fin','Finances'],['cust','Customers'],['comm','Commissions'],['team','Team & crews'],['conds','Assemblies'],['prices','Price book']];
+ const MAIN=['projects','takeoff','estimate','proposal'],MORE=[['cal','Calendar'],['docs','Documents'],['photos','Photos'],['notes','Notes & contacts'],['insp','Inspection'],['summary','Summary'],['job','Job & changes'],['site','Jobsite'],['bill','Billing'],['fin','Finances'],['cust','Customers'],['comm','Commissions'],['team','Team & crews'],['conds','Assemblies'],['prices','Price book']];
  const bar=document.createElement('nav');bar.id='pbar';
  bar.innerHTML=MAIN.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${I[t]}</svg><span>${{projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal'}[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${I.more}</svg><span>More</span></button>`;
  document.body.appendChild(bar);
