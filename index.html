@@ -385,6 +385,7 @@ body:has(#dlg:not([hidden])) #toast{top:calc(12px + env(safe-area-inset-top));bo
  .inck>span{cursor:pointer}.inck>span::after{content:' ＋note';font-size:11px;opacity:.5}
 }
 </style>
+<style>#repTgl.off{opacity:.65;border-style:dashed}</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -589,7 +590,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.38.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.38.1</div><div hidden></div>
 </section>
 
 <style>
@@ -4049,6 +4050,15 @@ renderInsp=(f=>function(){const r=f.apply(this,arguments);try{inPolish()}catch(e
 svyEdit=(f=>function(){const r=f.apply(this,arguments);try{const B=$('dlgB');if(!B)return r;const fx=B.querySelector('#svFx');
   if(fx&&fx.tagName==='INPUT'){const t=document.createElement('textarea');t.id='svFx';t.rows=2;t.value=fx.value;t.placeholder=fx.placeholder;fx.replaceWith(t)}
   const x=B.querySelector('#svX'),fxl=B.querySelector('#svFx')&&B.querySelector('#svFx').closest('label');if(x){x.rows=2;const xl=x.closest('label');if(xl&&fxl&&xl!==fxl){fxl.after(xl)}}}catch(e){}return r})(svyEdit);
+
+// ---- v2.38.1 Repairs on/off on the plan (Joe, Dec 23 2026: "There should be a toggle for the repair items to be on/off (viewable)").
+// Hides inspection pins and LF repair runs on the takeoff plan (screen only; remembered on this device). They come back on their own
+// while placing a pin or LF repair, or when "Find on plan" is used.
+let showRep=localStorage.getItem('trg-showrep')!=='0';
+function repTglSet(v){showRep=v;localStorage.setItem('trg-showrep',v?'1':'0');const b=$('repTgl');if(b){b.textContent='Repairs: '+(v?'on':'off');b.classList.toggle('off',!v)}}
+svyPins=(f=>function(){if(!showRep&&tool!=='survey'&&tool!=='rline')return'';return f.apply(this,arguments)})(svyPins);
+svyGo=(f=>function(){if(!showRep)repTglSet(true);return f.apply(this,arguments)})(svyGo);
+(()=>{const m=$('mapTgl');if(!m||$('repTgl'))return;const b=document.createElement('button');b.id='repTgl';b.className='tbR';b.title='Show or hide inspection pins and LF repairs on the plan';m.after(b);repTglSet(showRep);b.onclick=()=>{repTglSet(!showRep);drawOverlay()}})();
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
