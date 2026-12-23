@@ -393,6 +393,15 @@ body:has(#dlg:not([hidden])) #toast{top:calc(12px + env(safe-area-inset-top));bo
  table.cmL td[data-l]::before{content:attr(data-l);opacity:.7;text-align:left;font-size:13px}
  table.cmL td:first-child{font-size:17px;font-weight:700;justify-content:flex-start}table.cmL td:first-child::before{display:none}
  table.cmL td input{width:130px!important;min-height:42px;font-size:16px}table.cmL td>div{display:none}}</style>
+<style>.clRow{display:grid;grid-template-columns:1fr 110px 40px;gap:6px;margin:0 0 6px}.clRow input{width:100%;min-height:42px;font-size:16px}
+.clQ{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.clQ button{font-size:13px;padding:4px 10px}
+.clTot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.clBtn{display:block;font-size:12px;padding:3px 8px;margin-top:4px}.cmL td .clList{display:block!important;font-size:12px;opacity:.8;margin-top:3px;white-space:normal}
+.ctF{display:flex;flex-wrap:wrap;gap:8px 12px;margin:8px 0}.ctF label{display:flex;flex-direction:column;font-size:13px;gap:2px}.ctF select,.ctF input{min-height:40px;font-size:15px}
+.ctCard{display:block!important;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}.ctCard>div{max-width:100%}
+.ctT td,.ctT th{white-space:nowrap}.ctTot td{border-top:2px solid var(--gold)}.ctMon{display:flex;flex-wrap:wrap;gap:6px}.ctMon span{border:1px solid var(--line,#555);border-radius:8px;padding:4px 8px}.ctMon i{font-style:normal;opacity:.7;margin-right:4px}
+.ohW{display:inline-flex;align-items:center;gap:3px}.ohW input{width:64px}.ohAmt{opacity:.8}
+@media(max-width:760px){table.cmL td{flex-wrap:wrap}table.cmL td .clList{flex-basis:100%;text-align:right}table.cmL td .clBtn{margin:0}}</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -597,7 +606,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.39.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.39.1</div><div hidden></div>
 </section>
 
 <style>
@@ -4100,6 +4109,77 @@ renderComm=(f=>function(){const r=f.apply(this,arguments);try{const el=$('cmBody
   // phone: each job becomes a card with labels, so the job cost box is easy to reach
   const T=el&&el.querySelector('table.cmL');if(T){const hd=[...T.rows[0].cells].map(c=>c.textContent.trim());[...T.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(hd[i])c.dataset.l=hd[i]}))}}catch(e){}return r})(renderComm);
 cuDetail=(f=>function(c){const r=f.apply(this,arguments);try{const ed=$('cuEd');if(ed&&!$('pjAdd2')&&roleCur()!=='crew'&&roleCur()!=='estimator'){const b=document.createElement('button');b.id='pjAdd2';b.textContent='+ Finished job';b.onclick=()=>pjDlg({cust:c.name});ed.before(b)}}catch(e){}return r})(cuDetail);
+
+// ---- v2.39.1 Commission job cost line items (Joe, Dec 23 2026: "Add the ability for multiple line items in the job costs for commission",
+// "I want to be able to label each costs too"). p.comm.lines [{id,d,amt}]; p.comm.cost = their total, so the commission math is unchanged.
+const CL_QUICK=['Labor','Material','Dumpster','Subcontractor','Equipment','Drive / fuel','Permit'];
+function clProj(pid){return P&&P.id===pid?P:projects[pid]}
+function clDlg(pid){const p=clProj(pid);if(!p)return;const c=p.comm||{};let L=(c.lines||[]).map(x=>({...x}));
+ if(!L.length&&c.cost!==undefined&&c.cost!==''&&c.cost!==null&&+c.cost)L=[{id:uid(),d:'Job cost',amt:+c.cost}];if(!L.length)L=[{id:uid(),d:'',amt:''}];
+ const draw=()=>{const B=$('clBox');if(!B)return;const tot=L.reduce((s,x)=>s+(+x.amt||0),0);
+  B.innerHTML=`<datalist id="clDL">${CL_QUICK.map(q=>`<option value="${esc(q)}">`).join('')}</datalist>${L.map((x,i)=>`<div class="clRow" data-i="${i}"><input data-cl="d" list="clDL" value="${esc(x.d||'')}" placeholder="Label, e.g. Labor (2 men, 6 hrs)"><input data-cl="amt" type="number" step="0.01" inputmode="decimal" value="${esc(x.amt??'')}" placeholder="$"><button type="button" data-cl="rm" aria-label="Remove line">✕</button></div>`).join('')}
+  <div class="clQ">${CL_QUICK.map(q=>`<button type="button" data-clq="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>
+  <div class="clTot"><button type="button" data-cl="add">+ Add line</button><span>Total job cost <b id="clT">${money2(tot)}</b></span></div>`};
+ dialog(`Job costs: ${esc(p.name||'')}`,`<p class="note" style="margin:0 0 8px">Add each cost with a label. The total is the job cost used for the commission.</p><div id="clBox"></div>`,()=>{
+  const K=L.filter(x=>String(x.d||'').trim()||+x.amt).map(x=>({id:x.id||uid(),d:String(x.d||'').trim()||'Cost',amt:Math.round((+x.amt||0)*100)/100}));
+  commSave(p,cm=>{if(K.length){cm.lines=K;cm.cost=Math.round(K.reduce((s,x)=>s+x.amt,0)*100)/100}else{delete cm.lines;delete cm.cost}});toast('Job costs saved')},'Save');
+ draw();const B=$('clBox');
+ B.addEventListener('input',e=>{const r=e.target.closest('.clRow');if(!r)return;const x=L[+r.dataset.i];x[e.target.dataset.cl]=e.target.value;const t=$('clT');if(t)t.textContent=money2(L.reduce((s,y)=>s+(+y.amt||0),0))});
+ B.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cl==='rm'){L.splice(+b.closest('.clRow').dataset.i,1);if(!L.length)L.push({id:uid(),d:'',amt:''});draw()}
+  else if(b.dataset.cl==='add'||b.dataset.clq){const q=b.dataset.clq||'';const e0=L.find(x=>!String(x.d||'').trim()&&!x.amt);if(e0&&q)e0.d=q;else L.push({id:uid(),d:q,amt:''});draw();const ins=B.querySelectorAll('[data-cl="amt"]');const tgt=q?[...B.querySelectorAll('.clRow')].find(r=>L[+r.dataset.i].d===q&&!L[+r.dataset.i].amt):null;(tgt?tgt.querySelector('[data-cl="amt"]'):ins[ins.length-1]).focus()}})}
+renderComm=(f=>function(){const r=f.apply(this,arguments);try{const own=roleCur()==='owner';
+ document.querySelectorAll('#cmBody tr[data-cp]').forEach(tr=>{const p=clProj(tr.dataset.cp);if(!p)return;const L=(p.comm||{}).lines||[];const inp=tr.querySelector('input[data-cc="cost"]');const td=inp?inp.closest('td'):[...tr.cells].find(c=>c.dataset.l==='Job cost');
+  if(own&&inp){if(L.length){inp.readOnly=true;inp.title='Total of the line items. Tap to edit them.';inp.addEventListener('click',()=>clDlg(p.id))}
+   const b=document.createElement('button');b.type='button';b.className='clBtn';b.textContent=L.length?`Line items (${L.length})`:'+ Line items';b.onclick=ev=>{ev.preventDefault();clDlg(p.id)};inp.after(b)}
+  if(L.length&&td){const n=document.createElement('div');n.className='clList';n.textContent=L.map(x=>`${x.d} ${money2(x.amt)}`).join(' · ');td.appendChild(n)}})}catch(e){console.warn('commlines',e)}return r})(renderComm);
+
+// ---- v2.39.1 Commission tracker (Joe, Dec 23 2026: "I should be able to filter and see how much costs were paid to steve and other
+// estimators. As an analytic tracker for the company"). Owners only, top of the Commissions tab. Filters: estimator, period, type.
+// Paid out is counted by the date it was paid; owed and pending by the date the job was won.
+const ctF={est:'',per:'year',type:'',from:'',to:''};
+function ctRange(){const t=todayStr(),y=+t.slice(0,4),m=+t.slice(5,7),pad=n=>String(n).padStart(2,'0'),q=Math.floor((m-1)/3)*3+1;
+ switch(ctF.per){case 'month':return[`${y}-${pad(m)}-01`,t];case 'lmonth':{const ly=m===1?y-1:y,lm=m===1?12:m-1;return[`${ly}-${pad(lm)}-01`,`${ly}-${pad(lm)}-31`]}
+  case 'qtr':return[`${y}-${pad(q)}-01`,t];case 'year':return[`${y}-01-01`,t];case 'lyear':return[`${y-1}-01-01`,`${y-1}-12-31`];
+  case 'custom':return[ctF.from||'0000-01-01',ctF.to||'9999-12-31'];default:return['0000-01-01','9999-12-31']}}
+function ctData(){const[a,b]=ctRange(),inR=d=>!!d&&d>=a&&d<=b;let R=[];try{R=Object.values(projects||{}).map(p=>commRow(P&&P.id===p.id?P:p)).filter(Boolean)}catch(e){}
+ R=R.filter(r=>(!ctF.est||r.est===ctF.est)&&(!ctF.type||(ctF.type==='rep')===!!r.rep));
+ const paid=R.filter(r=>r.st==='Paid'&&inR(((r.p.comm||{}).paid||{}).date)),open=R.filter(r=>r.st!=='Paid'&&inR(String(r.won||'').slice(0,10)));
+ const by={};for(const r of [...paid,...open]){const e=by[r.est]=by[r.est]||{est:r.est,n:0,rev:0,cost:0,net:0,paid:0,owed:0,pend:0,need:0};e.n++;e.rev+=r.rev;e.cost+=r.cost+r.oh;e.net+=r.need?0:r.net;
+  if(r.st==='Paid')e.paid+=r.amt;else if(r.st==='Earned')e.owed+=r.amt;else if(r.st==='Pending')e.pend+=r.amt;else e.need++}
+ const mon={};for(const r of paid){const k=r.p.comm.paid.date.slice(0,7);mon[k]=(mon[k]||0)+r.amt}
+ return{a,b,paid,open,by:Object.values(by).sort((x,y)=>y.paid-x.paid),mon}}
+function ctHTML(){const D=ctData(),S=k=>D.by.reduce((s,e)=>s+e[k],0),ests=[...new Set([...Object.keys(commRates()),...estList()])];
+ const PER=[['month','This month'],['lmonth','Last month'],['qtr','This quarter'],['year','This year'],['lyear','Last year'],['all','All time'],['custom','Custom dates']];
+ const rev=S('rev'),pd=S('paid');
+ return`<details class="card ctCard" open><summary><b>Commission tracker</b> <span class="note">(owners only)</span></summary>
+ <div class="ctF"><label>Estimator<select data-ct="est"><option value="">Everyone</option>${ests.map(n=>`<option${n===ctF.est?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+ <label>Period<select data-ct="per">${PER.map(([k,l])=>`<option value="${k}"${k===ctF.per?' selected':''}>${l}</option>`).join('')}</select></label>
+ <label>Type<select data-ct="type"><option value="">Repairs and projects</option><option value="rep"${ctF.type==='rep'?' selected':''}>Repairs</option><option value="proj"${ctF.type==='proj'?' selected':''}>Projects</option></select></label>
+ ${ctF.per==='custom'?`<label>From<input type="date" data-ct="from" value="${esc(ctF.from)}"></label><label>To<input type="date" data-ct="to" value="${esc(ctF.to)}"></label>`:''}</div>
+ <div class="blstats"><div class="blst"><span>Commission paid out</span><b>${money2(pd)}</b></div><div class="blst"><span>Owed now (customer paid)</span><b>${money2(S('owed'))}</b></div><div class="blst"><span>Pending (customer not paid yet)</span><b>${money2(S('pend'))}</b></div><div class="blst"><span>Paid out as % of job revenue</span><b>${rev?num(pd/rev*100,1)+'%':'–'}</b></div></div>
+ <div style="overflow:auto"><table class="cmT ctT"><tr><th>Estimator</th><th>Jobs</th><th>Revenue</th><th>Job cost + overhead</th><th>Net profit</th><th>Paid out</th><th>Owed</th><th>Pending</th></tr>
+ ${D.by.length?D.by.map(e=>`<tr><td><b>${esc(e.est)}</b></td><td>${e.n}${e.need?` <span class="note">(${e.need} need cost)</span>`:''}</td><td>${money(e.rev)}</td><td>${money(e.cost)}</td><td>${money(e.net)}</td><td><b>${money2(e.paid)}</b></td><td>${money2(e.owed)}</td><td>${money2(e.pend)}</td></tr>`).join('')+(D.by.length>1?`<tr class="ctTot"><td><b>Total</b></td><td>${S('n')}</td><td>${money(rev)}</td><td>${money(S('cost'))}</td><td>${money(S('net'))}</td><td><b>${money2(pd)}</b></td><td>${money2(S('owed'))}</td><td>${money2(S('pend'))}</td></tr>`:''):`<tr><td colspan="8" class="note">Nothing in this period.</td></tr>`}</table></div>
+ ${Object.keys(D.mon).length?`<p style="margin:10px 0 4px"><b>Paid out by month</b></p><div class="ctMon">${Object.entries(D.mon).sort().map(([k,v])=>`<span><i>${esc(new Date(k+'-15').toLocaleDateString(undefined,{month:'short',year:'numeric'}))}</i> ${money2(v)}</span>`).join('')}</div>`:''}
+ ${D.paid.length?`<p style="margin:10px 0 4px"><b>Payouts</b></p><div style="overflow:auto"><table class="cmT ctT"><tr><th>Date paid</th><th>Estimator</th><th>Job</th><th>Type</th><th>Amount</th></tr>${D.paid.sort((x,y)=>y.p.comm.paid.date.localeCompare(x.p.comm.paid.date)).map(r=>`<tr><td>${esc(ntDate(r.p.comm.paid.date))}</td><td>${esc(r.est)}</td><td>${esc(r.p.name||'')}</td><td>${r.rep?'Repair':'Project'}</td><td>${money2(r.amt)}</td></tr>`).join('')}</table></div>`:''}
+ <div class="btns" style="margin-top:8px"><button data-ct="csv">Download (CSV)</button></div></details>`}
+function ctCSV(){const D=ctData(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`,rows=[['Estimator','Job','Type','Won','Status','Revenue','Job cost','Overhead','Net profit','Rate %','Commission','Date paid']];
+ for(const r of [...D.paid,...D.open])rows.push([r.est,r.p.name,r.rep?'Repair':'Project',r.won,r.st,r.rev.toFixed(2),r.cost.toFixed(2),r.oh.toFixed(2),r.need?'':r.net.toFixed(2),r.pct,r.amt.toFixed(2),((r.p.comm||{}).paid||{}).date||'']);
+ save(`Commissions ${D.a.startsWith('0000')?'all time':D.a+' to '+D.b}.csv`,new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}))}
+function ctDraw(){const old=$('ctBox');if(!old)return;old.innerHTML=ctHTML()}
+renderComm=(f=>function(){const r=f.apply(this,arguments);try{if(roleCur()==='owner'){const el=$('cmBody'),a=$('pjAdd');if(el&&!$('ctBox')){const d=document.createElement('div');d.id='ctBox';(a||el.querySelector('h2')).after(d)}ctDraw()}}catch(e){console.warn('commtrk',e)}return r})(renderComm);
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#ctBox')||!t.dataset.ct)return;ctF[t.dataset.ct]=t.value;ctDraw()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#ctBox [data-ct="csv"]');if(b){e.preventDefault();ctCSV()}});
+
+// ---- v2.39.1 Overhead per commission (Joe, Dec 23 2026: "I should be able to edit the overhead for each commission too").
+// p.comm.ohPct = overhead % of job cost for this commission only (blank = the job's overhead %, 10% by default).
+commRow=(f=>function(p){const r=f.apply(this,arguments);if(!r)return r;const c=p.comm||{};if(c.ohPct===undefined||c.ohPct===''||c.ohPct===null)return{...r,ohPct:+(p.oh||0),ohSet:false};
+ const ohPct=+c.ohPct,oh=r.cost*ohPct/100,net=r.rev-r.cost-oh,calc=r.need?0:Math.max(0,net)*r.pct/100;return{...r,oh,net,calc,amt:c.paid?+c.paid.amt:calc,ohPct,ohSet:true}})(commRow);
+renderComm=(f=>function(){const r=f.apply(this,arguments);try{if(roleCur()!=='owner')return r;
+ document.querySelectorAll('#cmBody table.cmL tr[data-cp]').forEach(tr=>{const td=[...tr.cells].find(c=>c.dataset.l==='Overhead');if(!td||td.querySelector('[data-coh]'))return;const p=P&&P.id===tr.dataset.cp?P:projects[tr.dataset.cp];if(!p)return;
+  const row=commRow(p);if(!row)return;td.innerHTML=`<span class="ohW"><input type="number" step="0.5" min="0" data-coh value="${esc((p.comm||{}).ohPct??'')}" placeholder="${esc(num(+(p.oh||0),1))}" title="Overhead % of job cost for this commission (blank = ${esc(num(+(p.oh||0),1))}%)">%</span> <span class="ohAmt">${money(row.oh)}</span>`})}catch(e){console.warn('commoh',e)}return r})(renderComm);
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('#cmBody [data-coh]')||roleCur()!=='owner')return;const id=t.closest('tr').dataset.cp,p=P&&P.id===id?P:projects[id];if(!p)return;
+ const v=t.value.trim();commSave(p,c=>{if(v==='')delete c.ohPct;else c.ohPct=+v})});
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=Object.values(projects),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
