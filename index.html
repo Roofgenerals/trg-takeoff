@@ -648,7 +648,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.45.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.46.0</div><div hidden></div>
 </section>
 
 <style>
@@ -2864,7 +2864,7 @@ function signDlg(o){// o:{kind,title,amount,who,make:async()=>Blob,fn,done:(rec,
  <label class="fld">Company<input id="sgC" value="${esc(pr.to||P.client||'')}"></label><label class="fld">Email (for the signed copy)<input id="sgE" type="email" value="${esc(pr.email||ct.email||'')}"></label></div>
  <div class="sgBox"><canvas id="sgCv" aria-label="Sign here"></canvas><span class="sgX">✕ Sign here</span></div><div class="btns" style="margin:0"><button type="button" id="sgClr">Clear signature</button></div>
  <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="sgOk" style="width:22px;min-height:22px;flex:none"> I have read and accept this ${esc(o.kind.toLowerCase())}, including its price and Terms &amp; Conditions, and I am authorized to sign for the company named above.</label>
- <p class="note" style="margin:0">Customer not with you? Email the PDF instead and have them sign and return it, or use DocuSign / Adobe Acrobat Sign for remote signing.</p></div>`,async()=>{
+ <p class="note" style="margin:0">Customer not with you? Close this and use ✉ Send for e-signature to email them a link to sign online.</p></div>`,async()=>{
   const rec={kind:o.kind,title:o.title,amount:o.amount,name:$('sgN').value.trim(),ttl:$('sgT').value.trim(),co:$('sgC').value.trim(),email:$('sgE').value.trim(),png:pad.png(),ts:Date.now(),by:(window.trgUser&&trgUser())||(window.trgFS&&trgFS.who&&trgFS.who())||'',dev:/iPhone|iPad|Android/.test(navigator.userAgent)?(navigator.userAgent.match(/iPhone|iPad|Android/)||[''])[0]:'PC'};
   setStatus('Adding the signature…');try{const blob=await o.make(),out=await signStamp(blob,rec),fn=o.fn.replace(/\.pdf$/i,'')+' - SIGNED '+todayStr()+'.pdf';
    await docAdd([new File([out],fn,{type:'application/pdf'})],'Contracts');(P.signs||(P.signs=[])).push({kind:rec.kind,title:rec.title,amount:rec.amount,name:rec.name,ttl:rec.ttl,co:rec.co,email:rec.email,ts:rec.ts,by:rec.by,fn,sha:rec.sha});
@@ -2881,10 +2881,10 @@ async function signStamp(blob,rec){const L=await needPDFLib(),src=await blob.arr
  const wrap=(s,w,sz,f)=>{const out=[];for(const para of T(s).split('\n')){let ln='';for(const wd of para.split(' ')){const t=ln?ln+' '+wd:wd;if(f.widthOfTextAtSize(t,sz)>w&&ln){out.push(ln);ln=wd}else ln=t}out.push(ln)}return out};
  pg.drawRectangle({x:50,y:712,width:512,height:34,color:K});tx('ACCEPTANCE & SIGNATURE RECORD',62,724,{b:1,s:14,c:G});tx(BRAND.name||'',62,690,{b:1,s:11});tx([BRAND.addr,BRAND.phone].filter(Boolean).join('  |  '),62,676,{s:8.5,c:GR});
  let y=646;const row=(k,v)=>{tx(k,62,y,{b:1,s:10});const ls=wrap(v||'',360,10,F);ls.forEach((l,i)=>tx(l,190,y-i*13.5,{s:10}));y-=Math.max(1,ls.length)*13.5+6};
- const d=new Date(rec.ts);row('Document',`${rec.kind}: ${rec.title} (pages 1-${n0} of this file)`);if(rec.amount!==undefined)row('Amount',money2(rec.amount));row('Project',[P.name,P.address].filter(Boolean).join(', '));
+ const d=new Date(rec.ts);row('Document',`${rec.kind}: ${rec.title} (pages 1-${n0} of this file)`);if(rec.amount!==undefined&&rec.amount!==null)row(rec.rows&&rec.rows.length?'Approved total':'Amount',money2(rec.amount));for(const[k,v]of(rec.rows||[]))row(k,v);row('Project',rec.proj||[P.name,P.address].filter(Boolean).join(', '));
  row('Signed by',[rec.name,rec.ttl].filter(Boolean).join(', '));if(rec.co)row('Company',rec.co);if(rec.email)row('Email',rec.email);
  row('Date and time',d.toLocaleString('en-US',{dateStyle:'long',timeStyle:'short'})+' ('+(Intl.DateTimeFormat().resolvedOptions().timeZone||'local time')+')');
- row('How signed',`In person on ${rec.dev==='PC'?'a computer':'an '+rec.dev} running TRG Takeoff${rec.by?', signed in as '+rec.by:''}`);
+ row('How signed',rec.how||`In person on ${rec.dev==='PC'?'a computer':'an '+rec.dev} running TRG Takeoff${rec.by?', signed in as '+rec.by:''}`);
  y-=6;for(const l of wrap(`By signing below, the signer accepts the ${rec.kind.toLowerCase()} on pages 1-${n0}, including its scope, price and Terms & Conditions, and confirms they are authorized to sign for the company named above.`,488,9.5,F)){tx(l,62,y,{s:9.5});y-=13}
  y-=10;const png=await doc.embedPng(rec.png),sw=300,sh=Math.min(110,sw*png.height/png.width);pg.drawRectangle({x:62,y:y-sh-6,width:sw+12,height:sh+12,borderColor:L.rgb(.7,.7,.7),borderWidth:.6});pg.drawImage(png,{x:68,y:y-sh,width:sw,height:sh});
  y-=sh+22;pg.drawLine({start:{x:62,y},end:{x:380,y},thickness:.8,color:GR});tx('Customer signature',62,y-12,{s:8.5,c:GR});
@@ -4675,13 +4675,145 @@ function docAutoCat(n){n=n.toLowerCase();
  if(/report|survey|inspection|tapered layout|estimate|visit/.test(n))return'Reports';
  if(/proposal|change order|warranty|agreement|approval form|contract/.test(n))return'Contracts';
  return'Other'}
-async function docAutoKeep(p,name,blob){if(!p||!(blob instanceof Blob))return;if(!Array.isArray(p.docs))p.docs=[];
+async function docAutoKeep(p,name,blob,cat){if(!p||!(blob instanceof Blob))return;if(!Array.isArray(p.docs))p.docs=[];
  let d=p.docs.find(x=>x.name===name&&!x.plan);const id=d?d.id:'doc_'+uid();const ty=blob.type||(/\.pdf$/i.test(name)?'application/pdf':/\.xlsx$/i.test(name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv');let ok;try{ok=await PDB.put(id,new Blob([blob],{type:ty}))}catch(e){ok=false}
  if(ok===false){toast('Could not keep '+name+' in Documents');return}
- if(d)Object.assign(d,{size:blob.size,ts:Date.now(),type:ty});else p.docs.push({id,name,cat:docAutoCat(name),type:ty,size:blob.size,ts:Date.now(),auto:1});
+ if(d)Object.assign(d,{size:blob.size,ts:Date.now(),type:ty});else p.docs.push({id,name,cat:cat||docAutoCat(name),type:ty,size:blob.size,ts:Date.now(),auto:1});
  if(P===p){changed();try{renderDocs()}catch(e){}}}
 save=(f=>async function(name,data){try{if(P&&typeof name==='string'&&/\.(pdf|xlsx|csv)$/i.test(name)&&(data instanceof Blob||typeof data==='string')&&name.startsWith(fname(P.name)+' '))await docAutoKeep(P,name,data instanceof Blob?data:new Blob([data],{type:'text/csv'}))}catch(e){}
  return f.apply(this,arguments)})(save);
+
+// ---- v2.46 E-sign by email (Joe, Dec 24 2026, picked "Built into TRG (free)"; "If it's signed I want it saved in the project").
+// Proposal, change order or repair approval form -> TRG-styled email from the sender's Outlook with a gold "Review and sign" button.
+// The PDF goes to the TRG relay (Cloudflare Worker, /esign/new); the customer opens sign.html on the TRG site, reviews, signs (drawn or typed),
+// approval forms let them tick the items they approve. TRG checks /esign/status every 5 minutes; a signature gets the acceptance record page
+// (signStamp), is saved to the job's Documents > Contracts, and the proposal becomes Won / the change order Approved / approved repairs ticked.
+const SG_PAGE='https://roofgenerals.github.io/trg-takeoff/sign.html';
+function sgOn(){return!!(typeof qbCfg==='function'&&qbCfg().url)}
+function sgRelay(){return String(qbCfg().url||'').replace(/\/+$/,'')}
+function sgList(p){if(!Array.isArray(p.esign))p.esign=[];return p.esign}
+function sgFor(p,type,id){return sgList(p).filter(e=>e.ref&&e.ref.type===type&&e.ref.id===id).slice(-1)[0]||null}
+// run a PDF maker that calls save(), and take the file instead of downloading it
+async function sgCapture(run){let got=null;window.__sgCap=(n,d)=>{got={n,d}};try{await run()}finally{window.__sgCap=null}return got}
+save=(f=>async function(n,d){if(window.__sgCap&&d instanceof Blob&&/\.pdf$/i.test(String(n))){window.__sgCap(n,d);return}return f.apply(this,arguments)})(save);
+function sgStrip(h){const d=document.createElement('div');d.innerHTML=String(h||'');return(d.textContent||'').trim()}
+function sgSpec(type,id){const pr=P.prop||{};
+ if(type==='prop')return{kind:'Proposal',title:pr.proj||P.name,amount:+pr.base||null,fn:fname(P.name)+' Proposal.pdf',make:()=>makePDF()};
+ if(type==='co'){const c=(ensureJob().cos||[]).find(x=>x.id===id);if(!c)return null;return{kind:'Change order',title:c.t||c.date||'Change order',amount:coAmt(c),fn:fname(P.name)+' Change Order - '+fname(c.t||c.date)+'.pdf',make:()=>coPDF(c)}}
+ if(type==='apr'){const fs=inFind();if(!fs.length)return null;return{kind:'Repair approval',title:'Roof repairs: '+(pr.proj||P.name),amount:fs.reduce((s,f)=>s+(+f.fd.cost||0),0),fn:fname(P.name)+' repair approval form '+todayStr()+'.pdf',
+  items:fs.map(f=>({id:f.id,label:(sgStrip(svyLab(f))+' '+sgStrip(inTitle(f))).trim(),price:+f.fd.cost||0})),make:async()=>{const g=await sgCapture(()=>aprPDF());return g&&g.d}}}
+ return null}
+const SG_TPL={s:'{Kind} from {company}: {title}. Please review and sign',b:'Hi {first},\n\nThank you for the opportunity to work with you. Your {kind} for {title} is ready. Click "Review and sign" below to read it and sign online. It takes about a minute and works on your phone.\n\nPlease let me know if you have any questions.',
+ ba:'Hi {first},\n\nThank you for having us look at your roof. The repairs we found at {title} are ready for your review. Click "Review and sign" below, check the items you approve, and sign online. We will schedule only what you approve.\n\nPlease let me know if you have any questions.'};
+function sgData(sp){const pr=P.prop||{},ct=(P.contacts||[])[0]||{},c=(typeof qbCust==='function'?qbCust(P):{})||{},first=(pr.attn||ct.name||'').split(/\s+/)[0]||'there';
+ return{o:{first,kind:sp.kind.toLowerCase(),Kind:sp.kind,title:sp.title,company:BRAND.name||'The Roof Generals',project:pr.proj||P.name,address:pr.addr||P.address||'',amount:sp.amount!=null?money2(sp.amount):''},email:pr.email||ct.email||c.email||''}}
+function sgHTML(sp,d,msg,sig,logoSrc,link){const K='#111111',GO='#c9a227',GD='#7a5f0c',o=d.o,e=s=>esc(String(s||''));
+ const para=esc(msg).replace(/\n{2,}/g,'</p><p style="margin:0 0 14px">').replace(/\n/g,'<br>');
+ const row=(k,val,big)=>`<tr><td style="padding:6px 0;color:#555;font-size:13px">${k}</td><td align="right" style="padding:6px 0;color:${K};font-size:${big?'20px':'14px'};font-weight:${big?'700':'600'}">${val}</td></tr>`;
+ const addr=[BRAND.addr,BRAND.phone,BRAND.email].filter(Boolean).map(e).join(' &nbsp;·&nbsp; ');
+ return`<!doctype html><html><body style="margin:0;padding:0;background:#f2f2f2"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f2f2"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-collapse:collapse;font-family:Segoe UI,Calibri,Arial,sans-serif">
+<tr><td style="background:${K};padding:18px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td valign="middle">${logoSrc?`<img src="${logoSrc}" alt="${e(o.company)}" height="48" style="height:48px;width:auto;display:block;border:0">`:`<span style="color:${GO};font-size:20px;font-weight:700;letter-spacing:.5px">${e(o.company).toUpperCase()}</span>`}</td>
+<td valign="middle" align="right" style="color:${GO};font-size:13px;font-weight:700;letter-spacing:2px">PLEASE REVIEW &amp; SIGN</td></tr></table></td></tr>
+<tr><td style="height:4px;background:${GO};line-height:4px;font-size:0">&nbsp;</td></tr>
+<tr><td style="padding:28px 28px 8px;color:#222;font-size:15px;line-height:1.55"><p style="margin:0 0 14px">${para}</p></td></tr>
+<tr><td style="padding:4px 28px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf7ee;border-left:4px solid ${GO}"><tr><td style="padding:14px 18px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${row('Document',e(sp.kind))}${row('Project',e(o.project))}${o.address?row('Property',e(o.address)):''}${sp.items?row('Repair items',e(sp.items.length+' · '+o.amount+' if all approved')):o.amount?row('Amount',e(o.amount),true):''}</table></td></tr></table></td></tr>
+<tr><td align="center" style="padding:18px 28px 6px"><a href="${e(link||'#')}" style="display:inline-block;background:${GO};color:${K};text-decoration:none;font-weight:700;font-size:16px;padding:14px 38px;border-radius:6px">Review and sign</a>
+<div style="color:#777;font-size:12px;padding-top:8px">Secure link · no account needed · works on your phone</div></td></tr>
+<tr><td style="padding:20px 28px 24px;color:#222;font-size:14px;line-height:1.5"><div>${sig||''}</div></td></tr>
+<tr><td style="background:${K};padding:14px 24px;color:#bbbbbb;font-size:12px;text-align:center"><b style="color:${GO}">${e(o.company)}</b>${addr?`<br>${addr}`:''}</td></tr>
+</table><div style="color:#999;font-size:11px;padding-top:10px;font-family:Arial,sans-serif">The ${e(o.kind)} is also attached as a PDF.</div></td></tr></table></body></html>`.replace(/<a href="([^"]+)"(?![^>]*style)/g,`<a href="$1" style="color:${GD}"`)}
+async function sgOpen(type,id){if(!P)return;
+ if(!sgOn()){dialog('E-sign needs the TRG relay','<p style="margin:0">E-signing runs on the same Cloudflare relay as QuickBooks. An owner adds the relay address on any job: <b>Billing › QuickBooks</b> card.</p>',null,'OK');return}
+ const sp=sgSpec(type,id);if(!sp){toast('Nothing to send yet');return}const d=sgData(sp),C=mailContacts(),logo=await imLogo(),T=(BRAND.mailTpl||{})[type==='apr'?'sga':'sg']||{s:SG_TPL.s,b:type==='apr'?SG_TPL.ba:SG_TPL.b};
+ const old=sgFor(P,type,id),subj=imFill(T.s,d.o),body=imFill(T.b,d.o);
+ dialog('Send for e-signature',`<div class="imW" style="display:grid;gap:8px;min-width:min(760px,86vw)">
+  ${old&&old.status==='open'?`<p class="note" style="margin:0;color:var(--red)">This ${esc(sp.kind.toLowerCase())} was already sent for signature on ${esc(ntDate(old.sentAt.slice(0,10)))} to ${esc(old.to)}. Sending again cancels that link.</p>`:''}
+  <div class="imG"><div style="display:grid;gap:8px;align-content:start">
+   <label class="fld">To<input id="sgTo" value="${esc(d.email)}" placeholder="name@company.com" autocomplete="email"></label>
+   ${C.length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${C.map(c=>`<button type="button" class="mlC" data-e="${esc(c.e)}" title="${esc(c.r)}" style="font-size:13px;padding:4px 10px;min-height:32px">+ ${esc(c.n)}</button>`).join('')}</div>`:''}
+   <label class="fld">Cc<input id="sgCc" placeholder="optional" autocomplete="email"></label>
+   <label class="fld">Subject<input id="sgSub" value="${esc(subj)}"></label>
+   <label class="fld">Message<textarea id="sgBody" style="min-height:190px">${esc(body)}</textarea></label>
+   ${['owner','office'].includes(roleCur())?`<button type="button" id="sgTplSave" class="linkb" style="justify-self:start">Save this subject and message as the template for everyone</button>`:''}
+   <p class="note" style="margin:0">The customer reviews and signs from the link${sp.items?', ticking the repairs they approve':''}. When they sign, the signed copy is saved in this job's Documents › Contracts${type==='prop'?' and the bid is marked Won':type==='co'?' and the change order is marked Approved':' and the approved repairs are checked'}.</p>
+  </div>
+  <div style="display:grid;gap:4px;align-content:start"><span class="note">Preview</span><iframe id="sgPrev" title="Email preview" sandbox="" style="width:100%;height:520px;border:1px solid var(--line);border-radius:8px;background:#f2f2f2"></iframe></div></div>
+  <div class="note">${esc(sp.fn)} attached${imM()&&(!imM().signedIn||imM().signedIn())?'':' · <b>You will sign in with Microsoft once to send from your Outlook</b>'}</div></div>`,
+  ()=>sgGo({type,id,sp,d,logo,old}),'Send for signature');
+ const B=$('dlgB'),prev=()=>{const f=$('sgPrev');if(f)f.srcdoc=sgHTML(sp,d,$('sgBody').value,imSig(),logo&&logo.url,'#')};prev();
+ $('sgBody').addEventListener('input',()=>{clearTimeout(prev.t);prev.t=setTimeout(prev,250)});
+ B.querySelectorAll('.mlC').forEach(b=>b.onclick=()=>{const f=$('sgTo'),L=f.value.split(/[,;]\s*/).map(x=>x.trim()).filter(Boolean);if(!L.map(x=>x.toLowerCase()).includes(b.dataset.e.toLowerCase()))L.push(b.dataset.e);f.value=L.join(', ');b.disabled=true});
+ const TS=$('sgTplSave');if(TS)TS.onclick=()=>{const raw=s=>{let t=s;for(const[k,v]of Object.entries(d.o))if(v&&String(v).length>2)t=t.split(String(v)).join('{'+k+'}');return t};
+  BRAND.mailTpl={...(BRAND.mailTpl||{}),[type==='apr'?'sga':'sg']:{s:raw($('sgSub').value),b:raw($('sgBody').value)}};writeDoc('settings/brand',clone(BRAND));toast('Template saved for everyone')}}
+function sgB64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function sgGo(o){const L=s=>String(s||'').split(/[,;]\s*/).map(x=>x.trim()).filter(Boolean),to=L($('sgTo').value),cc=L($('sgCc').value),subject=$('sgSub').value,msg=$('sgBody').value,bad=[...to,...cc].filter(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+ if(!to.length){toast('Add who the email goes to');return false}if(bad.length){toast('Check the email address: '+bad[0]);return false}
+ const M=imM();if(!M||!M.create){toast('Sending needs the Microsoft sign-in.');return false}if(M.signedIn&&!M.signedIn()){imSignIn(M);return false}
+ const p=P;setStatus('Preparing the document…');
+ try{const blob=await o.sp.make();if(!blob)throw new Error('the PDF could not be made');const buf=await blob.arrayBuffer();
+  let r;try{r=await qbCall('/esign/new',{pdf:sgB64(buf),kind:o.sp.kind,title:o.sp.title,job:p.name,addr:p.address||'',amount:o.sp.amount,company:BRAND.name||'The Roof Generals',from:imMyName(),fromEmail:imMe(),to:to.join(', '),items:o.sp.items||null,ref:p.id+':'+o.type+':'+(o.id||'')})}
+  catch(e){if(/not found/i.test(e.message))throw new Error('the TRG relay needs its e-sign update (new code pasted in Cloudflare)');throw e}
+  if(o.old&&o.old.status==='open'){try{await qbCall('/esign/void',{t:o.old.t});o.old.status='void'}catch(e){}}
+  const link=SG_PAGE+'#t='+encodeURIComponent(r.t)+'&r='+encodeURIComponent(sgRelay()),html=sgHTML(o.sp,o.d,msg,imSig(),o.logo?'cid:trglogo':'',link);
+  const files=[{name:o.sp.fn,bytes:buf,type:'application/pdf'}];if(o.logo)files.push({name:'logo.png',bytes:o.logo.bytes,type:'image/png',cid:'trglogo'});
+  setStatus('Sending…');const m=await M.create({to,cc,subject,html,files});await M.send(m.id);
+  sgList(p).push({t:r.t,sha:r.sha,ref:{type:o.type,id:o.id||''},kind:o.sp.kind,title:o.sp.title,amount:o.sp.amount,fn:o.sp.fn,to:to.join(', '),sentAt:new Date().toISOString(),by:imMe(),status:'open'});
+  if(!Array.isArray(p.notes))p.notes=[];p.notes.unshift({id:uid(),type:'Email',date:todayStr(),ts:Date.now(),by:mailWho(),text:`Sent for e-signature: ${o.sp.kind} (${o.sp.title}) → ${to.join(', ')}`});
+  changed();sgDecorate();toast('Sent for signature. You will see it here when it is signed.');return true}
+ catch(e){if(e&&e.code==='signin'){imSignIn(M);return false}if(e&&e.code==='consent'){dialog('Allow sending from Outlook','<p style="margin:0">TRG Takeoff needs your OK once to send email from your Outlook. Click <b>Allow</b>, then send again.</p>',()=>(M.consentSend||M.consent)(),'Allow');return false}
+  toast('Couldn’t send for signature: '+((e&&e.message)||'error'));return false}finally{setStatus('')}}
+async function sgVoid(type,id){const e=sgFor(P,type,id);if(!e||e.status!=='open')return;dialog('Cancel the signing link?',`<p style="margin:0">The link sent to ${esc(e.to)} stops working. You can send a new one any time.</p>`,async()=>{try{await qbCall('/esign/void',{t:e.t})}catch(x){}e.status='void';changed();sgDecorate();toast('Signing link cancelled')},'Cancel link')}
+// pick up signatures
+let sgBusy=false,sgLast=0;
+async function sgPoll(force){if(sgBusy||!sgOn()||(!force&&Date.now()-sgLast<4*60e3))return 0;if(typeof roleCur==='function'&&roleCur()==='crew')return 0;
+ const list=Object.values(projects||{}).map(p=>P&&P.id===p.id?P:p),open=[];for(const p of list)for(const e of(p.esign||[]))if(e.status==='open')open.push([p,e]);
+ if(!open.length)return 0;sgBusy=true;let n=0;
+ try{const r=await qbCall('/esign/status',{tokens:open.map(x=>x[1].t)});sgLast=Date.now();
+  for(const[p,e]of open){const st=(r.docs||{})[e.t];if(!st)continue;let dirty=false;
+   if(st.views&&st.views!==e.views){e.views=st.views;e.firstView=st.firstView;dirty=true}
+   if(st.status==='signed'&&st.signed){try{await sgFile(p,e,st);n++;dirty=false}catch(x){console.warn('e-sign file',x)}}
+   else if(st.status==='declined'){e.status='declined';e.declined=st.declined;if(!Array.isArray(p.notes))p.notes=[];p.notes.unshift({id:uid(),type:'Note',date:todayStr(),ts:Date.now(),by:'',text:`${e.kind} (${e.title}) was declined by the customer${st.declined&&st.declined.reason?': "'+st.declined.reason+'"':''}.`});dirty=true;toast(`${e.kind} for ${p.name} was declined`)}
+   else if(st.status==='void'||st.status==='gone'){e.status=st.status==='gone'?'expired':'void';dirty=true}
+   if(dirty)qbSave(p)}}
+ catch(x){console.warn('e-sign check',x)}finally{sgBusy=false}
+ if(n){try{renderAll()}catch(x){}}else sgDecorate();return n}
+async function sgFile(p,e,st){const s=st.signed,res=await fetch(sgRelay()+'/sign/'+encodeURIComponent(e.t)+'/pdf');if(!res.ok)throw new Error('original PDF not available');const blob=await res.blob();
+ const items=st.items||null,ap=s.approved||[],aprTot=items?items.filter(i=>ap.includes(i.id)).reduce((t,i)=>t+i.price,0):null;
+ const rec={kind:e.kind,title:e.title,amount:items?aprTot:(e.amount==null?undefined:e.amount),name:s.name,ttl:s.title||'',co:s.company||'',email:s.email||'',png:s.png,ts:Date.parse(s.at)||Date.now(),
+  proj:[p.name,p.address].filter(Boolean).join(', '),how:`Electronically, from the link emailed to ${e.to} (${s.how||'drawn'} signature; IP address ${s.ip||'n/a'}${s.tz?'; '+s.tz:''}; link opened ${st.views||1} time${(st.views||1)===1?'':'s'})`,
+  rows:items?[['Approved items',items.filter(i=>ap.includes(i.id)).map(i=>i.label+' ('+money2(i.price)+')').join('; ')||'None'],['Declined items',items.filter(i=>!ap.includes(i.id)).map(i=>i.label).join('; ')||'None']]:[]};
+ const sv=P;let out;try{P=p;out=await signStamp(blob,rec)}finally{P=sv}
+ const fn=e.fn.replace(/\.pdf$/i,'')+' - SIGNED '+String(s.at||'').slice(0,10)+'.pdf';await docAutoKeep(p,fn,out,'Contracts');
+ let extra='';
+ if(e.ref.type==='prop'){if(!/^(Won|Lost)$/.test(p.status||'')){p.status='Won';p.wonAt=p.wonAt||todayStr();extra=' The bid is now Won.'}}
+ else if(e.ref.type==='co'){const c=((p.jcost||{}).cos||[]).find(x=>x.id===e.ref.id);if(c){c.st='Approved';c.signed={name:s.name,ts:rec.ts};extra=' The change order is Approved.'}}
+ else if(e.ref.type==='apr'&&items){let k=0;for(const f of(p.survey||[]))if(f.fd&&items.some(i=>i.id===f.id)){f.fd.ok=ap.includes(f.id);if(f.fd.ok)k++}
+  if(!p.insp)p.insp={};p.insp.signed={date:String(s.at).slice(0,10),name:[s.name,s.title].filter(Boolean).join(', '),doc:fn,n:k,tot:aprTot};extra=` ${k} repair${k===1?'':'s'} approved (${money2(aprTot)}).`}
+ e.status='signed';e.signed={name:s.name,title:s.title||'',at:s.at,approved:items?ap:undefined};e.fnSigned=fn;
+ (p.signs||(p.signs=[])).push({kind:e.kind,title:e.title,amount:rec.amount,name:s.name,ttl:s.title||'',co:s.company||'',email:s.email||'',ts:rec.ts,by:'e-sign',fn,sha:e.sha});
+ if(!Array.isArray(p.notes))p.notes=[];p.notes.unshift({id:uid(),type:'Signed',date:todayStr(),ts:Date.now(),by:'',text:`${e.kind} e-signed by ${s.name}${s.title?', '+s.title:''}${s.company?' ('+s.company+')':''}.${extra} Signed copy in Documents › Contracts.`});
+ qbSave(p);toast(`✍ ${e.kind} for ${p.name} was signed by ${s.name}`)}
+// buttons and status lines
+function sgLine(type,id){const e=sgFor(P,type,id);if(!e)return'';
+ if(e.status==='signed')return`<span class="note sgSt">✓ E-signed by ${esc(e.signed.name)} ${esc(ntDate(String(e.signed.at).slice(0,10)))}</span>`;
+ if(e.status==='open')return`<span class="note sgSt">✉ Waiting for signature · sent ${esc(ntDate(e.sentAt.slice(0,10)))} to ${esc(e.to)}${e.views?' · opened':''} · <a href="#" data-sgv="${type}|${esc(id)}">cancel link</a></span>`;
+ if(e.status==='declined')return`<span class="note sgSt" style="color:var(--red)">Declined by the customer${e.declined&&e.declined.reason?': '+esc(e.declined.reason):''}</span>`;return''}
+function sgBtn(type,id){return`<button type="button" data-sgs="${type}|${esc(id)}" title="Email it for the customer to sign online">✉ Send for e-signature</button>`}
+function sgDecorate(){if(!P)return;try{
+ const ps=$('prSign');if(ps){let w=$('prESignW');if(!w){w=document.createElement('span');w.id='prESignW';w.style.display='contents';ps.after(w)}w.innerHTML=sgBtn('prop','')+sgLine('prop','')}
+ const ab=$('aprBar');if(ab&&!ab.hidden){let w=$('aprESignW');if(!w||!ab.contains(w)){w=document.createElement('span');w.id='aprESignW';w.style.display='contents';ab.appendChild(w)}w.innerHTML=sgBtn('apr','')+sgLine('apr','')}
+ const j=P.jcost;if(j)document.querySelectorAll('#coList .co').forEach(el=>{const c=j.cos[+el.dataset.i];if(!c)return;let w=el.querySelector('.sgW');const sg=el.querySelector('[data-sg]');if(!sg)return;if(!w){w=document.createElement('span');w.className='sgW';w.style.display='contents';sg.after(w)}w.innerHTML=c.st==='Approved'&&!sgFor(P,'co',c.id)?'':sgBtn('co',c.id)+sgLine('co',c.id)});
+}catch(e){console.warn('e-sign buttons',e)}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sgs],[data-sgv]');if(!b||!P)return;e.preventDefault();e.stopPropagation();
+ const[t,id]=(b.dataset.sgs||b.dataset.sgv).split('|');if(b.dataset.sgs)sgOpen(t,id);else sgVoid(t,id)},true);
+renderProposal=(f=>function(){const r=f.apply(this,arguments);sgDecorate();return r})(renderProposal);
+renderCOs=(f=>function(){const r=f.apply(this,arguments);sgDecorate();return r})(renderCOs);
+renderInsp=(f=>function(){const r=f.apply(this,arguments);sgDecorate();return r})(renderInsp);
+{const st=document.createElement('style');st.textContent='body.ro [data-sgs],body.nomny [data-sgs]{display:none!important}.sgSt{align-self:center}';document.head.appendChild(st)}
+setInterval(()=>sgPoll(false),5*60e3);setTimeout(()=>sgPoll(false),15000);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
