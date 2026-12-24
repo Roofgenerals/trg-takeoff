@@ -655,7 +655,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.46.3</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.46.4</div><div hidden></div>
 </section>
 
 <style>
@@ -4684,9 +4684,9 @@ function docAutoCat(n){n=n.toLowerCase();
  return'Other'}
 async function docAutoKeep(p,name,blob,cat){if(!p||!(blob instanceof Blob))return;if(!Array.isArray(p.docs))p.docs=[];
  let d=p.docs.find(x=>x.name===name&&!x.plan);const id=d?d.id:'doc_'+uid();const ty=blob.type||(/\.pdf$/i.test(name)?'application/pdf':/\.xlsx$/i.test(name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv');let ok;try{ok=await PDB.put(id,new Blob([blob],{type:ty}))}catch(e){ok=false}
- if(ok===false){toast('Could not keep '+name+' in Documents');return}
+ if(ok===false){toast('Could not keep '+name+' in Documents');return false}
  if(d)Object.assign(d,{size:blob.size,ts:Date.now(),type:ty});else p.docs.push({id,name,cat:cat||docAutoCat(name),type:ty,size:blob.size,ts:Date.now(),auto:1});
- if(P===p){changed();try{renderDocs()}catch(e){}}}
+ if(P===p){changed();try{renderDocs()}catch(e){}}return true}
 save=(f=>async function(name,data){try{if(P&&typeof name==='string'&&/\.(pdf|xlsx|csv)$/i.test(name)&&(data instanceof Blob||typeof data==='string')&&name.startsWith(fname(P.name)+' '))await docAutoKeep(P,name,data instanceof Blob?data:new Blob([data],{type:'text/csv'}))}catch(e){}
  return f.apply(this,arguments)})(save);
 
@@ -4795,7 +4795,7 @@ async function sgFile(p,e,st){const s=st.signed,res=await(typeof fetchTO==='func
   proj:[p.name,p.address].filter(Boolean).join(', '),how:`Electronically, from the link emailed to ${e.to} (${s.how||'drawn'} signature; IP address ${s.ip||'n/a'}${s.tz?'; '+s.tz:''}; link opened ${st.views||1} time${(st.views||1)===1?'':'s'})`,
   rows:items?[['Approved items',items.filter(i=>ap.includes(i.id)).map(i=>i.label+' ('+money2(i.price)+')').join('; ')||'None'],['Declined items',items.filter(i=>!ap.includes(i.id)).map(i=>i.label).join('; ')||'None']]:[]};
  const sv=P;let out;try{P=p;out=await signStamp(blob,rec)}finally{P=sv}
- const fn=e.fn.replace(/\.pdf$/i,'')+' - SIGNED '+String(s.at||'').slice(0,10)+'.pdf';await docAutoKeep(p,fn,out,'Contracts');
+ const fn=e.fn.replace(/\.pdf$/i,'')+' - SIGNED '+String(s.at||'').slice(0,10)+'.pdf';if(await docAutoKeep(p,fn,out,'Contracts')!==true)throw new Error('the signed copy could not be saved to Documents; will try again');
  let extra='';
  if(e.ref.type==='prop'){if(!/^(Won|Lost)$/.test(p.status||'')){p.status='Won';p.wonAt=p.wonAt||todayStr();extra=' The bid is now Won.'}}
  else if(e.ref.type==='co'){const c=((p.jcost||{}).cos||[]).find(x=>x.id===e.ref.id);if(c){c.st='Approved';c.signed={name:s.name,ts:rec.ts};extra=' The change order is Approved.'}}
@@ -4874,6 +4874,18 @@ function sgBkMend(){const a=sgBkGet();if(!a.length)return;const keep=[],old=Date
   else if(cur.status==='open'&&Date.parse(x.e.sentAt)>old)keep.push(x)}
  sgBkSet(keep);if(n)try{sgDecorate()}catch(e){}return n}
 sgPoll=(f=>async function(force){try{sgBkMend()}catch(x){}return f.apply(this,arguments)})(sgPoll);
+
+// v2.46.4: tell people when they're running an older copy (the PC program keeps its old version until it's closed;
+// phones keep a cached copy). Owners/office stamp the newest version they run into BRAND.appVer; anyone running an
+// older one gets a banner asking them to close and reopen.
+function avMine(){const m=String(($('appVer')||{}).textContent||'').match(/v(\d+)\.(\d+)\.(\d+)/);return m?m.slice(1).map(Number):null}
+function avCmp(a,b){for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return(a[i]||0)-(b[i]||0)}return 0}
+function avCheck(){try{const me=avMine();if(!me)return;const s=String((BRAND&&BRAND.appVer)||''),cur=s?s.split('.').map(Number):null;
+ if(!cur||avCmp(me,cur)>0){let ok=false;try{ok=['owner','office'].includes(roleCur())}catch(e){}if(ok){BRAND.appVer=me.join('.');writeDoc('settings/brand',clone(BRAND))}}
+ let b=$('avBar');const old=cur&&avCmp(me,cur)<0;
+ if(old&&!b){b=document.createElement('div');b.id='avBar';b.setAttribute('role','status');b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#c9a227;color:#111;font-weight:700;text-align:center;padding:10px 14px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.3)';document.body.appendChild(b)}
+ if(b){if(old){b.textContent=`A newer TRG Takeoff (v${cur.join('.')}) is out. You're on v${me.join('.')}. Close TRG Takeoff completely and reopen it.`;b.hidden=false}else b.hidden=true}}catch(e){}}
+setTimeout(avCheck,8000);setInterval(avCheck,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(avCheck,3000)});
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
