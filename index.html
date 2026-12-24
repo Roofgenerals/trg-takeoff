@@ -88,9 +88,10 @@ async function token(){
  if(!navigator.onLine)throw{code:'offline'};
  try{return(await pca.acquireTokenSilent({scopes:SC,account:acct})).accessToken}
  catch(e){if(!navigator.onLine||/network|no_network|post_request_failed|endpoints_resolution|timed_out/i.test((e&&(e.errorCode||e.message))||''))throw{code:'offline'};if(e instanceof msal.InteractionRequiredAuthError||/interaction_required|login_required|consent_required|no_tokens_found/.test(e&&e.errorCode||'')){await pca.acquireTokenRedirect({scopes:SC,account:acct,loginHint:acct&&acct.username});await new Promise(()=>{})}throw e}}
+function fetchTO(u,o={},ms=45e3){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),window.__trgNetTO||ms);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))}
 async function gf(path,opt={}){
  for(let i=0;;i++){const t=await token();let r;
-  try{r=await fetch(path.startsWith('http')?path:G+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}})}catch(e){if(i<2){await new Promise(z=>setTimeout(z,1500));continue}throw{code:'offline'}}
+  try{r=await fetchTO(path.startsWith('http')?path:G+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}},/\/content|uploadSession/.test(path)?180e3:45e3)}catch(e){if(i<2){await new Promise(z=>setTimeout(z,1500));continue}throw{code:'offline'}}
   if((r.status===429||r.status>=500)&&i<3){await new Promise(z=>setTimeout(z,(+(r.headers.get('Retry-After'))||2)*1000+Math.random()*600));continue}
   if(!r.ok){let m='';try{const j=await r.json();m=j.error&&j.error.message||''}catch(e){}throw{code:'http_'+r.status,status:r.status,message:m}}
   return r}}
@@ -137,7 +138,7 @@ const BK={who:'TRG app',planMax:60e6,root:'',
  put:async(parent,name,data)=>{const enc=typeof data==='string'?new TextEncoder().encode(data):new Uint8Array(data),p=`/drives/${drive}/items/${parent}:/${encodeURIComponent(name)}:`;
   if(enc.length<=4e6)return(await gj(`${p}/content?@microsoft.graph.conflictBehavior=replace`,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:enc})).id;
   const s=await gj(`${p}/createUploadSession`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'replace'}})});
-  const CH=327680*10;let last=null;for(let o=0;o<enc.length;o+=CH){const e=Math.min(o+CH,enc.length);last=await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${enc.length}`},body:enc.subarray(o,e)});if(!last.ok)throw{code:'http_'+last.status,status:last.status}}
+  const CH=327680*10;let last=null;for(let o=0;o<enc.length;o+=CH){const e=Math.min(o+CH,enc.length);last=await fetchTO(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${enc.length}`},body:enc.subarray(o,e)});if(!last.ok)throw{code:'http_'+last.status,status:last.status}}
   return(await last.json()).id},
  del:async id=>{try{await gf(`/drives/${drive}/items/${id}`,{method:'DELETE'})}catch(e){if(!(e&&e.status===404))throw e}},
  errText:e=>{const c=e&&e.code;return c==='offline'||c==='server_unavailable'?'OneDrive didn’t answer. Check your signal and try again.':c==='http_401'?'Your Microsoft sign-in expired. Tap Try again.':c==='http_403'?'Your account can’t change the TRG Takeoff Data folder. Ask Joe to share it with you as Can edit.':c==='http_507'?'The OneDrive is full.':undefined},
@@ -146,8 +147,8 @@ const BK={who:'TRG app',planMax:60e6,root:'',
 /* v2.27 Outlook drafts (Mail.ReadWrite, asked for only when someone first emails) */
 async function tokenFor(sc){if(!navigator.onLine)throw{code:'offline'};try{return(await pca.acquireTokenSilent({scopes:sc,account:acct})).accessToken}
  catch(e){if(e instanceof msal.InteractionRequiredAuthError||/interaction_required|consent_required|login_required|no_tokens_found|invalid_grant/.test(e&&e.errorCode||''))throw{code:'consent'};throw{code:'offline',message:e&&(e.errorMessage||e.message)}}}
-async function mj(path,opt={},sc=['Mail.ReadWrite']){const t=await tokenFor(sc);const r=await fetch(G+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
- if(r.status===403){throw{code:'consent'}}if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw{code:'http_'+r.status,status:r.status,message:m}}return r.status===204?null:r.json()}
+async function mj(path,opt={},sc=['Mail.ReadWrite']){const t=await tokenFor(sc);const r=await fetchTO(G+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+ if(r.status===403){throw{code:'consent'}}if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw{code:'http_'+r.status,status:r.status,message:m}}const tx=await r.text();if(!tx)return null;try{return JSON.parse(tx)}catch(e){return null}}
 const MAIL={user:()=>acct&&acct.username||'',name:()=>acct&&acct.name||'',
  consent:()=>pca.acquireTokenRedirect({scopes:['Mail.ReadWrite'],account:acct,loginHint:acct&&acct.username}),
  link:async(name,bytes)=>{const f=await BK.mkdir(root,'Sent PDFs');const id=await BK.put(f,name,bytes);return(await gj(`/drives/${drive}/items/${id}?$select=webUrl`)).webUrl},
@@ -157,7 +158,7 @@ const MAIL={user:()=>acct&&acct.username||'',name:()=>acct&&acct.name||'',
    if(u8.length<3e6){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
     await mj(`/me/messages/${m.id}/attachments`,{method:'POST',headers:J,body:JSON.stringify({'@odata.type':'#microsoft.graph.fileAttachment',name,contentType:type,contentBytes:btoa(s)})})}
    else{const s=await mj(`/me/messages/${m.id}/attachments/createUploadSession`,{method:'POST',headers:J,body:JSON.stringify({AttachmentItem:{attachmentType:'file',name,size:u8.length,contentType:type}})});
-    const CH=327680*9;for(let o=0;o<u8.length;o+=CH){const e=Math.min(o+CH,u8.length);const r=await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${u8.length}`,'Content-Type':'application/octet-stream'},body:u8.subarray(o,e)});if(!r.ok)throw{code:'http_'+r.status,status:r.status,message:'attachment upload failed'}}}}
+    const CH=327680*9;for(let o=0;o<u8.length;o+=CH){const e=Math.min(o+CH,u8.length);const r=await fetchTO(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${u8.length}`,'Content-Type':'application/octet-stream'},body:u8.subarray(o,e)});if(!r.ok)throw{code:'http_'+r.status,status:r.status,message:'attachment upload failed'}}}}
   return m.webLink||''},
  // v2.44: build a full message (HTML, cc, inline logo, attachments) and send it from the person's own mailbox (it lands in their Sent Items)
  create:async({to,cc,subject,html,files})=>{const J={'Content-Type':'application/json'},R=a=>a.map(x=>({emailAddress:{address:x}}));
@@ -166,7 +167,7 @@ const MAIL={user:()=>acct&&acct.username||'',name:()=>acct&&acct.name||'',
    if(u8.length<3e6){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
     await mj(`/me/messages/${m.id}/attachments`,{method:'POST',headers:J,body:JSON.stringify({'@odata.type':'#microsoft.graph.fileAttachment',name:f.name,contentType:type,contentBytes:btoa(s),...(f.cid?{isInline:true,contentId:f.cid}:{})})})}
    else{const s=await mj(`/me/messages/${m.id}/attachments/createUploadSession`,{method:'POST',headers:J,body:JSON.stringify({AttachmentItem:{attachmentType:'file',name:f.name,size:u8.length,contentType:type}})});
-    const CH=327680*9;for(let o=0;o<u8.length;o+=CH){const e=Math.min(o+CH,u8.length);const r=await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${u8.length}`,'Content-Type':'application/octet-stream'},body:u8.subarray(o,e)});if(!r.ok)throw{code:'http_'+r.status,status:r.status,message:'attachment upload failed'}}}}
+    const CH=327680*9;for(let o=0;o<u8.length;o+=CH){const e=Math.min(o+CH,u8.length);const r=await fetchTO(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${u8.length}`,'Content-Type':'application/octet-stream'},body:u8.subarray(o,e)});if(!r.ok)throw{code:'http_'+r.status,status:r.status,message:'attachment upload failed'}}}}
   return{id:m.id,web:m.webLink||''}},
  send:async id=>{await mj(`/me/messages/${id}/send`,{method:'POST'},['Mail.Send']);return true},
  consentSend:()=>pca.acquireTokenRedirect({scopes:['Mail.ReadWrite','Mail.Send'],account:acct,loginHint:acct&&acct.username})};
@@ -654,7 +655,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.46.2</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.46.3</div><div hidden></div>
 </section>
 
 <style>
@@ -4516,7 +4517,7 @@ function qbMine(o){return!!(o&&o.id&&o.co===qbCo())}
 function qbCanWrite(){try{return['owner','office'].includes(roleCur())}catch(e){return false}}
 async function qbTok(){if(window.trgIdToken)return await trgIdToken();throw new Error('QuickBooks sync runs from the phone/web app sign-in for now.')}
 async function qbCall(path,body){const u=String(qbCfg().url||'').replace(/\/+$/,'');if(!/^https:\/\//.test(u))throw new Error('Set the QuickBooks relay address first');
- const r=await fetch(u+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+await qbTok(),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+ const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),window.__trgNetTO||45e3);let r;const tk=await qbTok().catch(e=>{clearTimeout(tm);throw e});try{r=await fetch(u+path,{signal:ac.signal,method:body?'POST':'GET',headers:{authorization:'Bearer '+tk,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw new Error(e&&e.name==='AbortError'?'The TRG relay did not answer. Try again in a minute.':'Can’t reach the TRG relay. Check your connection.')}finally{clearTimeout(tm)}
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('QuickBooks relay error '+r.status));return j}
 function qbCust(p){let c=null;try{c=cuList().find(x=>x.id===p.custId)||null}catch(e){}const pr=p.prop||{};let em='',ph='';try{const C=earContacts(p);em=(C.find(x=>x.em)||{}).em||'';ph=(C.find(x=>x.ph)||{}).ph||''}catch(e){}
  return{name:(c&&c.name)||pr.to||p.client||p.name||'Customer',email:(c&&c.email)||pr.email||em,phone:(c&&c.phone)||pr.phone||ph,addr:pr.addr||p.address||''}}
@@ -4765,8 +4766,10 @@ async function sgGo(o){const L=s=>String(s||'').split(/[,;]\s*/).map(x=>x.trim()
   if(o.old&&o.old.status==='open'){try{await qbCall('/esign/void',{t:o.old.t});o.old.status='void'}catch(e){}}
   const link=SG_PAGE+'#t='+encodeURIComponent(r.t)+'&r='+encodeURIComponent(sgRelay()),html=sgHTML(o.sp,o.d,msg,imSig(),o.logo?'cid:trglogo':'',link);
   const files=[{name:o.sp.fn,bytes:buf,type:'application/pdf'}];if(o.logo)files.push({name:'logo.png',bytes:o.logo.bytes,type:'image/png',cid:'trglogo'});
-  setStatus('Sending…');const m=await M.create({to,cc,subject,html,files});await M.send(m.id);
-  sgList(p).push({t:r.t,sha:r.sha,ref:{type:o.type,id:o.id||''},kind:o.sp.kind,title:o.sp.title,amount:o.sp.amount,fn:o.sp.fn,to:to.join(', '),sentAt:new Date().toISOString(),by:imMe(),status:'open'});
+  // v2.46.3: record the link before sending, so a failure after the email has gone can't lose it
+  const rec={t:r.t,sha:r.sha,ref:{type:o.type,id:o.id||''},kind:o.sp.kind,title:o.sp.title,amount:o.sp.amount,fn:o.sp.fn,to:to.join(', '),sentAt:new Date().toISOString(),by:imMe(),status:'open'};sgList(p).push(rec);changed();
+  setStatus('Sending…');let m=null;try{m=await M.create({to,cc,subject,html,files})}catch(x){rec.status='void';try{await qbCall('/esign/void',{t:r.t})}catch(y){}changed();throw x}
+  try{await M.send(m.id)}catch(x){if(x&&(x.code==='signin'||x.code==='consent')){rec.status='void';try{await qbCall('/esign/void',{t:r.t})}catch(y){}changed()}throw x}
   if(!Array.isArray(p.notes))p.notes=[];p.notes.unshift({id:uid(),type:'Email',date:todayStr(),ts:Date.now(),by:mailWho(),text:`Sent for e-signature: ${o.sp.kind} (${o.sp.title}) → ${to.join(', ')}`});
   changed();sgDecorate();toast('Sent for signature. You will see it here when it is signed.');return true}
  catch(e){if(e&&e.code==='signin'){imSignIn(M);return false}if(e&&e.code==='consent'){dialog('Allow sending from Outlook','<p style="margin:0">TRG Takeoff needs your OK once to send email from your Outlook. Click <b>Allow</b>, then send again.</p>',()=>(M.consentSend||M.consent)(),'Allow');return false}
@@ -4786,7 +4789,7 @@ async function sgPoll(force){if(sgBusy||!sgOn()||(!force&&Date.now()-sgLast<4*60
    if(dirty)qbSave(p)}}
  catch(x){console.warn('e-sign check',x)}finally{sgBusy=false}
  if(n){try{renderAll()}catch(x){}}else sgDecorate();return n}
-async function sgFile(p,e,st){const s=st.signed,res=await fetch(sgRelay()+'/sign/'+encodeURIComponent(e.t)+'/pdf');if(!res.ok)throw new Error('original PDF not available');const blob=await res.blob();
+async function sgFile(p,e,st){const s=st.signed,res=await(typeof fetchTO==='function'?fetchTO:fetch)(sgRelay()+'/sign/'+encodeURIComponent(e.t)+'/pdf',{},90e3);if(!res.ok)throw new Error('original PDF not available');const blob=await res.blob();
  const items=st.items||null,ap=s.approved||[],aprTot=items?items.filter(i=>ap.includes(i.id)).reduce((t,i)=>t+i.price,0):null;
  const rec={kind:e.kind,title:e.title,amount:items?aprTot:(e.amount==null?undefined:e.amount),name:s.name,ttl:s.title||'',co:s.company||'',email:s.email||'',png:s.png,ts:Date.parse(s.at)||Date.now(),
   proj:[p.name,p.address].filter(Boolean).join(', '),how:`Electronically, from the link emailed to ${e.to} (${s.how||'drawn'} signature; IP address ${s.ip||'n/a'}${s.tz?'; '+s.tz:''}; link opened ${st.views||1} time${(st.views||1)===1?'':'s'})`,
