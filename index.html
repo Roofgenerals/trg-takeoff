@@ -165,6 +165,8 @@ const CS=['Calendars.ReadWrite'],CAL={consent:()=>pca.acquireTokenRedirect({scop
   if(id){try{await mj('/me/events/'+encodeURIComponent(id),{method:'PATCH',headers:J,body:JSON.stringify(ev)},CS);return id}catch(e){if(e&&e.status!==404)throw e}}
   return(await mj('/me/events',{method:'POST',headers:J,body:JSON.stringify(ev)},CS)).id}};
 window.TRG_CAL=CAL;window.TRG_MAIL=MAIL;window.trgUser=()=>acct&&acct.username||'';
+// v2.43: Microsoft ID token for the QuickBooks relay (aud = this app's client ID)
+window.trgIdToken=async()=>{if(!acct)throw new Error('Sign in with Microsoft first');try{const r=await pca.acquireTokenSilent({scopes:['User.Read'],account:acct});if(r&&r.idToken)return r.idToken}catch(e){}const c=acct.idTokenClaims;if(c&&c.exp*1000>Date.now()+60e3&&acct.idToken)return acct.idToken;throw new Error('Microsoft sign-in expired. Close and reopen the app.')};
 window.TRG_BACKEND=BK;window.trgSignOut=signOut;
 })();
 </script>
@@ -428,6 +430,7 @@ body:has(#dlg:not([hidden])) #toast{top:calc(12px + env(safe-area-inset-top));bo
 <style>body.role-estimator #qbAll{display:none!important}.earS h4{margin:12px 0 4px}.earI{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:0 0 6px}.earC{margin:0 0 8px}.earC div{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.earC .btn{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit}</style>
 <style>#evBar{position:sticky;top:0;z-index:9999;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;background:var(--gold);color:#111;padding:6px 12px;font-size:14px}#evBar button{min-height:32px;padding:0 12px;background:#111;color:var(--gold);border:0;border-radius:6px;font-weight:700}.epf>summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 2px}#epfBox{margin:8px 0}</style>
 <style>.pfSeg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:8px 0}.pfSg{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.pfSg span:first-child{font-weight:700}</style>
+<style>.qbCard summary{cursor:pointer;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.qbCard .fld{max-width:520px}</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -633,7 +636,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.42.1</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.43.0</div><div hidden></div>
 </section>
 
 <style>
@@ -2508,7 +2511,7 @@ function blRenderLog(L){const sel=L.find(x=>x.id===blSel);
  $('blLog').innerHTML=L.length?`<div class="blrows">${L.map(x=>`<div class="blrow${x.id===blSel?' on':''}" data-id="${esc(x.id)}"><button class="blrh" data-l="sel"><span class="bld">${esc(blFmt(x.date))}</span><span class="bln">${x.no?'#'+esc(x.no)+' · ':''}${esc(x.desc)}</span><span class="bla">${money2(x.amt)}</span><span class="blb st-${esc(x.st.split(' ')[0])}">${esc(x.st)}${x.bal>0.005&&x.paid>0?' · '+money2(x.bal)+' left':''}</span></button>${x.id===blSel?'<div class="bled" id="blEd"></div>':''}</div>`).join('')}</div>`
   :'<p class="note" style="margin:0">No invoices yet.</p>';
  if(sel)blRenderEd(sel)}
-function blRenderEd(x){const e=$('blEd');if(!e)return;const pays=`<div class="blpays">${(x.v.pays||[]).map((y,i)=>`<div class="blpay"><span>${esc(blFmt(y.date))}</span><span>${money2(y.amt)}</span><span class="note">${esc([y.ref,y.tot&&Math.abs(y.tot-y.amt)>0.005?'part of '+money2(y.tot):''].filter(Boolean).join(' · '))}</span><button data-l="px" data-i="${i}" aria-label="Remove payment" title="Remove payment">✕</button></div>`).join('')}</div>`;
+function blRenderEd(x){const e=$('blEd');if(!e)return;const pays=`<div class="blpays">${(x.v.pays||[]).map((y,i)=>`<div class="blpay"><span>${esc(blFmt(y.date))}</span><span>${money2(y.amt)}</span><span class="note">${esc([y.m&&y.m!==y.ref?y.m:'',y.ref,y.tot&&Math.abs(y.tot-y.amt)>0.005?'part of '+money2(y.tot):'',y.src==='qbo'?'from QuickBooks':y.qbo?'in QuickBooks':''].filter(Boolean).join(' · '))}</span><button data-l="px" data-i="${i}" aria-label="Remove payment" title="Remove payment">✕</button></div>`).join('')}</div>`;
  const act=`<div class="btns"><button data-l="pay" class="pri">Record payment</button><button data-l="sent">${x.v.sent?'Sent '+esc(blFmt(x.v.sent))+' (undo)':'Mark as sent'}</button>`;
  if(x.t==='app'){e.innerHTML=`<p class="note" style="margin:6px 0">Amount due on this ${(P.prop||{}).type==='gc'?'pay application':'progress invoice'}: <b>${money2(x.amt)}</b> · due ${esc(blFmt(x.due))}. Edit the percentages under Progress billing above.</p><div class="g2"><label class="fld">Invoice # (optional)<input data-a="no" value="${esc(x.v.no||'')}"></label><label class="fld">Due date<input type="date" data-a="due" value="${esc(x.due)}"></label></div>${pays}${act}<button data-l="app">Open in progress billing</button></div>`;return}
  const v=x.v,sub=blSub(v);
@@ -2537,9 +2540,9 @@ function blApply(amt,date,ref,firstId){const L=blLedger().filter(x=>x.amt>0),g=u
  if(left>0.005){const x=first||L[L.length-1];if(x){put(x,left);hit.push(x)}}
  return{hit,credit:left>0.005?left:0}}
 function blPayDlg(x){const L=blLedger(),owed=L.reduce((t,y)=>t+Math.max(0,y.bal),0),left=x?Math.max(0,x.bal):owed;
- dialog('Record payment',`<div style="display:grid;gap:8px;min-width:min(460px,80vw)"><div class="g3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><label class="fld">Date received<input type="date" id="bpD" value="${todayStr()}"></label><label class="fld">Amount<input type="number" step="0.01" id="bpA" value="${left?left.toFixed(2):''}"></label><label class="fld">Check # / reference<input id="bpR" placeholder="optional"></label></div>
+ dialog('Record payment',`<div style="display:grid;gap:8px;min-width:min(460px,80vw)"><div class="g3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><label class="fld">Date received<input type="date" id="bpD" value="${todayStr()}"></label><label class="fld">Amount<input type="number" step="0.01" id="bpA" value="${left?left.toFixed(2):''}"></label><label class="fld">Check # / reference<input id="bpR" placeholder="optional"></label><label class="fld">Paid by<select id="bpM"><option>Check</option><option>Cash</option><option>Card</option><option>ACH</option><option>Other</option></select></label></div>
  <p class="note" style="margin:0">${x?`Applied to ${x.no?'#'+esc(x.no):esc(x.desc)} first (balance ${money2(x.bal)}). Anything more goes to the oldest other open invoices.`:`Applied to the oldest open invoices first. Total owed on this job: ${money2(owed)}.`} A short payment leaves the rest as a balance that carries forward on the next invoice.</p></div>`,()=>{const a=+$('bpA').value||0;if(!(a>0)){toast('Enter the amount received');return}
- const r=blApply(a,$('bpD').value||todayStr(),$('bpR').value.trim(),x&&x.id);changed();renderBilling();toast(`Payment of ${money2(a)} applied to ${r.hit.length} invoice${r.hit.length>1?'s':''}${r.credit?` · ${money2(r.credit)} more than owed (credit)`:''}`)},'Save payment')}
+ blPayM=$('bpM')?$('bpM').value:'';let r;try{r=blApply(a,$('bpD').value||todayStr(),$('bpR').value.trim(),x&&x.id)}finally{blPayM=''}changed();renderBilling();toast(`Payment of ${money2(a)} applied to ${r.hit.length} invoice${r.hit.length>1?'s':''}${r.credit?` · ${money2(r.credit)} more than owed (credit)`:''}`)},'Save payment')}
 function blPayDel(x,i){const y=x.v.pays[i];if(!y)return;const go=()=>{for(const z of blLedger())if(z.v.pays)z.v.pays=z.v.pays.filter(q=>y.g?q.g!==y.g:q!==y);changed();renderBilling()};
  if(y.g&&blLedger().some(z=>z!==x&&(z.v.pays||[]).some(q=>q.g===y.g)))dialog('Remove payment?',`<p style="margin:0">This was part of a ${money2(y.tot)} payment split over more than one invoice. Remove the whole payment?</p>`,go,'Remove');else go()}
 // unpaid balance on earlier billings: shown as "balance forward" on a new invoice
@@ -4470,6 +4473,74 @@ renderProjects=(f=>function(){const r=f.apply(this,arguments);try{evBtn();evBar(
 renderFin=(f=>function(){if(!evActive())return f.apply(this,arguments);const sv=projects;let r;try{const o={};for(const [k,p] of Object.entries(sv||{}))if(bsVis(p))o[k]=p;projects=o;r=f.apply(this,arguments);
   const pb=$('pfBox');if(pb){epfOpen=true;pb.innerHTML=epfHTML().replace('<details class="epf"','<details class="epf" open');pb.querySelectorAll('select[data-epf]').forEach(s=>s.onchange=()=>{epfF[s.dataset.epf]=s.value;renderFin()})}}finally{projects=sv}return r})(renderFin);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pfBox [data-epj]');if(b){e.preventDefault();openProject(b.dataset.epj)}});
+
+// ---- v2.43.0 QuickBooks Online sync (Joe, Dec 23 2026: "I don't want to double data entry to my QB as TRG will be my main app. Also, when
+// it's paid, I want that to track to the TRG invoices and automatically update." He chose "Built into TRG only").
+// Talks to Joe's Cloudflare relay (BRAND.qbo.url), which holds the Intuit keys; every call carries the Microsoft ID token.
+// Owners/office only (Estimator view counts as estimator, so it never writes). Per invoice v.qbo = {id, st (SyncToken), link, h (hash of
+// what was sent), at, conflict}. Sent invoices go to QuickBooks and are re-sent when edited in TRG; a QuickBooks-side edit flags a conflict
+// instead. Payments recorded in TRG go to QuickBooks (p.qbo = payment id); online payments and checks entered in QuickBooks come back as
+// TRG payments (src 'qbo'). The invoice PDF gets a "Pay online" line with QuickBooks' pay link. Pay applications are not synced yet.
+let qbState={busy:false,last:0,err:'',status:null,log:[]};
+function qbCfg(){return(typeof BRAND!=='undefined'&&BRAND.qbo)||{}}
+function qbOn(){return!!qbCfg().url&&qbCfg().on!==false}
+function qbCanWrite(){try{return['owner','office'].includes(roleCur())}catch(e){return false}}
+async function qbTok(){if(window.trgIdToken)return await trgIdToken();throw new Error('QuickBooks sync runs from the phone/web app sign-in for now.')}
+async function qbCall(path,body){const u=String(qbCfg().url||'').replace(/\/+$/,'');if(!/^https:\/\//.test(u))throw new Error('Set the QuickBooks relay address first');
+ const r=await fetch(u+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+await qbTok(),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('QuickBooks relay error '+r.status));return j}
+function qbCust(p){let c=null;try{c=cuList().find(x=>x.id===p.custId)||null}catch(e){}const pr=p.prop||{};let em='',ph='';try{const C=earContacts(p);em=(C.find(x=>x.em)||{}).em||'';ph=(C.find(x=>x.ph)||{}).ph||''}catch(e){}
+ return{name:(c&&c.name)||pr.to||p.client||p.name||'Customer',email:(c&&c.email)||pr.email||em,phone:(c&&c.phone)||pr.phone||ph,addr:pr.addr||p.address||''}}
+function qbLines(p,v){const sv=P;try{P=p;const L=(v.lines||[]).map(l=>({d:[l.d,l.u&&l.u!=='ls'?`(${l.u})`:''].filter(Boolean).join(' '),q:+l.q||0,p:+l.p||0})).filter(l=>l.q*l.p!==0||l.d);
+  let tot=0;try{tot=blAmt(v)}catch(e){}const sub=L.reduce((s,l)=>s+l.q*l.p,0),tax=Math.round((tot-sub)*100)/100;if(Math.abs(tax)>=0.01)L.push({d:'Sales tax',q:1,p:tax});return L}finally{P=sv}}
+function qbHash(p,v){return JSON.stringify([v.no||'',v.date||'',v.due||'',qbLines(p,v),qbCust(p).name])}
+function qbSave(p){if(P&&P.id===p.id){changed()}else{p.updatedAt=Date.now();writeDoc('projects/'+p.id,clone(p))}}
+async function qbPushInv(p,v){const h=qbHash(p,v),o=v.qbo||{};if(o.id&&o.h===h&&!o.conflict)return false;const c=qbCust(p);
+ const r=await qbCall('/invoice',{trgId:p.id+':'+v.id,no:v.no||'',date:v.date||todayStr(),due:v.due||v.date||todayStr(),customer:c,email:c.email,lines:qbLines(p,v),memo:p.name,qboId:o.id||undefined,syncToken:o.id&&!o.conflict?o.st:undefined});
+ if(r.conflict){v.qbo={...o,conflict:true,qbTotal:r.total};qbState.log.push(`${p.name}: invoice ${v.no||''} was changed in QuickBooks. Not overwritten.`);return true}
+ v.qbo={id:r.qboId,st:r.syncToken,link:r.link||o.link||'',h,at:new Date().toISOString()};return true}
+async function qbSyncProject(p){if(!p.bill||!(p.bill.inv||[]).length)return 0;let n=0,dirty=false;const sv=P;
+ for(const v of p.bill.inv){let amt=0;try{P=p;amt=blAmt(v)}catch(e){}finally{P=sv}if(!v.sent||!(amt>0))continue;
+  try{if(await qbPushInv(p,v)){dirty=true;n++}}catch(e){qbState.log.push(`${p.name}: ${e.message}`);continue}
+  if(!v.qbo||!v.qbo.id)continue;
+  for(const y of v.pays||[]){if(y.qbo||y.src==='qbo'||!(+y.amt>0))continue;try{const r=await qbCall('/payment',{qboId:v.qbo.id,amt:+y.amt,date:y.date,ref:y.ref||'',method:y.m||'',trgPayId:y.id});y.qbo=r.id;dirty=true;n++}catch(e){qbState.log.push(`${p.name}: payment ${money2(+y.amt)}: ${e.message}`)}}}
+ if(dirty)qbSave(p);return n}
+async function qbPull(list){const map={};for(const p of list)for(const v of(p.bill&&p.bill.inv)||[])if(v.qbo&&v.qbo.id)map[v.qbo.id]={p,v};const ids=Object.keys(map);if(!ids.length)return 0;
+ const r=await qbCall('/payments',{ids});let n=0;const touched=new Set();
+ for(const [id,info] of Object.entries(r.invoices||{})){const m=map[id];if(!m)continue;const {p,v}=m;v.pays=v.pays||[];
+  for(const q of info.pays||[]){if(v.pays.some(y=>String(y.qbo)===String(q.id)))continue;if(q.trg&&v.pays.some(y=>y.id===q.trg)){const y=v.pays.find(y=>y.id===q.trg);y.qbo=q.id;touched.add(p);continue}
+   v.pays.push({id:uid(),g:uid(),date:q.date||todayStr(),amt:+q.amt||0,ref:q.ref||q.method||'QuickBooks',m:q.method||'',tot:+q.amt||0,qbo:q.id,src:'qbo'});touched.add(p);n++}
+  if(v.qbo.h===qbHash(p,v)&&!v.qbo.conflict&&info.syncToken!=null&&String(v.qbo.st)!==String(info.syncToken)){v.qbo.st=info.syncToken;touched.add(p)}}
+ touched.forEach(qbSave);return n}
+async function qbSyncAll(manual){if(!qbOn()||!qbCanWrite()||qbState.busy)return;if(!manual&&Date.now()-qbState.last<4*60e3)return;qbState.busy=true;qbState.log=[];qbState.err='';
+ try{const list=Object.values(projects||{}).map(p=>P&&P.id===p.id?P:p);let sent=0;for(const p of list)sent+=await qbSyncProject(p);const got=await qbPull(list);qbState.last=Date.now();
+  if(manual||got)toast(`QuickBooks: ${sent} sent, ${got} payment${got===1?'':'s'} received`);if(got)try{renderProjects()}catch(e){}}
+ catch(e){qbState.err=e.message;if(manual)toast('QuickBooks: '+e.message)}finally{qbState.busy=false;try{qbCard()}catch(e){}}}
+setInterval(()=>qbSyncAll(false),5*60e3);setTimeout(()=>qbSyncAll(false),8000);
+// invoice PDF: push first so the pay link exists, then print it in the note
+invPDF=(f=>async function(v){if(qbOn()&&qbCanWrite()&&P&&v){try{if(await qbPushInv(P,v))changed()}catch(e){toast('QuickBooks: '+e.message)}}
+ const link=v&&v.qbo&&v.qbo.link&&!v.qbo.conflict?v.qbo.link:'';if(!link)return f.apply(this,arguments);const n=v.note;v.note=(n?n+'\n\n':'')+'Pay online by card or bank transfer (ACH): '+link;try{return await f.apply(this,arguments)}finally{v.note=n}})(invPDF);
+// Billing tab card (owners and office)
+function qbCard(){const host=$('blBody');if(!host||!P)return;let c=$('qbCard');if(!qbCanWrite()){if(c)c.remove();return}if(!c){c=document.createElement('div');c.id='qbCard';c.className='card qbCard';host.prepend(c)}
+ const cfg=qbCfg(),own=roleCur()==='owner',st=qbState.status,inv=(P.bill&&P.bill.inv)||[],synced=inv.filter(v=>v.qbo&&v.qbo.id),conf=inv.filter(v=>v.qbo&&v.qbo.conflict);
+ c.innerHTML=`<details${cfg.url?'':' open'}><summary><b>QuickBooks</b> <span class="note">${!cfg.url?'not set up':st&&st.connected?'connected to '+esc(st.company||'QuickBooks')+(st.env==='sandbox'?' (test company)':''):st&&st.error?'not reachable':'set up'}${qbState.last?' · synced '+new Date(qbState.last).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}</span></summary>
+ <p class="note" style="margin:6px 0">Sent invoices go to QuickBooks with a card/ACH pay link, payments you record here go there, and payments made in QuickBooks come back here. Edit invoices in TRG, not in QuickBooks.</p>
+ ${own?`<label class="fld">Relay address (from Cloudflare)<input id="qbUrl" value="${esc(cfg.url||'')}" placeholder="https://trg-qbo.yourname.workers.dev"></label>`:''}
+ <div class="btns" style="margin-top:6px">${cfg.url?`<button type="button" id="qbSync" class="pri">Sync now</button><button type="button" id="qbStat">Check connection</button>${own?'<button type="button" id="qbConn">Connect QuickBooks</button>':''}`:''}${own&&cfg.url?'<button type="button" id="qbDisc">Disconnect</button>':''}</div>
+ ${synced.length?`<p class="note" style="margin:6px 0 0">This job: ${synced.length} of ${inv.filter(v=>v.sent).length} sent invoice${inv.length===1?'':'s'} in QuickBooks.${synced.filter(v=>v.qbo.link).map(v=>` <button type="button" class="linkb" data-qbl="${esc(v.id)}">Copy pay link${v.no?' #'+esc(v.no):''}</button>`).join('')}</p>`:''}
+ ${conf.length?`<p class="note" style="color:var(--red);margin:6px 0 0">${conf.length} invoice${conf.length>1?'s were':' was'} changed in QuickBooks after syncing, so TRG did not overwrite ${conf.length>1?'them':'it'}. Fix it in QuickBooks or press "Send TRG's version".</p><button type="button" id="qbForce">Send TRG's version</button>`:''}
+ ${qbState.err||qbState.log.length?`<p class="note" style="color:var(--red);margin:6px 0 0">${esc(qbState.err||'')}${qbState.log.slice(0,5).map(x=>'<br>'+esc(x)).join('')}</p>`:''}</details>`;
+ const u=$('qbUrl');if(u)u.onchange=()=>{BRAND.qbo={...(BRAND.qbo||{}),url:u.value.trim()};writeDoc('settings/brand',clone(BRAND));qbState.status=null;qbCard()};
+ const S=$('qbSync');if(S)S.onclick=()=>qbSyncAll(true);
+ const T=$('qbStat');if(T)T.onclick=async()=>{try{qbState.status=await qbCall('/status')}catch(e){qbState.status={error:e.message};toast('QuickBooks: '+e.message)}qbCard()};
+ const K=$('qbConn');if(K)K.onclick=async()=>{try{const r=await qbCall('/connect',{});window.open(r.url,'_blank');toast('Approve in the QuickBooks window, then press Check connection')}catch(e){toast('QuickBooks: '+e.message)}};
+ const D=$('qbDisc');if(D)D.onclick=()=>dialog('Disconnect QuickBooks?','<p style="margin:0">TRG stops sending invoices and receiving payments until you connect again. Nothing in QuickBooks or TRG is deleted.</p>',async()=>{try{await qbCall('/disconnect',{});qbState.status=null;toast('QuickBooks disconnected')}catch(e){toast('QuickBooks: '+e.message)}qbCard()},'Disconnect');
+ const F=$('qbForce');if(F)F.onclick=async()=>{for(const v of conf){v.qbo={...v.qbo,conflict:false,st:undefined}}try{for(const v of conf){const o=v.qbo;const c=qbCust(P);const r=await qbCall('/invoice',{trgId:P.id+':'+v.id,no:v.no||'',date:v.date,due:v.due,customer:c,email:c.email,lines:qbLines(P,v),qboId:o.id});v.qbo={id:r.qboId,st:r.syncToken,link:r.link||o.link,h:qbHash(P,v),at:new Date().toISOString()}}changed();toast('Sent TRG\'s version')}catch(e){toast('QuickBooks: '+e.message)}qbCard()};
+ c.querySelectorAll('[data-qbl]').forEach(b=>b.onclick=async()=>{const v=inv.find(x=>x.id===b.dataset.qbl);try{await navigator.clipboard.writeText(v.qbo.link);toast('Pay link copied')}catch(e){prompt('Pay link',v.qbo.link)}})}
+renderBilling=(f=>function(){const r=f.apply(this,arguments);try{qbCard()}catch(e){console.warn('qb',e)}return r})(renderBilling);
+// payment method on Record payment (Check / Cash / Card / ACH / Other), kept on each payment as y.m and sent to QuickBooks
+let blPayM='';
+blApply=(f=>function(){const r=f.apply(this,arguments);try{if(blPayM)for(const x of r.hit){const y=(x.v.pays||[])[x.v.pays.length-1];if(y&&!y.m)y.m=blPayM}}catch(e){}return r})(blApply);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
