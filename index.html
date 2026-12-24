@@ -158,7 +158,18 @@ const MAIL={user:()=>acct&&acct.username||'',name:()=>acct&&acct.name||'',
     await mj(`/me/messages/${m.id}/attachments`,{method:'POST',headers:J,body:JSON.stringify({'@odata.type':'#microsoft.graph.fileAttachment',name,contentType:type,contentBytes:btoa(s)})})}
    else{const s=await mj(`/me/messages/${m.id}/attachments/createUploadSession`,{method:'POST',headers:J,body:JSON.stringify({AttachmentItem:{attachmentType:'file',name,size:u8.length,contentType:type}})});
     const CH=327680*9;for(let o=0;o<u8.length;o+=CH){const e=Math.min(o+CH,u8.length);const r=await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${u8.length}`,'Content-Type':'application/octet-stream'},body:u8.subarray(o,e)});if(!r.ok)throw{code:'http_'+r.status,status:r.status,message:'attachment upload failed'}}}}
-  return m.webLink||''}};
+  return m.webLink||''},
+ // v2.44: build a full message (HTML, cc, inline logo, attachments) and send it from the person's own mailbox (it lands in their Sent Items)
+ create:async({to,cc,subject,html,files})=>{const J={'Content-Type':'application/json'},R=a=>a.map(x=>({emailAddress:{address:x}}));
+  const m=await mj('/me/messages',{method:'POST',headers:J,body:JSON.stringify({subject,body:{contentType:'HTML',content:html},toRecipients:R(to),ccRecipients:R(cc||[])})});
+  for(const f of files||[]){const u8=new Uint8Array(f.bytes),type=f.type||(/\.pdf$/i.test(f.name)?'application/pdf':'application/octet-stream');
+   if(u8.length<3e6){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
+    await mj(`/me/messages/${m.id}/attachments`,{method:'POST',headers:J,body:JSON.stringify({'@odata.type':'#microsoft.graph.fileAttachment',name:f.name,contentType:type,contentBytes:btoa(s),...(f.cid?{isInline:true,contentId:f.cid}:{})})})}
+   else{const s=await mj(`/me/messages/${m.id}/attachments/createUploadSession`,{method:'POST',headers:J,body:JSON.stringify({AttachmentItem:{attachmentType:'file',name:f.name,size:u8.length,contentType:type}})});
+    const CH=327680*9;for(let o=0;o<u8.length;o+=CH){const e=Math.min(o+CH,u8.length);const r=await fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${u8.length}`,'Content-Type':'application/octet-stream'},body:u8.subarray(o,e)});if(!r.ok)throw{code:'http_'+r.status,status:r.status,message:'attachment upload failed'}}}}
+  return{id:m.id,web:m.webLink||''}},
+ send:async id=>{await mj(`/me/messages/${id}/send`,{method:'POST'},['Mail.Send']);return true},
+ consentSend:()=>pca.acquireTokenRedirect({scopes:['Mail.ReadWrite','Mail.Send'],account:acct,loginHint:acct&&acct.username})};
 /* v2.28 Outlook calendar (Calendars.ReadWrite, asked for only when someone first adds a job to the calendar) */
 const CS=['Calendars.ReadWrite'],CAL={consent:()=>pca.acquireTokenRedirect({scopes:CS,account:acct,loginHint:acct&&acct.username}),
  upsert:async(id,{subject,start,end,location,body})=>{const J={'Content-Type':'application/json'},ev={subject,isAllDay:true,showAs:'free',start:{dateTime:start+'T00:00:00',timeZone:'Central Standard Time'},end:{dateTime:end+'T00:00:00',timeZone:'Central Standard Time'},location:{displayName:location||''},body:{contentType:'Text',content:body||''},categories:['TRG Takeoff']};
@@ -636,7 +647,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.43.1</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.43.2</div><div hidden></div>
 </section>
 
 <style>
@@ -4542,7 +4553,7 @@ function qbCard(){const host=$('blBody');if(!host||!P)return;let c=$('qbCard');i
  const X=$('qbTest');if(X)X.onchange=()=>{P.qbTest=X.checked;changed();qbCard()};
  const S=$('qbSync');if(S)S.onclick=()=>qbSyncAll(true);
  const T=$('qbStat');if(T)T.onclick=async()=>{try{qbState.status=await qbCall('/status')}catch(e){qbState.status={error:e.message};toast('QuickBooks: '+e.message)}qbCard()};
- const K=$('qbConn');if(K)K.onclick=async()=>{try{const r=await qbCall('/connect',{});window.open(r.url,'_blank');toast('Approve in the QuickBooks window, then press Check connection')}catch(e){toast('QuickBooks: '+e.message)}};
+ const K=$('qbConn');if(K)K.onclick=async()=>{const w=window.open('about:blank','_blank');try{const r=await qbCall('/connect',{});if(w&&!w.closed)w.location.href=r.url;else location.href=r.url;toast('Approve in the QuickBooks window, then press Check connection')}catch(e){try{w&&w.close()}catch(x){}toast('QuickBooks: '+e.message)}};
  const D=$('qbDisc');if(D)D.onclick=()=>dialog('Disconnect QuickBooks?','<p style="margin:0">TRG stops sending invoices and receiving payments until you connect again. Nothing in QuickBooks or TRG is deleted.</p>',async()=>{try{await qbCall('/disconnect',{});qbState.status=null;toast('QuickBooks disconnected')}catch(e){toast('QuickBooks: '+e.message)}qbCard()},'Disconnect');
  const F=$('qbForce');if(F)F.onclick=async()=>{for(const v of conf){v.qbo={...v.qbo,conflict:false,st:undefined}}try{for(const v of conf){const o=v.qbo;const c=qbCust(P);const r=await qbCall('/invoice',{trgId:P.id+':'+v.id,no:v.no||'',date:v.date,due:v.due,customer:c,email:c.email,lines:qbLines(P,v),qboId:o.id});v.qbo={id:r.qboId,st:r.syncToken,link:r.link||o.link,h:qbHash(P,v),at:new Date().toISOString(),co:qbCo()}}changed();toast('Sent TRG\'s version')}catch(e){toast('QuickBooks: '+e.message)}qbCard()};
  c.querySelectorAll('[data-qbl]').forEach(b=>b.onclick=async()=>{const v=inv.find(x=>x.id===b.dataset.qbl);try{await navigator.clipboard.writeText(v.qbo.link);toast('Pay link copied')}catch(e){prompt('Pay link',v.qbo.link)}})}
