@@ -648,7 +648,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.44.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.44.1</div><div hidden></div>
 </section>
 
 <style>
@@ -3037,7 +3037,7 @@ renderInsp=(f=>function(){const r=f.apply(this,arguments);try{renderRepairs()}ca
 // Cash = payments recorded on invoices / pay apps (date of payment). Billed = sent invoices and pay apps (invoice date).
 changed=(f=>function(){try{if(P&&P.status==='Won'&&!P.wonAt)P.wonAt=todayStr();if(P&&P.status!=='Won'&&P.wonAt)delete P.wonAt}catch(e){}return f.apply(this,arguments)})(changed);
 let finYear=null;
-function finWonDate(p){return p.wonAt||p.due||(p.created?new Date(p.created).toISOString().slice(0,10):'')}
+function finWonDate(p){return p.wonAt||p.due||(p.created?(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date(p.created)):'')}
 function finData(){const inv=[],pay=[],jobs=[];
  for(const p of Object.values(projects||{})){let L=[];try{L=blLedger(p)}catch(e){}
   let billed=0,paid=0;for(const x of L){if(!x.sentOk)continue;billed+=x.amt;paid+=x.paid;inv.push({p,x,date:x.date||'',amt:x.amt,bal:x.bal,due:x.due||x.date||''});for(const y of x.v.pays||[])pay.push({p,date:y.date||'',amt:+y.amt||0})}
@@ -4182,8 +4182,8 @@ renderComm=(f=>function(){const r=f.apply(this,arguments);try{const own=roleCur(
 // Paid out is counted by the date it was paid; owed and pending by the date the job was won.
 const ctF={est:'',per:'year',type:'',from:'',to:''};
 function ctRange(){const t=todayStr(),y=+t.slice(0,4),m=+t.slice(5,7),pad=n=>String(n).padStart(2,'0'),q=Math.floor((m-1)/3)*3+1;
- switch(ctF.per){case 'month':return[`${y}-${pad(m)}-01`,t];case 'lmonth':{const ly=m===1?y-1:y,lm=m===1?12:m-1;return[`${ly}-${pad(lm)}-01`,`${ly}-${pad(lm)}-31`]}
-  case 'qtr':return[`${y}-${pad(q)}-01`,t];case 'year':return[`${y}-01-01`,t];case 'lyear':return[`${y-1}-01-01`,`${y-1}-12-31`];
+ switch(ctF.per){case 'month':return[`${y}-${pad(m)}-01`,`${y}-${pad(m)}-31`];case 'lmonth':{const ly=m===1?y-1:y,lm=m===1?12:m-1;return[`${ly}-${pad(lm)}-01`,`${ly}-${pad(lm)}-31`]}
+  case 'qtr':return[`${y}-${pad(q)}-01`,`${y}-${pad(q+2)}-31`];case 'year':return[`${y}-01-01`,`${y}-12-31`];case 'lyear':return[`${y-1}-01-01`,`${y-1}-12-31`];
   case 'custom':return[ctF.from||'0000-01-01',ctF.to||'9999-12-31'];default:return['0000-01-01','9999-12-31']}}
 function ctData(){const[a,b]=ctRange(),inR=d=>!!d&&d>=a&&d<=b;let R=[];try{R=Object.values(projects||{}).map(p=>commRow(P&&P.id===p.id?P:p)).filter(Boolean)}catch(e){}
  R=R.filter(r=>(!ctF.est||r.est===ctF.est)&&(!ctF.type||(ctF.type==='rep')===!!r.rep));
