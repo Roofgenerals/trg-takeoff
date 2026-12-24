@@ -648,7 +648,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.44.1</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.44.2</div><div hidden></div>
 </section>
 
 <style>
@@ -4501,6 +4501,10 @@ function qbOn(){return!!qbCfg().url&&qbCfg().on!==false}
 // p.qbTest ("Test with this job") are synced.
 function qbCo(){const s=qbState.status;return s&&s.connected?(s.env||'')+':'+(s.company||''):''}
 function qbTestCo(){const s=qbState.status;return!!(s&&s.connected&&s.env==='sandbox')}
+// v2.44.2 go-live safety (Joe chose Dec 24): on a real company only invoices sent on/after the go-live date sync (BRAND.qbo.since[co]),
+// and past jobs never do. Already-synced invoices keep syncing.
+function qbSince(){const co=qbCo();if(!co||qbTestCo())return'';const c=qbCfg(),m=c.since||{};if(!m[co]&&qbCanWrite()){m[co]=todayStr();BRAND.qbo={...c,since:m};try{writeDoc('settings/brand',clone(BRAND))}catch(e){}}return m[co]||''}
+function qbInvOk(p,v){if(!v)return false;if(qbMine(v.qbo)||qbTestCo())return true;if(p&&p.past)return false;const d=String((typeof v.sent==='string'&&v.sent)||v.date||todayStr()).slice(0,10),s=qbSince();return!!s&&d>=s}
 function qbJobOk(p){return!!qbCo()&&(!qbTestCo()||!!(p&&p.qbTest))}
 function qbMine(o){return!!(o&&o.id&&o.co===qbCo())}
 function qbCanWrite(){try{return['owner','office'].includes(roleCur())}catch(e){return false}}
@@ -4519,7 +4523,7 @@ async function qbPushInv(p,v){if(!qbJobOk(p))return false;const h=qbHash(p,v),o=
  if(r.conflict){v.qbo={...o,conflict:true,qbTotal:r.total,co:qbCo()};qbState.log.push(`${p.name}: invoice ${v.no||''} was changed in QuickBooks. Not overwritten.`);return true}
  v.qbo={id:r.qboId,st:r.syncToken,link:r.link||o.link||'',h,at:new Date().toISOString(),co:qbCo()};return true}
 async function qbSyncProject(p){if(!qbJobOk(p)||!p.bill||!(p.bill.inv||[]).length)return 0;let n=0,dirty=false;const sv=P;
- for(const v of p.bill.inv){let amt=0;try{P=p;amt=blAmt(v)}catch(e){}finally{P=sv}if(!v.sent||!(amt>0))continue;
+ for(const v of p.bill.inv){let amt=0;try{P=p;amt=blAmt(v)}catch(e){}finally{P=sv}if(!v.sent||!(amt>0)||!qbInvOk(p,v))continue;
   try{if(await qbPushInv(p,v)){dirty=true;n++}}catch(e){qbState.log.push(`${p.name}: ${e.message}`);continue}
   if(!qbMine(v.qbo))continue;
   for(const y of v.pays||[]){if((y.qbo&&y.qboCo===qbCo())||y.src==='qbo'||!(+y.amt>0))continue;try{const r=await qbCall('/payment',{qboId:v.qbo.id,amt:+y.amt,date:y.date,ref:y.ref||'',method:y.m||'',trgPayId:y.id});y.qbo=r.id;y.qboCo=qbCo();dirty=true;n++}catch(e){qbState.log.push(`${p.name}: payment ${money2(+y.amt)}: ${e.message}`)}}}
@@ -4532,12 +4536,12 @@ async function qbPull(list){const map={};for(const p of list)if(qbJobOk(p))for(c
   if(v.qbo.h===qbHash(p,v)&&!v.qbo.conflict&&info.syncToken!=null&&String(v.qbo.st)!==String(info.syncToken)){v.qbo.st=info.syncToken;touched.add(p)}}
  touched.forEach(qbSave);return n}
 async function qbSyncAll(manual){if(!qbOn()||!qbCanWrite()||qbState.busy)return;if(!manual&&Date.now()-qbState.last<4*60e3)return;qbState.busy=true;qbState.log=[];qbState.err='';
- try{qbState.status=await qbCall('/status');if(!qbCo())throw new Error(qbState.status.error||'QuickBooks is not connected yet. Press Connect QuickBooks.');const list=Object.values(projects||{}).map(p=>P&&P.id===p.id?P:p);let sent=0;for(const p of list)sent+=await qbSyncProject(p);const got=await qbPull(list);qbState.last=Date.now();
+ try{qbState.status=await qbCall('/status');if(!qbCo())throw new Error(qbState.status.error||'QuickBooks is not connected yet. Press Connect QuickBooks.');qbSince();const list=Object.values(projects||{}).map(p=>P&&P.id===p.id?P:p);let sent=0;for(const p of list)sent+=await qbSyncProject(p);const got=await qbPull(list);qbState.last=Date.now();
   if(manual||got)toast(`QuickBooks: ${sent} sent, ${got} payment${got===1?'':'s'} received`);if(got)try{renderProjects()}catch(e){}}
  catch(e){qbState.err=e.message;if(manual)toast('QuickBooks: '+e.message)}finally{qbState.busy=false;try{qbCard()}catch(e){}}}
 setInterval(()=>qbSyncAll(false),5*60e3);setTimeout(()=>qbSyncAll(false),8000);
 // invoice PDF: push first so the pay link exists, then print it in the note
-invPDF=(f=>async function(v){if(qbOn()&&qbCanWrite()&&P&&v&&qbJobOk(P)){try{if(await qbPushInv(P,v))changed()}catch(e){toast('QuickBooks: '+e.message)}}
+invPDF=(f=>async function(v){if(qbOn()&&qbCanWrite()&&P&&v&&qbJobOk(P)&&qbInvOk(P,v)){try{if(await qbPushInv(P,v))changed()}catch(e){toast('QuickBooks: '+e.message)}}
  const link=v&&qbMine(v.qbo)&&v.qbo.link&&!v.qbo.conflict&&qbJobOk(P)?v.qbo.link:'';if(!link)return f.apply(this,arguments);const n=v.note;v.note=(n?n+'\n\n':'')+'Pay online by card or bank transfer (ACH): '+link;try{return await f.apply(this,arguments)}finally{v.note=n}})(invPDF);
 // Billing tab card (owners and office)
 function qbCard(){const host=$('blBody');if(!host||!P)return;let c=$('qbCard');if(!qbCanWrite()){if(c)c.remove();return}if(!c){c=document.createElement('div');c.id='qbCard';c.className='card qbCard';host.prepend(c)}
@@ -4547,6 +4551,8 @@ function qbCard(){const host=$('blBody');if(!host||!P)return;let c=$('qbCard');i
  ${own?`<label class="fld">Relay address (from Cloudflare)<input id="qbUrl" value="${esc(cfg.url||'')}" placeholder="https://trg-qbo.yourname.workers.dev"></label>`:''}
  <div class="btns" style="margin-top:6px">${cfg.url?`<button type="button" id="qbSync" class="pri">Sync now</button><button type="button" id="qbStat">Check connection</button>${own?'<button type="button" id="qbConn">Connect QuickBooks</button>':''}`:''}${own&&cfg.url?'<button type="button" id="qbDisc">Disconnect</button>':''}</div>
  ${qbTestCo()?`<label class="chk" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" style="width:22px;height:22px;min-height:22px;flex:none;margin:0" id="qbTest"${P.qbTest?' checked':''}> Test with this job. While TRG is on the QuickBooks test company, only jobs with this checked are sent there. Use a practice job, not a real customer.</label>`:''}
+ ${(()=>{if(!qbCo()||qbTestCo())return'';const sn=qbSince(),old=inv.filter(v=>v.sent&&!qbInvOk(P,v));if(!old.length)return'';
+  return`<p class="note" id="qbOld" style="margin:6px 0 0">${old.length} invoice${old.length>1?'s':''} on this job ${P.past?'(finished past job)':sn?'went out before you went live on '+esc(blFmt(sn)):''} ${old.length>1?'stay':'stays'} out of QuickBooks, so nothing gets duplicated. Record ${old.length>1?'their':'its'} payments in QuickBooks yourself.</p>`})()}
  ${synced.length?`<p class="note" style="margin:6px 0 0">This job: ${synced.length} of ${inv.filter(v=>v.sent).length} sent invoice${inv.length===1?'':'s'} in QuickBooks.${synced.filter(v=>v.qbo.link).map(v=>` <button type="button" class="linkb" data-qbl="${esc(v.id)}">Copy pay link${v.no?' #'+esc(v.no):''}</button>`).join('')}</p>`:''}
  ${conf.length?`<p class="note" style="color:var(--red);margin:6px 0 0">${conf.length} invoice${conf.length>1?'s were':' was'} changed in QuickBooks after syncing, so TRG did not overwrite ${conf.length>1?'them':'it'}. Fix it in QuickBooks or press "Send TRG's version".</p><button type="button" id="qbForce">Send TRG's version</button>`:''}
  ${qbState.err||qbState.log.length?`<p class="note" style="color:var(--red);margin:6px 0 0">${esc(qbState.err||'')}${qbState.log.slice(0,5).map(x=>'<br>'+esc(x)).join('')}</p>`:''}</details>`;
