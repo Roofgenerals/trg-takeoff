@@ -427,6 +427,7 @@ body:has(#dlg:not([hidden])) #toast{top:calc(12px + env(safe-area-inset-top));bo
 <style>.bsAsg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:end}.bsAsg .fld{min-width:220px}</style>
 <style>body.role-estimator #qbAll{display:none!important}.earS h4{margin:12px 0 4px}.earI{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:0 0 6px}.earC{margin:0 0 8px}.earC div{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.earC .btn{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit}</style>
 <style>#evBar{position:sticky;top:0;z-index:9999;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;background:var(--gold);color:#111;padding:6px 12px;font-size:14px}#evBar button{min-height:32px;padding:0 12px;background:#111;color:var(--gold);border:0;border-radius:6px;font-weight:700}.epf>summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 2px}#epfBox{margin:8px 0}</style>
+<style>.pfSeg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:8px 0}.pfSg{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.pfSg span:first-child{font-weight:700}</style>
 <style id="mobileCss">@media (max-width:760px){
  html{-webkit-text-size-adjust:100%}
  body{padding-bottom:48px}
@@ -632,7 +633,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.42.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.42.1</div><div hidden></div>
 </section>
 
 <style>
@@ -4227,6 +4228,7 @@ function pfHTML(){const R=pfRows(),ok=R.filter(r=>!r.need),S=k=>ok.reduce((s,r)=
  <label>Type<select data-pf="type"><option value="">Repairs and projects</option><option value="rep"${pfF.type==='rep'?' selected':''}>Repairs</option><option value="proj"${pfF.type==='proj'?' selected':''}>Projects</option></select></label>
  <label>Estimator<select data-pf="est"><option value="">Everyone</option>${ests.map(n=>`<option${n===pfF.est?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
  <div class="blstats"><div class="blst"><span>Revenue</span><b>${money(rev)}</b></div><div class="blst"><span>Gross profit (after job cost)</span><b>${money(S('gross'))} · ${pc(rev?S('gross')/rev:null)}</b></div><div class="blst"><span>Overhead + commissions</span><b>${money(S('oh')+S('cm'))}</b></div><div class="blst"><span>Net profit</span><b${cls(net)}>${money(net)} · ${pc(rev?net/rev:null)}</b></div></div>
+ <div class="pfSeg">${[['Projects',ok.filter(r=>!r.rep)],['Repairs',ok.filter(r=>r.rep)]].map(([l,o])=>{const rv=o.reduce((s,r)=>s+r.rev,0),g=o.reduce((s,r)=>s+r.gross,0),n=o.reduce((s,r)=>s+r.net,0);return`<div class="pfSg"><span>${l} <small class="note">${o.length} job${o.length===1?'':'s'} · ${money(rv)}</small></span><span>Gross ${o.length?money(g)+' · '+pc(rv?g/rv:null):'–'}</span><span>Net ${o.length?money(n)+' · '+pc(rv?n/rv:null):'–'}</span></div>`}).join('')}</div>
  ${R.length-ok.length?`<p class="note" style="margin:6px 0">${R.length-ok.length} job${R.length-ok.length>1?'s':''} without a job cost ${R.length-ok.length>1?'are':'is'} left out of the totals. Add the cost on the Commissions tab or Job &amp; changes.</p>`:''}
  <div class="finT"><table class="jt fint pfT"><tr><th>Job</th><th>Won</th><th>Type</th><th>Revenue</th><th>Job cost</th><th>Gross profit</th><th>Overhead</th><th>Commission</th><th>Net profit</th><th>Margin</th></tr>
  ${R.length?R.map(r=>`<tr><td><button class="linkb" data-fj="${esc(r.p.id)}">${esc(r.p.name||'Untitled')}</button></td><td>${esc(r.won?ntDate(r.won):'')}</td><td>${r.rep?'Repair':'Project'}</td><td>${money(r.rev)}</td>
@@ -4434,7 +4436,9 @@ let epfOpen=false;const epfF={yr:'',type:''};
 function epfHTML(){const me=bsMe(),mine=r=>{const e=String(r.p.estimator||'').trim().toLowerCase(),by=String(r.p.by||'').trim().toLowerCase();return(!!e&&me.names.includes(e))||(!!by&&me.ids.includes(by))};
  const R=bsVals().map(p=>pfRow(P&&P.id===p.id?P:p)).filter(Boolean).filter(r=>(!epfF.yr||r.won.startsWith(epfF.yr))&&(!epfF.type||(epfF.type==='rep')===r.rep)).sort((a,b)=>b.won.localeCompare(a.won));
  const ok=R.filter(r=>!r.need),S=k=>ok.reduce((s,r)=>s+r[k],0),rev=S('rev'),pb=ok.reduce((s,r)=>s+r.rev-r.cost-r.oh,0),pc=v=>v==null?'–':num(v*100,1)+'%',yrs=[...new Set(R.map(r=>r.won.slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
- return`<details class="epf"${epfOpen?' open':''}><summary><b>Job profit</b><span class="arS">${money(rev)} won · ${pc(rev?pb/rev:null)} profit before commission</span></summary>
+ const seg=t=>{const o=ok.filter(r=>t==='rep'?r.rep:!r.rep),rv=o.reduce((s,r)=>s+r.rev,0),p=o.reduce((s,r)=>s+r.rev-r.cost-r.oh,0);return{n:o.length,rv,p}},SP=seg('proj'),SR=seg('rep'),segS=(l,x)=>x.n?`${l} ${pc(x.rv?x.p/x.rv:null)} <span class="note">(${money(x.rv)})</span>`:`${l} –`;
+ return`<details class="epf"${epfOpen?' open':''}><summary><b>Job profit</b><span class="arS">Projects ${pc(SP.rv?SP.p/SP.rv:null)} · Repairs ${pc(SR.rv?SR.p/SR.rv:null)} <span class="note">before commission</span></span></summary>
+ <div class="blstats"><div class="blst"><span>Project profit (before commission)</span><b>${SP.n?money(SP.p)+' · '+pc(SP.rv?SP.p/SP.rv:null):'–'}</b><small class="note">${SP.n} job${SP.n===1?'':'s'} · ${money(SP.rv)} revenue</small></div><div class="blst"><span>Repair profit (before commission)</span><b>${SR.n?money(SR.p)+' · '+pc(SR.rv?SR.p/SR.rv:null):'–'}</b><small class="note">${SR.n} job${SR.n===1?'':'s'} · ${money(SR.rv)} revenue</small></div></div>
  <div class="ctF"><label>Year won<select data-epf="yr"><option value="">All years</option>${yrs.map(y=>`<option${y===epfF.yr?' selected':''}>${y}</option>`).join('')}</select></label><label>Type<select data-epf="type"><option value="">Repairs and projects</option><option value="rep"${epfF.type==='rep'?' selected':''}>Repairs</option><option value="proj"${epfF.type==='proj'?' selected':''}>Projects</option></select></label></div>
  <p class="note" style="margin:4px 0 8px">Profit here is before commission. You see the commission only on your own jobs.</p>
  <div class="finT"><table class="jt fint pfT"><tr><th>Job</th><th>Estimator</th><th>Won</th><th>Revenue</th><th>Job cost</th><th>Gross profit</th><th>Overhead</th><th>Profit before commission</th><th>Margin</th><th>Your commission</th></tr>
@@ -4449,19 +4453,19 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // forecasting/profit/overall there could be an Estimators View i could switch on/off"). Owners only. While on (this window only, it turns
 // off when the app is closed) the app acts as an estimator: owner-only bids are gone everywhere, Commissions and Team are hidden, A/R
 // leaves out owner-only bids. Finances stays open but is worked out without owner-only bids, and its Profit card shows profit before
-// commission only. A gold bar on top says it is on, with a Turn off button.
+// commission only. 
 let evOn=false;try{evOn=sessionStorage.getItem('trg-ev')==='1'}catch(e){}
 function evReal(){try{return roleOf(roleIds())==='owner'}catch(e){return false}}
 function evActive(){return evOn&&evReal()}
 roleCur=(f=>function(){const r=f.apply(this,arguments);return r==='owner'&&evOn?'estimator':r})(roleCur);
 roleHideList=(f=>function(){let L=f.apply(this,arguments);if(evActive()){L=L.filter(k=>k!=='fin'&&k!=='ar');for(const k of['comm','team'])if(!L.includes(k))L.push(k)}return L})(roleHideList);
 function evSet(on){evOn=!!on;try{on?sessionStorage.setItem('trg-ev','1'):sessionStorage.removeItem('trg-ev')}catch(e){}try{roleApply()}catch(e){}evBar();
- try{if(typeof tab!=='undefined'&&tab==='fin')renderFin();else if(typeof tab!=='undefined'&&(tab==='projects'||!roleCan(tab)))setTab('projects');renderProjects()}catch(e){}toast(on?'Estimator view on':'Estimator view off')}
-function evBar(){let b=$('evBar');if(!evActive()){if(b)b.remove();document.body.classList.remove('evOn');return}
- if(!b){b=document.createElement('div');b.id='evBar';document.body.prepend(b)}document.body.classList.add('evOn');
- b.innerHTML='<b>Estimator view is on</b><span>Showing what estimators see. Owner-only bids and commissions are hidden.</span><button type="button" id="evOff">Turn off</button>';$('evOff').onclick=()=>evSet(false)}
-function evBtn(){const a=$('estMgr');if(!a)return;let b=$('evBtn');if(!evReal()){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='evBtn';b.type='button';a.after(b);b.onclick=()=>evSet(!evOn)}
- b.textContent=evOn?'Estimator view: on':'Estimator view';b.classList.toggle('pri',evOn);b.title='Show the app the way an estimator sees it, for screen sharing'}
+ try{if(typeof tab!=='undefined'&&tab==='fin')renderFin();else if(typeof tab!=='undefined'&&(tab==='projects'||!roleCan(tab)))setTab('projects');renderProjects()}catch(e){}toast(on?'View switched':'View switched back')}
+// Joe, Dec 23 2026 (screenshot): a gold bar gives it away on a shared screen. So nothing on screen says it's on: the switch is a small
+// "Switch view" link in the Bids page footer (next to "Signed in as … · role", which then reads Estimator), plus Ctrl+Shift+E on a PC.
+function evBar(){const b=$('evBar');if(b)b.remove();document.body.classList.toggle('evOn',evActive())}
+function evBtn(){const o=$('evBtn');if(o&&o.tagName==='BUTTON')o.remove();const w=$('whoLine');if(!w||!evReal())return;let a=$('evLink');if(!a||!w.contains(a)){a=document.createElement('a');a.id='evLink';a.href='#';a.textContent='Switch view';a.style.cssText='margin-left:8px;color:inherit';a.onclick=e=>{e.preventDefault();evSet(!evOn)};w.appendChild(document.createTextNode(' · '));w.appendChild(a)}}
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&(e.key==='E'||e.key==='e')&&evReal()){e.preventDefault();evSet(!evOn)}});
 renderProjects=(f=>function(){const r=f.apply(this,arguments);try{evBtn();evBar()}catch(e){}return r})(renderProjects);
 renderFin=(f=>function(){if(!evActive())return f.apply(this,arguments);const sv=projects;let r;try{const o={};for(const [k,p] of Object.entries(sv||{}))if(bsVis(p))o[k]=p;projects=o;r=f.apply(this,arguments);
   const pb=$('pfBox');if(pb){epfOpen=true;pb.innerHTML=epfHTML().replace('<details class="epf"','<details class="epf" open');pb.querySelectorAll('select[data-epf]').forEach(s=>s.onchange=()=>{epfF[s.dataset.epf]=s.value;renderFin()})}}finally{projects=sv}return r})(renderFin);
