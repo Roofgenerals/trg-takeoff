@@ -225,9 +225,15 @@ async function upload(rel,text){const sl=rel.lastIndexOf('/'),sub=sl>0?rel.slice
 /* write queue: latest content per path, one upload at a time, merged while typing */
 function enqueue(rel,op){const prev=Q.get(rel);op.base=prev&&prev.base!==undefined?prev.base:C.sz[rel];op.off=!!(offline||(prev&&prev.off));Q.set(rel,op);snap(300);if(offline)offMsg();else kick()}
 let kT=0;function kick(d=2500){clearTimeout(kT);kT=setTimeout(drain,d)}
-async function drain(){if(busy||!Q.size||!ready)return;if(offline){offMsg();return}busy=true;say('Saving to OneDrive…');try{while(Q.size){const[rel,op]=Q.entries().next().value;Q.delete(rel);try{if(op.del){const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.trash){await upload('deleted/'+op.trash,op.t);const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.bin){const sl=rel.lastIndexOf('/'),parent=await folder(rel.slice(0,sl));const id=await BK.put(parent,rel.slice(sl+1),op.bin);if(id)C.id[rel]=id}else{if(op.off&&/^projects\//.test(rel))await guard(rel,op);await upload(rel,op.t)}lastErr='';snap(300)}
-  catch(e){if(!Q.has(rel))Q.set(rel,op);snap(300);if(isNet(e)){goOffline();busy=false;return}lastErr=e&&e.code||'error';const t=BK.errText(e)||('Could not save to OneDrive'+(e&&e.message?': '+e.message:'')+'.');say(t+' Your changes are kept on this device until it works.','Retry',()=>{say('Saving to OneDrive…');busy=false;drain()});busy=false;return}}
-  say('');}finally{busy=false}if(Q.size)kick(500)}
+/* v2.46.2: a save that never answers (iOS can leave a request hanging after the app was in the background) used to leave
+   "Saving to OneDrive…" up forever with nothing else saved. Each step now has a time limit; a timed-out step is queued again. */
+let busyAt=0,dGen=0;const DTO=e=>{if(window.__trgDTO)return window.__trgDTO;const n=(e&&(e.t||e.bin))?((e.t&&e.t.length)||(e.bin&&(e.bin.byteLength||e.bin.size))||0):0;return 90e3+n/20}
+function withTO(pr,ms){return new Promise((res,rej)=>{const t=setTimeout(()=>{const e=new Error('OneDrive did not answer');e.code='timeout';rej(e)},ms);pr.then(v=>{clearTimeout(t);res(v)},x=>{clearTimeout(t);rej(x)})})}
+async function drain(){if(busy||!Q.size||!ready)return;if(offline){offMsg();return}busy=true;busyAt=Date.now();const g=++dGen;say('Saving to OneDrive…');try{while(Q.size){if(g!==dGen)return;let ent=null;for(const x of Q.entries())if(!x[1].bin){ent=x;break}const[rel,op]=ent||Q.entries().next().value;Q.delete(rel);/* bid and data files go before PDFs/photos, so one slow upload can't hold up the bids */try{await withTO((async()=>{if(op.del){const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.trash){await upload('deleted/'+op.trash,op.t);const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.bin){const sl=rel.lastIndexOf('/'),parent=await folder(rel.slice(0,sl));const id=await BK.put(parent,rel.slice(sl+1),op.bin);if(id)C.id[rel]=id}else{if(op.off&&/^projects\//.test(rel))await guard(rel,op);await upload(rel,op.t)}})(),DTO(op));if(g!==dGen)return;busyAt=Date.now();lastErr='';snap(300)}
+  catch(e){if(g!==dGen)return;if(!Q.has(rel))Q.set(rel,op);snap(300);if(e&&e.code==='timeout'){busy=false;say('OneDrive is slow to answer. Trying again…');kick(4000);return}if(isNet(e)){goOffline();busy=false;return}lastErr=e&&e.code||'error';const t=BK.errText(e)||('Could not save to OneDrive'+(e&&e.message?': '+e.message:'')+'.');say(t+' Your changes are kept on this device until it works.','Retry',()=>{say('Saving to OneDrive…');busy=false;drain()});busy=false;return}}
+  say('');}finally{if(g===dGen)busy=false}if(g===dGen&&Q.size)kick(500)}
+/* watchdog: if a save step is stuck past its limit anyway, start over */
+setInterval(()=>{if(busy&&busyAt&&Date.now()-busyAt>240e3){dGen++;busy=false;kick(200)}},20e3);
 /* a bid changed offline: if someone also saved it on OneDrive meanwhile, keep their copy in Deleted bids (restorable) before ours replaces it */
 async function guard(rel,op){const sl=rel.lastIndexOf('/'),sub=rel.slice(0,sl),name=rel.slice(sl+1);if(!F[sub])return;const f=(await BK.listId(F[sub])).find(x=>!x.folder&&x.n===name);if(!f||op.base===undefined||f.size===op.base)return;
  const theirs=await BK.readId(f.id);if(theirs===op.t)return;const d=new Date(),p=n=>String(n).padStart(2,'0'),n=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_conflict_`+name;
@@ -244,7 +250,7 @@ async function refresh(){if(refreshing||!ready||document.hidden||offline)return;
    for(const rel of Object.keys(C.t))if(rel.startsWith(sub+'/')&&!seen.has(rel)&&!Q.has(rel)){delete C.t[rel];delete C.m[rel];delete C.id[rel]}}
   if(!lastErr&&!Q.size)say('');snap()}catch(e){if(isNet(e)){goOffline()}else{const t=BK.errText(e);if(t)say(t)}}finally{refreshing=false}}
 function sched(){clearInterval(rT);rT=setInterval(refresh,45000)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();if(Q.size)kick(300)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(busy&&busyAt&&Date.now()-busyAt>45e3){dGen++;busy=false}refresh();if(Q.size)kick(300)}});
 /* the synchronous bridge the app expects (same shape as the exe's) */
 const known=rel=>C.t[rel]!==undefined;
 window.trgFS={
@@ -648,7 +654,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.46.1</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.46.2</div><div hidden></div>
 </section>
 
 <style>
@@ -4848,6 +4854,23 @@ sgPoll=(f=>async function(force){const n=await f.apply(this,arguments);
  try{for(const p of Object.values(projects||{}).map(x=>P&&P.id===x.id?P:x))for(const e of(p.esign||[]))
   if((e.status==='signed'||e.status==='declined')&&(e.ntf==='wait'||(e.status==='declined'&&!e.ntf))){if(await sgNotify(p,e,null))qbSave(p)}}catch(x){}
  return n})(sgPoll);
+
+// v2.46.2: the device that sends a document for e-signature keeps its own copy of the signing record
+// (localStorage trg-sg-mine). If the job's save never reached OneDrive (or another copy saved over it),
+// the record is put back on the job before the next check, so the signature is still picked up.
+const SG_BK='trg-sg-mine';
+function sgBkGet(){try{return JSON.parse(localStorage.getItem(SG_BK)||'[]')}catch(e){return[]}}
+function sgBkSet(a){try{localStorage.setItem(SG_BK,JSON.stringify(a.slice(-200)))}catch(e){}}
+sgGo=(f=>async function(o){const pid=P&&P.id,ok=await f.apply(this,arguments);try{if(ok&&pid){const p=(P&&P.id===pid)?P:(projects||{})[pid];const e=p&&(p.esign||[]).slice(-1)[0];
+ if(e&&e.status==='open'){const a=sgBkGet().filter(x=>x.e.t!==e.t);a.push({pid,e:clone(e)});sgBkSet(a)}}}catch(x){}return ok})(sgGo);
+function sgBkMend(){const a=sgBkGet();if(!a.length)return;const keep=[],old=Date.now()-180*864e5;let n=0;
+ for(const x of a){const p=(P&&P.id===x.pid)?P:(projects||{})[x.pid];if(!p){if(Date.parse(x.e.sentAt)>old)keep.push(x);continue}
+  const L=p.esign||(p.esign=[]),cur=L.find(e=>e.t===x.e.t);
+  if(!cur){if(x.e.ref&&x.e.status==='open'){for(const e of L)if(e.status==='open'&&e.ref&&e.ref.type===x.e.ref.type&&(e.ref.id||'')===(x.e.ref.id||'')&&Date.parse(e.sentAt)<Date.parse(x.e.sentAt))e.status='void';
+    L.push(clone(x.e));n++;keep.push(x);if(P&&P.id===p.id)changed();else qbSave(p)}}
+  else if(cur.status==='open'&&Date.parse(x.e.sentAt)>old)keep.push(x)}
+ sgBkSet(keep);if(n)try{sgDecorate()}catch(e){}return n}
+sgPoll=(f=>async function(force){try{sgBkMend()}catch(x){}return f.apply(this,arguments)})(sgPoll);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
