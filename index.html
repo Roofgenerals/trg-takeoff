@@ -648,7 +648,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.44.2</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.45.0</div><div hidden></div>
 </section>
 
 <style>
@@ -4665,6 +4665,23 @@ async function imGo(o){const f=imOpen.read(),L=s=>String(s||'').split(/[,;]\s*/)
 function imSignIn(M){dialog('Sign in with Microsoft','<p style="margin:0">To send from your Outlook, sign in once with your Roof Generals Microsoft account. When you come back, click ✉ Email on the invoice again.</p>',()=>M.signIn(),'Sign in')}
 // route invoice PDFs from the ✉ Email button to the invoice email; everything else keeps the general email dialog
 mailOpen=(f=>function(filename,blob,m){if(P&&imLast&&imLast.pid===P.id&&Date.now()-imLast.t<60000&&/Invoice/i.test(filename)){const v=imLast.v;imLast=null;return imOpen(filename,blob,v)}return f.apply(this,arguments)})(mailOpen);
+
+// ---- v2.45 Job PDFs also go into the job's Documents (Joe, Dec 24 2026: "when I create a job pdf ... it should save into the projects documents as well").
+// Any .pdf / .xlsx / .csv whose name starts with the open job's name is kept in P.docs; making it again replaces the copy with the same name (no pile-up).
+setTimeout(()=>{try{if(!DOCC.includes('Billing'))DOCC.splice(DOCC.indexOf('Photos'),0,'Work orders','Billing')}catch(e){}},0); // DOCC is declared later in the script
+function docAutoCat(n){n=n.toLowerCase();
+ if(/invoice|pay application|statement/.test(n))return'Billing';
+ if(/work order|production|daily log|material order|\bpo\b/.test(n))return'Work orders';
+ if(/report|survey|inspection|tapered layout|estimate|visit/.test(n))return'Reports';
+ if(/proposal|change order|warranty|agreement|approval form|contract/.test(n))return'Contracts';
+ return'Other'}
+async function docAutoKeep(p,name,blob){if(!p||!(blob instanceof Blob))return;if(!Array.isArray(p.docs))p.docs=[];
+ let d=p.docs.find(x=>x.name===name&&!x.plan);const id=d?d.id:'doc_'+uid();const ty=blob.type||(/\.pdf$/i.test(name)?'application/pdf':/\.xlsx$/i.test(name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv');let ok;try{ok=await PDB.put(id,new Blob([blob],{type:ty}))}catch(e){ok=false}
+ if(ok===false){toast('Could not keep '+name+' in Documents');return}
+ if(d)Object.assign(d,{size:blob.size,ts:Date.now(),type:ty});else p.docs.push({id,name,cat:docAutoCat(name),type:ty,size:blob.size,ts:Date.now(),auto:1});
+ if(P===p){changed();try{renderDocs()}catch(e){}}}
+save=(f=>async function(name,data){try{if(P&&typeof name==='string'&&/\.(pdf|xlsx|csv)$/i.test(name)&&(data instanceof Blob||typeof data==='string')&&name.startsWith(fname(P.name)+' '))await docAutoKeep(P,name,data instanceof Blob?data:new Blob([data],{type:'text/csv'}))}catch(e){}
+ return f.apply(this,arguments)})(save);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
