@@ -656,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.50.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.50.1</div><div hidden></div>
 </section>
 
 <style>
@@ -5418,6 +5418,23 @@ const _neQB=qbCard;qbCard=function(){const out=_neQB.apply(this,arguments);try{c
 (function(){const s=document.createElement('style');s.textContent=`.neBox{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
 .neBox input{width:20px;min-height:20px;margin-top:2px;accent-color:var(--gold);flex:none}.neBox small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .qbNameL{display:block;margin-top:10px}.qbNameL input{display:block;width:100%;margin-top:4px}.qbNameL small{display:block;margin-top:4px}`;document.head.appendChild(s)})();
+
+// ---- v2.50.1 (Joe, Dec 25 2026: "Where is the base bid" on a won job on his phone).
+// 1) The phone More sheet never had Takeoff / Estimate / Proposal (they used to live on the bottom bar). Won, repair and service jobs
+//    swap the bar, so those screens were unreachable on the phone. They are now added to the sheet and shown whenever not on the bar.
+// 2) "Contract price" box on Job & changes (owner/office) edits the same number as Proposal › Base bid.
+const _fpMore=flowPhone;flowPhone=function(p){try{const sh=document.querySelector('#pmore .pm-in');if(sh&&!sh.querySelector('[data-pt="proposal"]')){const first=sh.firstElementChild;
+  [['takeoff','Takeoff'],['estimate','Estimate'],['proposal','Proposal']].forEach(([t,n])=>{const b=document.createElement('button');b.dataset.pt=t;b.textContent=n;sh.insertBefore(b,first)})}}catch(e){}
+ return _fpMore.apply(this,arguments)};
+const _cpRJN=renderJobNums;renderJobNums=function(){const out=_cpRJN.apply(this,arguments);try{cpBox()}catch(e){}return out};
+function cpBox(){if(!P||tab!=='job')return;const tot=$('jbTot');if(!tot)return;let own=false;try{own=['owner','office'].includes(roleCur())}catch(e){}
+ let b=$('cpBox');if(!own){if(b)b.remove();return}
+ if(!b){b=document.createElement('label');b.id='cpBox';b.className='cpBox';tot.parentNode.insertBefore(b,tot)}
+ if(b.contains(document.activeElement))return;const r=compute(P),pr=P.prop||{},cur=+pr.base||0,est=Math.ceil((r.total||0)/100)*100;
+ b.innerHTML=`<span><b>Contract price</b><small>What the job sold for. Same as Proposal › Base bid.${est&&est!==cur?' Estimate total: '+money(r.total)+'.':''}</small></span><input id="cpIn" type="number" inputmode="decimal" min="0" step="1" value="${cur||''}" placeholder="${est||''}" aria-label="Contract price">`;
+ $('cpIn').onchange=e=>{const v=Math.round(+e.target.value||0);if(!(v>0)){toast('Enter the contract price');e.target.value=cur||'';return}ensureProp().base=v;changed();renderJob();toast('Contract price set to '+money(v))}}
+(function(){const s=document.createElement('style');s.textContent=`.cpBox{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:12px;border:1px solid var(--gold);border-radius:10px;background:var(--panel)}
+.cpBox span{flex:1;min-width:0}.cpBox small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.cpBox input{width:140px!important;flex:none;font-size:17px;text-align:right}`;document.head.appendChild(s)})();
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
