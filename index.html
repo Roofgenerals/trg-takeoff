@@ -656,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.2</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.3</div><div hidden></div>
 </section>
 
 <style>
@@ -4239,7 +4239,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 const pfF={yr:'',type:'',est:''};
 function pfRow(p){if(!p||p.status!=='Won')return null;const rep=rcIsRep(p),c=p.comm||{};let rev=0,cost=0,src='',sv=P;
  try{P=p;if(p.past)rev=+((p.prop||{}).base)||0;else if(rep)rev=rcInfo(p).amt;else{const s=jobSum(p,compute(p));rev=s.contract;if(s.act>0){cost=s.act;src='actual'}else{const r=compute(p);cost=r.cost+s.coCost;src='estimate'}}
-  if(rep&&!p.past){const act=((p.jcost||{}).costs||[]).reduce((s,x)=>s+(+x.amt||0),0);if(act>0){cost=act;src='actual'}}}catch(e){}finally{P=sv}
+  if(rep||p.past){const act=((p.jcost||{}).costs||[]).reduce((s,x)=>s+(+x.amt||0),0);if(act>0){cost=act;src='actual'}}}catch(e){}finally{P=sv}
  if(c.cost!==undefined&&c.cost!==''&&c.cost!==null){cost=+c.cost;src=(c.lines||[]).length?'line items':'entered'}
  const need=!src;const ohPct=c.ohPct!==undefined&&c.ohPct!==''&&c.ohPct!==null?+c.ohPct:+(p.oh||0),oh=need?0:cost*ohPct/100;
  let cm=0;try{const r=commRow(p);if(r&&!r.need)cm=r.amt}catch(e){}
@@ -5037,6 +5037,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
  const x=inDlg?(scDlgL||[]).find(z=>z.id===cid):scCosts(p).find(z=>z.id===cid);if(!x)return;
  if(b.dataset.scx){x.att=(x.att||[]).filter(z=>z!==did);if(!x.att.length)delete x.att;if(inDlg){b.closest('.scAtt').outerHTML=scAttHTML(p,x,key)}else{changed();renderJC()}return}
  const n=await scAttach(p,x);if(!n)return;if(inDlg){const w=document.querySelector(`#clBox [data-sca="${CSS.escape(key)}"]`);if(w)w.closest('.scAtt').outerHTML=scAttHTML(p,x,key);scSave(p)}else{changed();renderJC()}},true);
+
+// ---- v2.47.3 fixes found by the real-data audit
+// Finished jobs (entered after the fact) have a short proposal record {type, base}; fill the missing proposal fields so the Proposal tab opens.
+ensureProp=(f=>function(){const pr=f.apply(this,arguments);try{const d=propDefaults();for(const k of Object.keys(d))if(pr[k]===undefined)pr[k]=d[k]}catch(e){}return pr})(ensureProp);
+renderProposal=(f=>function(){try{if(P&&P.prop)ensureProp()}catch(e){}return f.apply(this,arguments)})(renderProposal);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
