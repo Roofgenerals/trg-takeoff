@@ -656,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.49.2</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.50.0</div><div hidden></div>
 </section>
 
 <style>
@@ -5393,6 +5393,31 @@ function qbHideSync(){try{document.body.classList.toggle('noqb',!['owner','offic
 (function(){const st=document.createElement('style');st.textContent='body.noqb #qbJob,body.noqb #qbAll,body.noqb #qbCard{display:none!important}';document.head.appendChild(st)})();
 const _qbhST=setTab;setTab=function(){const r=_qbhST.apply(this,arguments);qbHideSync();return r};
 document.addEventListener('DOMContentLoaded',qbHideSync);setTimeout(qbHideSync,0);setInterval(qbHideSync,5000);
+
+// ---- v2.50.0 (Joe, Dec 25 2026, 20010 Hamberg: sold in JobNimbus, 50% already billed and paid there, now run in TRG).
+// 1) "Track actual costs only" per job (P.jcost.noEst): Job & changes, profit and commissions ignore the estimate's costs on that job,
+//    so hand-entered costs aren't compared with an estimate that doesn't match what was sold. The takeoff and estimate stay as they were.
+// 2) Per-job QuickBooks customer (P.qbName): invoices for that job go to that exact QuickBooks customer, e.g. a sub-customer
+//    "Pinnacle - 20010 Hamberg". Blank = the job's customer as before. Owner/office only (on the QuickBooks card).
+function noEstOn(p){return!!(p&&p.jcost&&p.jcost.noEst)}
+function noEstR(p,r){return noEstOn(p)&&r?{...r,cost:0,oh:0,cats:(r.cats||[]).map(c=>({...c,cost:0}))}:r}
+function noEstWith(p,fn){if(!noEstOn(p))return fn();const sv=compute;compute=function(q){const r=sv.apply(this,arguments);return noEstR(q||P,r)};try{return fn()}finally{compute=sv}}
+const _neJS=jobSum;jobSum=function(p,r){return _neJS.call(this,p,noEstR(p,r))};
+const _neRJN=renderJobNums;renderJobNums=function(){const a=arguments,t=this;const out=noEstWith(P,()=>_neRJN.apply(t,a));try{neBox()}catch(e){}return out};
+const _nePF=pfRow;pfRow=function(p){const a=arguments,t=this;return noEstWith(p,()=>_nePF.apply(t,a))};
+if(typeof commRow==='function'){const _neCR=commRow;commRow=function(p){const a=arguments,t=this;return noEstWith(p,()=>_neCR.apply(t,a))}}
+function neBox(){if(!P||tab!=='job')return;const tot=$('jbTot');if(!tot)return;let b=$('neBox');
+ if(!b){b=document.createElement('label');b.id='neBox';b.className='neBox';tot.parentNode.insertBefore(b,tot.nextSibling)}
+ const on=noEstOn(P),own=(()=>{try{return['owner','office'].includes(roleCur())}catch(e){return false}})();if(!own&&!on){b.remove();return}b.innerHTML=`<input type="checkbox" id="neChk"${on?' checked':''}${own?'':' disabled'}><span><b>Track actual costs only</b><small>${on?'The estimate is ignored on this job: profit comes from the costs you enter.':'Turn on when the estimate doesn\'t match what was sold (e.g. a job brought in from another program).'}</small></span>`;
+ $('neChk').onchange=e=>{ensureJob().noEst=e.target.checked||undefined;if(!e.target.checked)delete P.jcost.noEst;changed();renderJob();toast(e.target.checked?'Tracking actual costs only on this job':'Estimate costs back on')}}
+// QuickBooks customer per job
+const _neQC=qbCust;qbCust=function(p){const c=_neQC.apply(this,arguments);if(p&&p.qbName&&String(p.qbName).trim())c.name=String(p.qbName).trim();return c};
+const _neQB=qbCard;qbCard=function(){const out=_neQB.apply(this,arguments);try{const c=$('qbCard');if(c&&P&&!c.querySelector('#qbName')){const d=document.createElement('label');d.className='qbNameL';
+  d.innerHTML=`QuickBooks customer for this job<input id="qbName" value="${esc(P.qbName||'')}" placeholder="${esc(_neQC(P).name)}"><small class="note">Leave blank to use the job's customer. To bill a QuickBooks sub-customer, type its name exactly, e.g. Pinnacle - 20010 Hamberg.</small>`;c.appendChild(d);
+  $('qbName').onchange=e=>{const v=e.target.value.trim();if(v)P.qbName=v;else delete P.qbName;changed();toast(v?'Invoices for this job go to '+v+' in QuickBooks':'Using the job\'s customer in QuickBooks')}}}catch(e){}return out};
+(function(){const s=document.createElement('style');s.textContent=`.neBox{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
+.neBox input{width:20px;min-height:20px;margin-top:2px;accent-color:var(--gold);flex:none}.neBox small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.qbNameL{display:block;margin-top:10px}.qbNameL input{display:block;width:100%;margin-top:4px}.qbNameL small{display:block;margin-top:4px}`;document.head.appendChild(s)})();
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
