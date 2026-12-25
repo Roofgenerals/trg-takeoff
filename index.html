@@ -656,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.48.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.49.0</div><div hidden></div>
 </section>
 
 <style>
@@ -5212,6 +5212,111 @@ renderProjects=(f=>function(){const out=f.apply(this,arguments);try{if(!document
   body.ptools #crwTop{display:inline-flex}
   #dueStrip{padding:6px 8px!important;margin-bottom:8px!important}
  }`;document.head.appendChild(s)})();
+
+// ---- v2.50.0 flow change 5 (Joe picked it Dec 25 2026)
+// Estimate: extra-cost lines still at $0 fold behind "Show N unused lines"; the Estimate "Job costs" card is renamed
+// "Other bid costs" so it isn't mixed up with the real costs in Job & changes; on the phone each line takes two rows, not three.
+const flowTouched=new WeakSet();
+renderExtras=(f=>function(){const out=f.apply(this,arguments);try{flowFoldEx()}catch(e){}return out})(renderExtras);
+function flowFoldEx(){if(!P)return;['extras','tools'].forEach(id=>{const box=$(id);if(!box)return;const card=box.closest('.card');if(!card)return;let n=0;if((typeof flowTestFlat==='function'&&flowTestFlat())&&!card.dataset.ff){card.dataset.ff=1;card.classList.add('exShowAll')}
+ box.querySelectorAll('.exj[data-i]').forEach(r=>{const x=(P.extras||[])[+r.dataset.i];let z=false;try{z=x&&!flowTouched.has(x)&&String(x.d||'').trim()!==''&&!(+exTotal(x))}catch(e){}r.classList.toggle('exUnused',!!z);if(z)n++});
+ let l=card.querySelector('.exMoreL');if(!l){l=document.createElement('button');l.type='button';l.className='exMoreL';box.after(l);l.onclick=()=>{card.classList.toggle('exShowAll');flowFoldEx()}}
+ l.hidden=!n;l.textContent=card.classList.contains('exShowAll')?`Hide ${n} unused line${n>1?'s':''} ▴`:`Show ${n} unused line${n>1?'s':''} ▾`})}
+(()=>{
+ // a line someone adds or edits stays in view even while it is still $0
+ const mark=e=>{const r=e.target.closest&&e.target.closest('.exj[data-i]');if(r&&P&&P.extras){const x=P.extras[+r.dataset.i];if(x)flowTouched.add(x)}};
+ ['extras','tools'].forEach(id=>{const b=$(id);if(b){b.addEventListener('input',mark,true);b.addEventListener('focusin',mark,true)}});
+ ['addExtra','addTool'].forEach(id=>{const b=$(id);if(b)b.addEventListener('click',()=>{setTimeout(()=>{try{const x=(P.extras||[]).slice(-1)[0];if(x)flowTouched.add(x);flowFoldEx()}catch(e){}},0)})});
+ const ex=$('extras'),card=ex&&ex.closest('.card'),h=card&&card.querySelector('h3');
+ if(h&&h.firstChild&&h.firstChild.nodeType===3&&/Job costs/.test(h.firstChild.nodeValue)){h.firstChild.nodeValue='Other bid costs ';const s=document.createElement('p');s.className='note';s.style.margin='0 0 6px';s.textContent='Permit, mobilization, crane, dumpsters, bond, travel and the like. Real costs after you win go in Job & changes.';h.after(s)}
+ const st=document.createElement('style');st.id='flow3Css';st.textContent=`
+ .card:not(.exShowAll) .exj.exUnused{display:none}
+ .exMoreL{background:transparent;border:0;color:var(--gold2);font-weight:700;padding:6px 0;text-align:left;justify-self:start}
+ @media(max-width:700px){
+  .exj:not(.exh){grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,.8fr) minmax(0,1fr) 72px 34px!important;row-gap:6px}
+  .exj:not(.exh) input[data-x=d]{grid-row:1;grid-column:1/5!important}
+  .exj:not(.exh) .t{grid-row:1;grid-column:5}
+  .exj:not(.exh) [data-x=del]{grid-row:1;grid-column:6}
+  .exj:not(.exh) [data-x=cat]{grid-row:2;grid-column:1}
+  .exj:not(.exh) [data-x=q]{grid-row:2;grid-column:2}
+  .exj:not(.exh) [data-x=u]{grid-row:2;grid-column:3}
+  .exj:not(.exh) [data-x=uc]{grid-row:2;grid-column:4/7}
+  #extras .exj,#tools .exj{padding-bottom:8px;border-bottom:1px solid var(--line)}
+ }`;document.head.appendChild(st);
+})();
+
+// ---- v2.51.0 flow changes 6 and 7 + extras (d) (e) (f) (Joe picked them Dec 25 2026)
+// 6. Company & terms (logo, name, address, terms text) moves to Team › Company settings; the per-job
+//    "Clarifications & commercial terms" card starts folded ("Using company defaults").
+// e. "Unit prices" and "Bidding to more than one GC?" fold too, with a one-line summary.
+// 7 + d. Notes: the bottom card no longer repeats the customer or the estimator (the top Customer card
+//    and the "Assigned to" row already have them); it is now "Job details".
+// f. Phone header just says "Saved" instead of a cut-off "Saved to TRG Takeoff Data f…".
+function flowFold(card,id){if(!card||card.querySelector(':scope>details.flowFold'))return null;const h=card.querySelector(':scope>h3');const d=document.createElement('details');d.className='flowFold';d.id=id;d.open=(typeof flowTestFlat==='function'&&flowTestFlat());
+ const s=document.createElement('summary');s.innerHTML='<span class="ffT"></span><b class="ffE">Edit ▾</b>';d.appendChild(s);
+ [...card.childNodes].forEach(n=>{if(n!==h)d.appendChild(n)});card.appendChild(d);d.addEventListener('toggle',()=>{s.querySelector('.ffE').textContent=d.open?'Close ▴':d.dataset.e||'Edit ▾'});return d}
+function flowFoldSum(){try{
+ const c=$('ffClar');if(c){const n=[...c.querySelectorAll('[data-pr]')].filter(f=>f.type==='checkbox'?false:String(f.value||'').trim()!=='').length;c.querySelector('.ffT').textContent=n?`${n} item${n>1?'s':''} set for this job`:'Using company defaults';c.dataset.e='Edit for this job ▾';if(!c.open)c.querySelector('.ffE').textContent=c.dataset.e}
+ const u=$('ffUnits');if(u){const on=$('pr-units')&&$('pr-units').checked;u.querySelector('.ffT').textContent=on?'Printed on this proposal':'Not printed on this proposal';u.dataset.e=on?'Edit ▾':'Turn on ▾';if(!u.open)u.querySelector('.ffE').textContent=u.dataset.e}
+ const g=$('ffGcs');if(g){const k=P&&P.prop&&Array.isArray(P.prop.gcs)?P.prop.gcs.length:0;g.querySelector('.ffT').textContent=k?`${k} other GC${k>1?'s':''} listed`:'Only one GC on this bid';g.dataset.e=k?'Edit ▾':'Add GCs ▾';if(!g.open)g.querySelector('.ffE').textContent=g.dataset.e}
+}catch(e){}}
+renderProposal=(f=>function(){const out=f.apply(this,arguments);flowFoldSum();return out})(renderProposal);
+(()=>{
+ const cardOf=sel=>{const e=document.querySelector(sel);return e&&e.closest('.card')};
+ // fold the three proposal cards
+ const clar=[...document.querySelectorAll('#v-proposal .card>h3')].find(h=>/^Clarifications/.test(h.textContent.trim()));if(clar)flowFold(clar.parentNode,'ffClar');
+ flowFold(cardOf('#pr-units'),'ffUnits');flowFold(cardOf('#gcs'),'ffGcs');
+ ['ffClar','ffUnits','ffGcs'].forEach(id=>{const d=$(id);if(d)d.addEventListener('input',()=>setTimeout(flowFoldSum,0))});
+ // move Company & terms to Team › Company settings
+ const co=[...document.querySelectorAll('#v-proposal .card>h3')].find(h=>/^Company/.test(h.textContent.trim()));const team=$('v-team');
+ if(co&&team&&!(typeof flowTestFlat==='function'&&flowTestFlat())){const card=co.parentNode;co.textContent='Company settings';const n=card.querySelector('.note');if(n)n.textContent='Shared by the whole team. Used on every proposal, invoice and change order.';card.id='coSet';team.appendChild(card);
+  const p=document.createElement('p');p.className='note';p.id='coSetNote';p.style.margin='0';p.innerHTML='Company name, logo, address and terms are in <a href="#" id="coSetLink">Team › Company settings</a>.';const cr=$('prPdf')&&$('prPdf').closest('.card');if(cr)cr.appendChild(p);
+  document.addEventListener('click',e=>{if(e.target.id==='coSetLink'){e.preventDefault();setTab('team');setTimeout(()=>{const c=$('coSet');if(c)c.scrollIntoView({block:'start'})},50)}})}
+ const fill=()=>{document.querySelectorAll('#coSet [data-br]').forEach(f=>{if(document.activeElement!==f)f.value=BRAND[f.dataset.br]??''});try{renderLogo()}catch(e){}try{$('folderFld').hidden=!(desk&&desk.fs)}catch(e){}};
+ const _st=setTab;setTab=function(t){const r=_st.apply(this,arguments);if(t==='team')fill();return r};
+ // Notes: the bottom card stops repeating the customer and the estimator
+ const nc=document.querySelector('#v-notes [data-nf="client"]');const ncard=nc&&nc.closest('.card');
+ if(ncard){const h=ncard.querySelector('h3');if(h)h.textContent='Job details';ncard.classList.add('ntJobDet')}
+ // phone header
+ setStatus=(f=>function(t){f.apply(this,arguments);try{const s=$('status');if(s){s.title=t;s.dataset.short=/^Saved to /.test(t)?'Saved':''}}catch(e){}})(setStatus);
+ const st=document.createElement('style');st.id='flow4Css';st.textContent=`
+ details.flowFold>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--gold);border-radius:8px;padding:10px 12px;cursor:pointer;list-style:none}
+ details.flowFold>summary::-webkit-details-marker{display:none}
+ details.flowFold>summary .ffE{color:var(--gold2);white-space:nowrap}
+ details.flowFold[open]>summary{margin-bottom:10px}
+ details.flowFold{display:grid;gap:8px}
+ body:not(.flowflat):has(#cuLine) .ntJobDet label:has([data-nf="client"]){display:none}
+ body:not(.flowflat):has(#bsAsg) .ntJobDet label:has(#ntEst){display:none}
+ @media(max-width:760px){#status[data-short="Saved"]{font-size:0}#status[data-short="Saved"]::after{content:"Saved";font-size:12px}}
+ `;document.head.appendChild(st);
+ setTimeout(flowFoldSum,0);
+})();
+
+// ---- v2.52.0 extras (b) and (c) (Joe picked them Dec 25 2026)
+// b. Phone Takeoff: a job with 2 or more roof areas opens with each area folded to one line (tap to open; "Expand all" is there).
+// c. Team: "Add a person" and "What each role can see" fold; on the phone each person is one line (role and crew show when you tap Edit).
+let flowAddOpen=false,flowRolesOpen=false;
+openProject=(f=>function(id){const r=f.apply(this,arguments);try{if(P&&P.id===id&&!(typeof flowTestFlat==='function'&&flowTestFlat())&&matchMedia('(max-width:760px)').matches&&(P.areas||[]).length>=2){P.areas.forEach(a=>FOLD.add(a.id));if(tab==='takeoff')renderSide()}}catch(e){}return r})(openProject);
+renderTeam=(f=>function(){const out=f.apply(this,arguments);try{const el=$('teamBody');if(!el)return out;
+ const cards=[...el.querySelectorAll('.card')];
+ const fold=(card,txt,get,set)=>{if(!card||card.querySelector(':scope>details.flowFold'))return;const h=card.querySelector(':scope>h3');const d=document.createElement('details');d.className='flowFold';d.open=get()||(typeof flowTestFlat==='function'&&flowTestFlat());
+  const s=document.createElement('summary');s.innerHTML=`<span class="ffT">${txt}</span><b class="ffE">${d.open?'Close ▴':'Open ▾'}</b>`;d.appendChild(s);[...card.childNodes].forEach(n=>{if(n!==h)d.appendChild(n)});card.appendChild(d);
+  d.addEventListener('toggle',()=>{set(d.open);s.querySelector('.ffE').textContent=d.open?'Close ▴':'Open ▾'})};
+ fold(cards.find(c=>/^Add a person/.test((c.querySelector('h3')||{}).textContent||'')),'Add someone who uses TRG Takeoff',()=>flowAddOpen,v=>flowAddOpen=v);
+ fold(cards.find(c=>/^What each role/.test((c.querySelector('h3')||{}).textContent||'')),'Owner sees everything. Open to change what estimators, office and crews see.',()=>flowRolesOpen,v=>flowRolesOpen=v);
+ el.querySelectorAll('.tmP').forEach(p=>{p.classList.toggle('flowOp',!!p.querySelector('.tmMore'));const w=p.querySelector('.tmWho');if(!w||w.querySelector('.tmSum'))return;
+  const r=p.querySelector('[data-tm="role"]'),c=p.querySelector('[data-tm="crew"]'),t=x=>x&&x.selectedIndex>=0?x.options[x.selectedIndex].text:'';
+  const s=document.createElement('small');s.className='tmSum';s.textContent=[t(r),t(c)].filter(Boolean).join(' · ');w.appendChild(s)})}catch(e){}return out})(renderTeam);
+(()=>{const st=document.createElement('style');st.id='flow5Css';st.textContent=`
+ .tmSum{display:none}
+ @media(max-width:760px){
+  body:not(.flowflat) .tmP:not(.flowOp) .tmRow select{display:none}
+  body:not(.flowflat) .tmP:not(.flowOp) .tmRow{display:flex!important;align-items:center;gap:8px}
+  body:not(.flowflat) .tmP:not(.flowOp) .tmWho{flex:1;min-width:0}
+  body:not(.flowflat) .tmP:not(.flowOp) .tmWho>small:not(.tmSum){display:none}
+  body:not(.flowflat) .tmP:not(.flowOp) .tmSum{display:block;color:var(--mute)}
+  body:not(.flowflat) .tmP:not(.flowOp) [data-tm="more"]{width:auto!important;flex:none;padding:6px 14px}
+ }`;document.head.appendChild(st)})();
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
