@@ -656,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.1</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.2</div><div hidden></div>
 </section>
 
 <style>
@@ -4961,6 +4961,82 @@ document.addEventListener('input',e=>{const f=e.target;if(!P||!f.matches||!f.mat
  const el=f.closest('.co');if(!el)return;const i=+el.dataset.i,c=ensureJob().cos[i];if(!c||c.apr||c.signed)return;setTimeout(()=>arCO(i,true),0)},true);
 renderProposal=(f=>function(){const r=f.apply(this,arguments);arDecorate();return r})(renderProposal);
 renderCOs=(f=>function(){const r=f.apply(this,arguments);arDecorate();return r})(renderCOs);
+
+// ---- v2.47.2 One shared job cost list (Joe chose "One shared cost list" on a card, Dec 24 2026: "Am I having to do double data entry").
+// The Commissions "Job cost" and its line items now read and write the job's actual costs (p.jcost.costs, the Job cost tracking list).
+// Old commission costs (p.comm.lines / p.comm.cost) move into that list once (owners/office), so the commission number does not change.
+const SC_CAT={Labor:'Labor',Material:'Material',Subcontractor:'Subcontractor',Equipment:'Equipment',Dumpster:'Equipment',Tools:'Tools'};
+function scCat(d){const k=Object.keys(SC_CAT).find(k=>new RegExp('^'+k,'i').test(String(d||'').trim()));return k?SC_CAT[k]:'Other'}
+function scCosts(p){return((p&&p.jcost&&p.jcost.costs)||[])}
+function scSum(p){return Math.round(scCosts(p).reduce((s,x)=>s+(+x.amt||0),0)*100)/100}
+function scHas(v){return v!==undefined&&v!==''&&v!==null}
+function scSave(p){if(P&&P.id===p.id){changed();try{projects[p.id].jcost=clone(P.jcost);projects[p.id].comm=clone(P.comm)}catch(e){}}else{p.updatedAt=Date.now();writeDoc('projects/'+p.id,clone(p))}}
+// move one project's commission costs into its job cost list; returns true if it changed
+function scMig(p){const c=p&&p.comm;if(!c||c.scMig)return false;const L=c.lines||[],has=L.length||(scHas(c.cost)&&+c.cost);if(!has){if(c.lines||scHas(c.cost)){delete c.lines;delete c.cost}c.scMig=1;return true}
+ if(!p.jcost)p.jcost={cos:[],costs:[],done:false};if(!Array.isArray(p.jcost.costs))p.jcost.costs=[];
+ const dt=(c.paid&&c.paid.date)||p.wonAt||todayStr(),tot=L.length?L.reduce((s,x)=>s+(+x.amt||0),0):+c.cost,act=scSum(p);
+ if(act>0){const diff=Math.round((tot-act)*100)/100;if(Math.abs(diff)>=0.01)p.jcost.costs.push({id:uid(),date:dt,cat:'Other',d:'Adjustment carried over from Commissions',amt:diff,hrs:'',src:'comm'})}
+ else if(L.length)for(const x of L)p.jcost.costs.push({id:uid(),date:dt,cat:scCat(x.d),d:x.d||'Cost',amt:Math.round((+x.amt||0)*100)/100,hrs:'',src:'comm'});
+ else p.jcost.costs.push({id:uid(),date:dt,cat:'Other',d:'Job cost',amt:Math.round(+c.cost*100)/100,hrs:'',src:'comm'});
+ delete c.lines;delete c.cost;c.scMig=1;return true}
+let scDone=false;
+function scMigAll(){if(scDone)return;try{const role=roleCur();if(role!=='owner'&&role!=='office')return;const ids=Object.keys(projects||{});if(!ids.length)return;scDone=true;let n=0;
+ for(const id of ids){const p=P&&P.id===id?P:projects[id];if(p&&p.comm&&!p.comm.scMig&&(p.comm.lines||scHas(p.comm.cost))){if(scMig(p)){scSave(p);n++}}}
+ if(n)console.log('Moved commission costs into job cost tracking on '+n+' job(s)')}catch(e){scDone=false;console.warn('shared costs',e)}}
+// past jobs (entered as finished) read their cost from the shared list too
+commRow=(f=>function(p){const r=f.apply(this,arguments);if(!r||!p.past)return r;const c=p.comm||{},act=scSum(p);if(scHas(c.cost)||!(act>0))return r;
+ const ohPct=r.ohSet?r.ohPct:+(p.oh||0),oh=act*ohPct/100,net=r.rev-act-oh,calc=Math.max(0,net)*r.pct/100,st=c.paid?'Paid':r.rev>0&&r.paidIn>=r.rev-0.5?'Earned':'Pending';
+ return{...r,cost:act,oh,net,calc,amt:c.paid?+c.paid.amt:calc,src:'actual',need:false,st}})(commRow);
+// the line items dialog edits the job cost list
+function scDlg(pid){const p=P&&P.id===pid?P:projects[pid];if(!p)return;scMig(p);let L=scCosts(p).map(x=>({...x,id:x.id||uid()}));if(!L.length)L=[{id:uid(),d:'',amt:''}];scDlgL=L;scDlgP=p;
+ const draw=()=>{const B=$('clBox');if(!B)return;const tot=L.reduce((s,x)=>s+(+x.amt||0),0);
+  B.innerHTML=`<datalist id="clDL">${CL_QUICK.map(q=>`<option value="${esc(q)}">`).join('')}</datalist>${L.map((x,i)=>`<div class="clRow" data-i="${i}"><input data-cl="d" list="clDL" value="${esc(x.d||'')}" placeholder="Label, e.g. Labor (2 men, 6 hrs)"><input data-cl="amt" type="number" step="0.01" inputmode="decimal" value="${esc(x.amt??'')}" placeholder="$"><button type="button" data-cl="rm" aria-label="Remove line">✕</button></div>${scAttHTML(p,x,'cl:'+x.id)}`).join('')}
+  <div class="clQ">${CL_QUICK.map(q=>`<button type="button" data-clq="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>
+  <div class="clTot"><button type="button" data-cl="add">+ Add line</button><span>Total job cost <b id="clT">${money2(tot)}</b></span></div>`};
+ dialog(`Job costs: ${esc(p.name||'')}`,`<p class="note" style="margin:0 0 8px">Same list as Job cost tracking on the job's Job &amp; changes tab: a cost added here shows there, and the other way around. The total is the job cost used for the commission.</p><div id="clBox"></div>`,()=>{
+  const K=L.filter(x=>String(x.d||'').trim()||+x.amt||(x.att||[]).length).map(x=>{const d=String(x.d||'').trim()||'Cost',o={...x,id:x.id||uid(),d,amt:Math.round((+x.amt||0)*100)/100};if(!o.date)o.date=todayStr();if(!o.cat)o.cat=scCat(d);if(o.hrs===undefined)o.hrs='';return o});
+  if(!p.jcost)p.jcost={cos:[],costs:[],done:false};p.jcost.costs=K;scSave(p);try{renderComm()}catch(e){}try{if(P&&P.id===p.id&&typeof renderJob==='function')renderJob()}catch(e){}toast('Job costs saved')},'Save');
+ draw();const B=$('clBox');
+ B.addEventListener('input',e=>{const r=e.target.closest('.clRow');if(!r)return;const x=L[+r.dataset.i];x[e.target.dataset.cl]=e.target.value;if(e.target.dataset.cl==='d')delete x.catSet;const t=$('clT');if(t)t.textContent=money2(L.reduce((s,y)=>s+(+y.amt||0),0))});
+ B.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cl==='rm'){L.splice(+b.closest('.clRow').dataset.i,1);if(!L.length)L.push({id:uid(),d:'',amt:''});draw()}
+  else if(b.dataset.cl==='add'||b.dataset.clq){const q=b.dataset.clq||'';const e0=L.find(x=>!String(x.d||'').trim()&&!x.amt);if(e0&&q)e0.d=q;else L.push({id:uid(),d:q,amt:''});draw();const ins=B.querySelectorAll('[data-cl="amt"]');const tgt=q?[...B.querySelectorAll('.clRow')].find(r=>L[+r.dataset.i].d===q&&!L[+r.dataset.i].amt):null;(tgt?tgt.querySelector('[data-cl="amt"]'):ins[ins.length-1]).focus()}})}
+renderComm=(f=>function(){scMigAll();const r=f.apply(this,arguments);try{const own=roleCur()==='owner';
+ document.querySelectorAll('#cmBody tr[data-cp]').forEach(tr=>{const p=P&&P.id===tr.dataset.cp?P:projects[tr.dataset.cp];if(!p)return;const L=scCosts(p),inp=tr.querySelector('input[data-cc="cost"]'),td=inp?inp.closest('td'):[...tr.cells].find(c=>c.dataset.l==='Job cost');
+  if(td){td.querySelectorAll('.clBtn,.clList').forEach(x=>x.remove())}
+  if(own&&inp){const t=scSum(p);inp.value=t?String(t):'';inp.readOnly=true;inp.placeholder=inp.placeholder||'';inp.title='Total of the job costs (same list as Job cost tracking). Tap to edit.';if(!inp.dataset.sc){inp.dataset.sc=1;inp.addEventListener('click',()=>scDlg(p.id))}
+   const b=document.createElement('button');b.type='button';b.className='clBtn';b.textContent=L.length?`Line items (${L.length})`:'+ Line items';b.onclick=ev=>{ev.preventDefault();scDlg(p.id)};inp.after(b)}
+  if(L.length&&td){const n=document.createElement('div');n.className='clList';n.textContent=L.slice(0,6).map(x=>`${x.d} ${money2(+x.amt||0)}`).join(' · ')+(L.length>6?` · +${L.length-6} more`:'');td.appendChild(n)}})}catch(e){console.warn('shared costs',e)}return r})(renderComm);
+// owners/office: move old commission costs once the bids are loaded
+setTimeout(function scTry(){if(scDone)return;try{if(Object.keys(projects||{}).length&&typeof roleCur==='function')scMigAll()}catch(e){}if(!scDone)setTimeout(scTry,5000)},4000);
+// ---- v2.47.2 Proof on each cost (Joe: "attach a pdf, invoice or photo for cost association to each item ... Not required but the option as a set of proof
+// to go along with the cost in case an estimator is entering costs"). Files go to the job's Documents › Receipts; the cost keeps their ids in x.att.
+setTimeout(()=>{try{if(!DOCC.includes('Receipts'))DOCC.splice(DOCC.includes('Billing')?DOCC.indexOf('Billing')+1:DOCC.length-1,0,'Receipts')}catch(e){}},50);
+async function scShrink(file){try{const b0=await createImageBitmap(file),M=2000,s=Math.min(1,M/Math.max(b0.width,b0.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(b0.width*s));cv.height=Math.max(1,Math.round(b0.height*s));cv.getContext('2d').drawImage(b0,0,0,cv.width,cv.height);b0.close&&b0.close();const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.8));cv.width=cv.height=0;return bl||file}catch(e){return file}}
+function scPick(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='application/pdf,image/*';i.multiple=true;i.style.display='none';document.body.appendChild(i);
+ i.onchange=()=>{const f=[...(i.files||[])];i.remove();res(f)};i.addEventListener('cancel',()=>{i.remove();res([])});i.click()})}
+// keeps the picked files in the job's Documents and adds their ids to cost x; returns how many were kept
+async function scAttach(p,x){const files=await scPick();if(!files.length)return 0;let n=0;
+ for(const f of files){const pdf=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name),img=/^image\//.test(f.type);if(!pdf&&!img){toast('Pick a PDF or a photo');continue}
+  if(f.size>40e6){toast(f.name+' is too big (40 MB max)');continue}
+  toast('Saving the receipt…');const blob=img?await scShrink(f):f,ext=pdf?'.pdf':'.jpg';
+  const nm=`${fname(p.name)} Receipt - ${fname(String(x.d||x.cat||'cost').slice(0,40))} ${x.date||todayStr()} ${uid().slice(-4)}${ext}`;
+  const ok=await docAutoKeep(p,nm,blob instanceof Blob?blob:new Blob([blob]),'Receipts');if(ok!==true)continue;const d=p.docs.find(z=>z.name===nm);if(!d)continue;
+  d.auto=0;d.cost=x.id;x.att=[...(x.att||[]),d.id];n++}
+ if(n)toast(n===1?'Receipt attached':n+' receipts attached');return n}
+function scAttHTML(p,x,key){const A=(x.att||[]).map(id=>(p.docs||[]).find(d=>d.id===id)).filter(Boolean);
+ return`<div class="scAtt">${A.map((d,k)=>`<span class="scChip"><button type="button" data-sco="${esc(d.id)}" title="${esc(d.name)}">${/pdf/i.test(d.type)?'📄':'🖼'} Receipt${A.length>1?' '+(k+1):''}</button><button type="button" data-scx="${esc(key)}|${esc(d.id)}" aria-label="Remove this receipt from the cost" title="Remove from this cost (the file stays in Documents)">✕</button></span>`).join('')}<button type="button" class="scAdd" data-sca="${esc(key)}">📎 ${A.length?'Add another':'Attach receipt'}</button></div>`}
+const scCss=document.createElement('style');scCss.textContent='.scAtt{grid-column:1/-1;flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 4px}.scAtt button{min-height:0;padding:4px 10px;font-size:13px}.scChip{display:inline-flex;gap:0}.scChip button:first-child{border-top-right-radius:0;border-bottom-right-radius:0}.scChip button:last-child{border-top-left-radius:0;border-bottom-left-radius:0;border-left:0;padding:4px 8px}#clBox .scAtt{margin:-2px 0 8px}';document.head.appendChild(scCss);
+// Job cost tracking rows
+renderJC=(f=>function(){const r=f.apply(this,arguments);try{const j=ensureJob();document.querySelectorAll('#jcList .jc').forEach(el=>{const x=j.costs[+el.dataset.i];if(!x)return;if(!x.id)x.id=uid();el.querySelectorAll('.scAtt').forEach(z=>z.remove());el.insertAdjacentHTML('beforeend',scAttHTML(P,x,'jc:'+x.id))})}catch(e){console.warn('receipts',e)}return r})(renderJC);
+let scDlgL=null,scDlgP=null;
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-sca],[data-sco],[data-scx]');if(!b)return;e.preventDefault();e.stopPropagation();
+ const inDlg=!!b.closest('#clBox'),p=inDlg?scDlgP:P;if(!p)return;
+ if(b.dataset.sco){const d=(p.docs||[]).find(z=>z.id===b.dataset.sco);if(!d)return;if(p!==P){toast('Open the job to view its receipts');return}docOpen(d);return}
+ const[key,did]=(b.dataset.sca||b.dataset.scx).split('|'),cid=key.split(':')[1];
+ const x=inDlg?(scDlgL||[]).find(z=>z.id===cid):scCosts(p).find(z=>z.id===cid);if(!x)return;
+ if(b.dataset.scx){x.att=(x.att||[]).filter(z=>z!==did);if(!x.att.length)delete x.att;if(inDlg){b.closest('.scAtt').outerHTML=scAttHTML(p,x,key)}else{changed();renderJC()}return}
+ const n=await scAttach(p,x);if(!n)return;if(inDlg){const w=document.querySelector(`#clBox [data-sca="${CSS.escape(key)}"]`);if(w)w.closest('.scAtt').outerHTML=scAttHTML(p,x,key);scSave(p)}else{changed();renderJC()}},true);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
