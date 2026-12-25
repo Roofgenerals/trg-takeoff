@@ -656,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.3</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.4</div><div hidden></div>
 </section>
 
 <style>
@@ -5042,6 +5042,26 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
 // Finished jobs (entered after the fact) have a short proposal record {type, base}; fill the missing proposal fields so the Proposal tab opens.
 ensureProp=(f=>function(){const pr=f.apply(this,arguments);try{const d=propDefaults();for(const k of Object.keys(d))if(pr[k]===undefined)pr[k]=d[k]}catch(e){}return pr})(ensureProp);
 renderProposal=(f=>function(){try{if(P&&P.prop)ensureProp()}catch(e){}return f.apply(this,arguments)})(renderProposal);
+
+// ---- v2.47.4 fixes found by the flow review
+// Bids page: Won tile adds up contract value (finished jobs have no estimate), Due tile counts late bids too.
+renderProjects=(f=>function(){const out=f.apply(this,arguments);try{const el=$('pstats');if(el&&el.children.length>=3){const all=bsVals(),st=p=>p.status||'Bidding';
+ const won=all.filter(p=>st(p)==='Won'),cv=p=>{let v=0;try{const r=pfRow(P&&P.id===p.id?P:p);v=r?+r.rev||0:0}catch(e){}return v||(+p.total||0)};
+ const wb=el.children[2].querySelector('b');if(wb)wb.textContent=`${won.length} · ${money(won.reduce((s,p)=>s+cv(p),0))}`;
+ const open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),soon=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7}).length,late=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d<0&&d>=-30}).length;
+ const db=el.children[1].querySelector('b');if(db)db.textContent=late?`${soon+late} (${late} late)`:String(soon)}}catch(e){}return out})(renderProjects);
+// Job & changes: a job with no estimate (finished jobs entered after the fact, repairs priced without a takeoff) shows real profit from actual costs, not a red overrun.
+renderJobNums=(f=>function(){const out=f.apply(this,arguments);try{if(!P||tab!=='job')return out;const r=compute(P);if(r.cost>0)return out;
+ const t=$('jcTable');if(t)t.querySelectorAll('tbody tr').forEach(tr=>{const td=tr.children;if(td.length<4)return;if(/^\$?0$/.test(td[1].textContent.trim())){td[3].classList.remove('bad');td[3].innerHTML=td[3].querySelector('b')?'<b>–</b>':'–';const i=tr.querySelector('.bar i');if(i){i.classList.remove('over');i.style.width='0'}const n=tr.querySelector('.note');if(n)n.textContent='actual only'}});
+ const pr=pfRow(P),j=ensureJob(),tot=$('jbTot');if(!tot||!pr)return out;const ls=[...tot.querySelectorAll('.l')];
+ ls.forEach(l=>{if(/^(Estimated cost \+ overhead|Profit if on budget|Final profit)/.test(l.textContent.trim()))l.remove()});
+ const a=ls.find(l=>/^Actual cost so far/.test(l.textContent.trim()));if(a){const b=a.querySelector('b');if(b)b.textContent=money(pr.cost)}
+ if(pr.cost>0){const prof=pr.rev-pr.cost-pr.oh,d=document.createElement('div');d.className='l grand';d.innerHTML=`<span>Profit from actual costs (after ${money(pr.oh)} overhead)</span><b class="${prof<0?'bad':''}">${money(prof)} · ${pr.rev?num(prof/pr.rev*100,1):0}%</b>`;tot.appendChild(d)}
+ else{const d=document.createElement('div');d.className='l';d.innerHTML='<span>No estimate on this job</span><b>enter actual costs below</b>';tot.appendChild(d)}}catch(e){}return out})(renderJobNums);
+// Finished jobs that are paid in full count as complete.
+renderJob=(f=>function(){const out=f.apply(this,arguments);try{const cb=$('jbDone');if(cb&&P&&P.past&&pcClosed(P)){cb.checked=true;cb.disabled=true;cb.title='Finished job, paid in full'}else if(cb){cb.disabled=false;cb.title=''}}catch(e){}return out})(renderJob);
+// Change orders on the phone: the button row wraps instead of running off the edge.
+(()=>{const s=document.createElement('style');s.textContent='@media (max-width:760px){#coList .co>div[style*="display:flex"]{flex-wrap:wrap;row-gap:8px}#coList .co>div[style*="display:flex"]>div[style*="flex:1"]{display:none}#coList .co [data-amt]{flex-basis:100%;text-align:right;order:-1;font-weight:700}}';document.head.appendChild(s)})();
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
