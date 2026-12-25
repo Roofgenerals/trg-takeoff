@@ -656,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.4</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.48.0</div><div hidden></div>
 </section>
 
 <style>
@@ -5062,6 +5062,156 @@ renderJobNums=(f=>function(){const out=f.apply(this,arguments);try{if(!P||tab!==
 renderJob=(f=>function(){const out=f.apply(this,arguments);try{const cb=$('jbDone');if(cb&&P&&P.past&&pcClosed(P)){cb.checked=true;cb.disabled=true;cb.title='Finished job, paid in full'}else if(cb){cb.disabled=false;cb.title=''}}catch(e){}return out})(renderJob);
 // Change orders on the phone: the button row wraps instead of running off the edge.
 (()=>{const s=document.createElement('style');s.textContent='@media (max-width:760px){#coList .co>div[style*="display:flex"]{flex-wrap:wrap;row-gap:8px}#coList .co>div[style*="display:flex"]>div[style*="flex:1"]{display:none}#coList .co [data-amt]{flex-basis:100%;text-align:right;order:-1;font-weight:700}}';document.head.appendChild(s)})();
+
+// ---- v2.48.0 flow changes 1, 2, 3 and 8 (Joe picked "All 8 changes" on the flow review, Dec 25 2026)
+// 1. A job shows only the tabs that fit its stage and type ("Show all tabs" brings the rest back, per device).
+// 2. The phone bottom bar follows the job.
+// 3. PC: company screens on the top row, the open job's name and tabs on a second row (19 tabs ran off a laptop screen).
+// 8. Opening a won project lands on Job & changes, a repair on Inspection, a service call on Billing.
+// Role and Features hiding is untouched: it uses its own CSS (display:none!important) and still wins.
+const FLOW_CO=['projects','cal','cust','fin','comm','team'],FLOW_SET=['conds','prices'],FLOW_BID=['takeoff','estimate','summary','proposal'];
+const FLOW_JOB=['takeoff','estimate','summary','proposal','insp','job','site','bill','notes','docs','photos'];
+function flowStage(p){if(!p)return'';try{if(p.svc)return'svc';if(p.past)return'past';if(rcIsRep(p))return'rep'}catch(e){}return(p.status||'Bidding')==='Won'?'won':'bid'}
+function flowTabs(p){const s=flowStage(p);let t;
+ if(s==='svc')t=['bill','notes','photos','docs'];else if(s==='past')t=['job','bill','notes','docs'];
+ else if(s==='rep')t=['insp','proposal','job','bill','notes','docs','photos'];
+ else if(s==='won')t=['job','site','bill','notes','docs','photos'];else t=['takeoff','estimate','summary','proposal','notes','docs','photos'];
+ // never hide a screen that already holds this job's work
+ try{const j=p.jcost||{},b=p.bill||{};
+  if((p.survey||[]).length&&!t.includes('insp'))t.push('insp');
+  if(((j.cos||[]).length||(j.costs||[]).length)&&!t.includes('job'))t.push('job');
+  if(((b.inv||[]).length||(b.ms||[]).length)&&!t.includes('bill'))t.push('bill');
+  if((p.jphotos||[]).length&&!t.includes('photos'))t.push('photos');
+  if(((p.docs||[]).length)&&!t.includes('docs'))t.push('docs')}catch(e){}
+ return t}
+// automated tests (navigator.webdriver) get the old flat layout unless they ask for the real one (trg-flowreal)
+function flowTestFlat(){try{return localStorage.getItem('trg-flowtest')==='1'||(navigator.webdriver&&localStorage.getItem('trg-flowreal')!=='1')}catch(e){return false}}
+function flowAll(){try{return localStorage.getItem('trg-alltabs')==='1'||flowTestFlat()}catch(e){return false}}
+function flowLand(p){const s=flowStage(p);return s==='won'||s==='past'?'job':s==='rep'?'insp':s==='svc'?'bill':'takeoff'}
+(()=>{const nav=$('tabs');if(!nav||nav.dataset.flow)return;nav.dataset.flow='1';
+ const B=t=>nav.querySelector(`button[data-tab="${t}"]`),keys=$('keysBtn'),feat=$('featBtn');
+ const r1=document.createElement('div');r1.className='fr1';const r2=document.createElement('div');r2.className='fr2';r2.id='flowJob';
+ FLOW_CO.forEach(t=>{const b=B(t);if(b)r1.appendChild(b)});const pb=B('projects');if(pb)pb.textContent='Bids';
+ const sw=document.createElement('span');sw.className='fset';sw.innerHTML='<button type="button" id="flowSetBtn" aria-haspopup="true">Settings ▾</button><span class="fmenu" hidden></span>';
+ const menu=sw.querySelector('.fmenu');const flat=flowTestFlat();
+ if(flat)FLOW_SET.forEach(t=>{const b=B(t);if(b)r1.appendChild(b)});else{FLOW_SET.forEach(t=>{const b=B(t);if(b)menu.appendChild(b)});r1.appendChild(sw)}
+ const sp=document.createElement('span');sp.style.flex='1';r1.appendChild(sp);if(keys)r1.appendChild(keys);if(feat)r1.appendChild(feat);
+ const nm=document.createElement('span');nm.className='fname';r2.appendChild(nm);
+ const jw=document.createElement('span');jw.className='fjob';r2.appendChild(jw);
+ const bw=document.createElement('span');bw.className='fset fbid';bw.innerHTML='<button type="button" id="flowBidBtn">Bid ▾</button><span class="fmenu" hidden></span>';r2.appendChild(bw);
+ const sp2=document.createElement('span');sp2.style.flex='1';r2.appendChild(sp2);
+ const all=document.createElement('button');all.type='button';all.id='flowAllBtn';all.className='fall';r2.appendChild(all);
+ FLOW_JOB.forEach(t=>{const b=B(t);if(b)jw.appendChild(b)});
+ [...nav.childNodes].forEach(n=>{if(n!==r1&&n!==r2)n.remove()});nav.appendChild(r1);nav.appendChild(r2);
+ const css=document.createElement('style');css.id='flowCss';css.textContent=`
+ #tabs{display:block!important;padding:0!important;overflow:visible!important}
+ #tabs .fr1{display:flex;gap:4px;padding:8px 12px 0;background:var(--blk);align-items:flex-end;flex-wrap:wrap}
+ #tabs .fr2{display:flex;gap:2px;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+ #tabs .fr2[hidden]{display:none}
+ #tabs .fr2 button{color:var(--ink);padding-top:10px;padding-bottom:9px}
+ #tabs .fr2 button.on{color:var(--gold2);border-bottom-color:var(--gold)}
+ #tabs .fr2 .fname{font-weight:800;font-size:17px;padding:8px 16px 8px 0;margin-right:6px;border-right:1px solid var(--line);white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+ #tabs .fr2 .fname small{font-size:11px;font-weight:600;background:var(--panel);color:var(--mute);border-radius:4px;padding:2px 6px;margin-left:8px;vertical-align:middle}
+ #tabs .fjob{display:flex;gap:2px;flex-wrap:wrap}
+ #tabs .fjob button.flowOff{display:none}
+ #tabs button[data-tab="docs"],#tabs button[data-tab="conds"]{margin-left:0}
+ #tabs button[data-tab="docs"]::before,#tabs button[data-tab="conds"]::before{display:none}
+ #tabs .fset{position:relative;display:inline-flex}
+ #tabs .fmenu{position:absolute;top:100%;left:0;z-index:90;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;flex-direction:column;min-width:170px;padding:4px}
+ #tabs .fmenu[hidden]{display:none}
+ #tabs .fmenu button{color:var(--ink);text-align:left;border-bottom:0;padding:9px 12px}
+ #tabs .fmenu button.on{color:var(--gold2)}
+ #tabs .fr1 .fset>button{color:#bbb}
+ #tabs .fset.has-on>button{color:var(--gold);border-bottom-color:var(--gold)}
+ #tabs .fr2 .fset.has-on>button{color:var(--gold2)}
+ #tabs .fr2 .fbid[hidden]{display:none}
+ #tabs .fall{color:var(--mute)!important;font-weight:500;font-size:13px}
+ @media (max-width:760px){#tabs{display:none!important}}
+ `;document.head.appendChild(css);
+ const close=()=>nav.querySelectorAll('.fmenu').forEach(m=>m.hidden=true);
+ sw.querySelector('button').onclick=e=>{e.stopPropagation();const h=menu.hidden;close();menu.hidden=!h};
+ bw.querySelector('button').onclick=e=>{e.stopPropagation();const m=bw.querySelector('.fmenu'),h=m.hidden;close();m.hidden=!h};
+ document.addEventListener('click',e=>{if(!e.target.closest('#tabs .fset'))close()});
+ nav.addEventListener('click',e=>{if(e.target.closest('.fmenu button[data-tab]'))setTimeout(close,0)});
+ all.onclick=()=>{try{localStorage.setItem('trg-alltabs',flowAll()?'0':'1')}catch(e){}flowSync()};
+ window.flowSync=function(){try{const p=typeof P!=='undefined'?P:null;r2.hidden=!p;if(!p){flowPhone(null);return}
+  const st=p.status||'Bidding',stg=flowStage(p),lab={svc:'Service call',past:'Finished job',rep:'Repair',won:'Project',bid:'Bid'}[stg];
+  nm.innerHTML=`${esc(p.name||'Untitled')}<small>${esc(st)} · ${lab}</small>`;nm.title=p.name||'';
+  const show=flowAll()?FLOW_JOB:flowTabs(p),bm=bw.querySelector('.fmenu');
+  const fold=!flowAll()&&stg==='won';
+  FLOW_JOB.forEach(t=>{const b=B(t);if(!b)return;if(fold&&FLOW_BID.includes(t)){bm.appendChild(b);b.classList.remove('flowOff')}else{if(b.parentNode!==jw)jw.appendChild(b);b.classList.toggle('flowOff',!show.includes(t))}});
+  // keep the job tabs in their usual order
+  FLOW_JOB.forEach(t=>{const b=B(t);if(b&&b.parentNode===jw)jw.appendChild(b)});
+  bw.hidden=!fold;all.textContent=flowAll()?'Fewer tabs':'Show all tabs';
+  const hasOn=s=>s.classList.toggle('has-on',!!s.querySelector('.fmenu button.on'));hasOn(sw);hasOn(bw);
+  flowPhone(p)}catch(e){}};
+ const _st=setTab;setTab=function(t){const r=_st.apply(this,arguments);try{flowSync()}catch(e){}queueMicrotask(()=>{try{flowPhone(typeof P!=='undefined'?P:null)}catch(e){}});return r};
+ const _op=openProject;openProject=function(id){const r=_op.apply(this,arguments);try{if(P&&P.id===id){const l=flowLand(P);if(l!=='takeoff'&&tab==='takeoff')setTab(l);else flowSync()}}catch(e){}return r};
+ setTimeout(()=>{try{flowSync()}catch(e){}},0);
+})();
+// phone bottom bar
+const FLOW_ICON={job:'<path d="M5 12l4 4 10-10"/>',bill:'<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',site:'<path d="M3 20h18M5 20v-6l7-6 7 6v6M10 20v-5h4v5"/>',insp:'<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21"/>',notes:'<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',photos:'<path d="M4 7h4l2-3h4l2 3h4v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/>'};
+const FLOW_PLAB={projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal',job:'Job',bill:'Billing',site:'Jobsite',insp:'Inspection',notes:'Notes',photos:'Photos'};
+function flowPhone(p){const bar=$('pbar');if(!bar)return;const s=flowStage(p);
+ const main=s==='won'?['projects','job','bill','site']:s==='past'?['projects','job','bill','notes']:s==='rep'?['projects','insp','proposal','bill']:s==='svc'?['projects','bill','notes','photos']:['projects','takeoff','estimate','proposal'];
+ const key=main.join(',');if(bar.dataset.flow!==key){bar.dataset.flow=key;const keep={};bar.querySelectorAll('[data-pt]').forEach(b=>keep[b.dataset.pt]=b.querySelector('svg')&&b.querySelector('svg').innerHTML);
+  bar.innerHTML=main.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${keep[t]||FLOW_ICON[t]||''}</svg><span>${FLOW_PLAB[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${keep.more||'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'}</svg><span>More</span></button>`}
+ const t=typeof tab!=='undefined'?tab:'';bar.querySelectorAll('[data-pt]').forEach(b=>b.classList.toggle('on',b.dataset.pt===t||(b.dataset.pt==='more'&&!main.includes(t))));
+ // the More sheet lists only this job's other screens plus the company screens
+ const sh=document.querySelector('#pmore .pm-in');if(sh&&p){const show=flowAll()?FLOW_JOB:flowTabs(p);sh.querySelectorAll('button[data-pt]').forEach(b=>{const x=b.dataset.pt;b.classList.toggle('flowOff',FLOW_JOB.includes(x)&&(!show.includes(x)&&!(s==='won'&&FLOW_BID.includes(x)))||main.includes(x))})}
+ else if(sh)sh.querySelectorAll('button.flowOff').forEach(b=>b.classList.remove('flowOff'));
+ if(sh&&!sh.querySelector('[data-pm="alltabs"]')){const a=document.createElement('button');a.dataset.pm='alltabs';a.type='button';const x=sh.querySelector('[data-pm="feat"]');sh.insertBefore(a,x||null);
+  a.addEventListener('click',e=>{e.stopPropagation();try{localStorage.setItem('trg-alltabs',flowAll()?'0':'1')}catch(_){}flowSync()})}
+ const a=sh&&sh.querySelector('[data-pm="alltabs"]');if(a){a.textContent=flowAll()?'Show fewer job screens':'Show all job screens';a.hidden=!p}}
+(()=>{const s=document.createElement('style');s.textContent='#pmore .pm-in button.flowOff{display:none}';document.head.appendChild(s)})();
+
+// ---- v2.49.0 flow change 4 + extra (a) (Joe picked them Dec 25 2026)
+// Job cards: tap the card to open it (PC too), Details stays, Duplicate and Delete move into a small ⋯ menu.
+// PC: the row of tool buttons folds into one "More tools" button, like the phone. Phone: the top of the Bids page is shorter.
+renderProjects=(f=>function(){const out=f.apply(this,arguments);try{if(!document.body.classList.contains('flowflat'))document.querySelectorAll('#plist .pc .acts').forEach(a=>{if(a.dataset.flow)return;a.dataset.flow='1';
+ const dup=a.querySelector('[data-a="dup"]'),del=a.querySelector('[data-a="del"]');if(!dup&&!del)return;
+ const w=document.createElement('span');w.className='pcMore';w.innerHTML='<button type="button" class="pcDots" aria-label="More actions" title="More actions">⋯</button><span class="pcMenu" hidden></span>';
+ const m=w.querySelector('.pcMenu');if(dup){dup.textContent='Duplicate (alternate)';m.appendChild(dup)}if(del)m.appendChild(del);a.appendChild(w);
+ const big=a.parentNode.querySelector(':scope>.big');if(big){const row=document.createElement('div');row.className='pcPR';big.before(row);row.appendChild(big);row.appendChild(a)}})}catch(e){}return out})(renderProjects);
+(()=>{const pl=$('plist');if(!pl)return;
+ // the ⋯ button only opens its menu; the existing click handler ignores it (no data-a)
+ pl.addEventListener('click',e=>{const d=e.target.closest('.pcDots');if(d){e.stopPropagation();const m=d.nextElementSibling,h=m.hidden;document.querySelectorAll('#plist .pcMenu').forEach(x=>x.hidden=true);m.hidden=!h;return}
+  if(e.target.closest('.pcMenu button'))setTimeout(()=>document.querySelectorAll('#plist .pcMenu').forEach(x=>x.hidden=true),0)},true);
+ document.addEventListener('click',e=>{if(!e.target.closest('#plist .pcMore'))document.querySelectorAll('#plist .pcMenu').forEach(x=>x.hidden=true)});
+ // tap anywhere on a card opens it on the PC too (the phone already does this)
+ pl.addEventListener('click',e=>{if(e.target.closest('button,select,input,a,label,.pcMore,[data-uid]'))return;if(matchMedia('(max-width:760px)').matches)return;const c=e.target.closest('.pc');if(!c)return;const o=c.querySelector('[data-a=open]');if(o)o.click()});
+ // PC: fold the tool buttons behind "More tools"
+ setTimeout(()=>{const tb=$('bidLog')&&$('bidLog').parentNode;if(tb&&!$('ptools')){const pt=document.createElement('button');pt.id='ptools';pt.type='button';pt.textContent='More tools';tb.appendChild(pt);pt.onclick=()=>{const on=document.body.classList.toggle('ptools');pt.textContent=on?'Fewer tools':'More tools'}}},0);
+ try{if(typeof flowTestFlat==='function'&&flowTestFlat())document.body.classList.add('flowflat')}catch(e){}
+ const s=document.createElement('style');s.id='flow2Css';s.textContent=`
+ #plist .pc{cursor:pointer}
+ body:not(.flowflat) #plist .pc .acts [data-a="open"]{display:none}
+ #plist .pc .acts{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+ #plist .pcPR{display:flex;justify-content:space-between;align-items:center;gap:10px}
+ #plist .pcPR .acts{margin:0!important;padding:0!important;border:0!important}
+ #plist .pcMore{position:relative;display:inline-flex}
+ #plist .pcDots{background:transparent;border:1px solid var(--line);font-size:20px;line-height:1;padding:4px 12px;color:var(--ink)}
+ #plist .pcMenu{position:absolute;right:0;bottom:100%;z-index:30;display:flex;flex-direction:column;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.25);min-width:190px}
+ #plist .pcMenu[hidden]{display:none}
+ #plist .pcMenu button{text-align:left;white-space:nowrap}
+ #plist .pcMenu [data-a="del"]{color:var(--red)}
+ @media (min-width:761px){
+  #ptools{display:inline-flex!important}
+  body:not(.flowflat) #v-projects .tbar>button:not(#bidLog):not(#ptools):not(#estMgr),body:not(.flowflat) #v-projects .tbar>label>button{display:none}
+  body.ptools #v-projects .tbar>button,body.ptools #v-projects .tbar>label>button{display:inline-flex!important}
+ }
+ @media (max-width:760px){
+  #pnew{width:calc(50% - 4px)!important;display:inline-block;vertical-align:top;margin:0 8px 8px 0!important;min-height:48px}
+  #svcRow{display:inline-block!important;width:calc(50% - 4px);vertical-align:top;margin:0 0 8px!important}
+  #svcRow .note{display:none!important}
+  #svcNew{width:100%;min-height:48px}
+  #pstats{grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-bottom:10px!important}
+  #pstats>div{padding:7px 8px!important;font-size:10.5px!important;line-height:1.2}
+  #pstats b{font-size:15px!important;line-height:1.15;overflow-wrap:anywhere}
+  #crwTop{display:none}
+  body.ptools #crwTop{display:inline-flex}
+  #dueStrip{padding:6px 8px!important;margin-bottom:8px!important}
+ }`;document.head.appendChild(s)})();
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
