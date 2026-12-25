@@ -83,10 +83,11 @@ const clientId=()=>(CFG.clientId.startsWith('__')?'':CFG.clientId)||localStorage
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const btnCss='background:#c9a227;color:#111;border:0;border-radius:8px;padding:12px 20px;font:700 16px system-ui;margin:6px';
 const lnkCss='background:none;border:0;color:#c9a227;text-decoration:underline;font:14px system-ui;margin-top:8px';
+const race=(p,ms,code)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj({code,errorCode:code}),window.__trgSignTO||ms))]);
 const sub=h=>{const e=document.getElementById('odSub');if(e)e.innerHTML=h};
 async function token(){
  if(!navigator.onLine)throw{code:'offline'};
- try{return(await pca.acquireTokenSilent({scopes:SC,account:acct})).accessToken}
+ try{return(await race(pca.acquireTokenSilent({scopes:SC,account:acct}),30e3,'timed_out')).accessToken}
  catch(e){if(!navigator.onLine||/network|no_network|post_request_failed|endpoints_resolution|timed_out/i.test((e&&(e.errorCode||e.message))||''))throw{code:'offline'};if(e instanceof msal.InteractionRequiredAuthError||/interaction_required|login_required|consent_required|no_tokens_found/.test(e&&e.errorCode||'')){await pca.acquireTokenRedirect({scopes:SC,account:acct,loginHint:acct&&acct.username});await new Promise(()=>{})}throw e}}
 function fetchTO(u,o={},ms=45e3){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),window.__trgNetTO||ms);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))}
 async function gf(path,opt={}){
@@ -113,8 +114,8 @@ const BK={who:'TRG app',planMax:60e6,root:'',
    document.getElementById('odCidGo').onclick=()=>{const v=document.getElementById('odCid').value.trim();if(/^[0-9a-f-]{36}$/i.test(v)){localStorage.setItem(LS+'client',v);location.reload()}else alert('That doesn’t look like a client ID.')};return false}
   if(!window.msal){msg('Couldn’t load the Microsoft sign-in.','Check your signal and try again.');throw{code:'offline'}}
   pca=new msal.PublicClientApplication({auth:{clientId:id,authority:'https://login.microsoftonline.com/'+(CFG.tenant.startsWith('__')?'organizations':CFG.tenant),redirectUri:location.origin+location.pathname,navigateToLoginRequestUrl:false},cache:{cacheLocation:'localStorage'}});
-  await pca.initialize();
-  let r=null;try{r=await pca.handleRedirectPromise()}catch(e){msg('Sign-in didn’t finish.',(e&&(e.errorMessage||e.message)||'')+'');}
+  await race(pca.initialize(),20e3,'slow');
+  let r=null;try{r=await race(pca.handleRedirectPromise(),20e3,'slow')}catch(e){if(e&&e.code==='slow')throw e;msg('Sign-in didn’t finish.',(e&&(e.errorMessage||e.message)||'')+'');}
   acct=(r&&r.account)||pca.getActiveAccount()||pca.getAllAccounts()[0]||null;
   const last=localStorage.getItem(LS+'user')||'';
   if(!acct&&last&&!sessionStorage.getItem(LS+'tried')){sessionStorage.setItem(LS+'tried','1');msg('Signing you in…','');await pca.loginRedirect({scopes:SC,loginHint:last});return false}
@@ -141,7 +142,7 @@ const BK={who:'TRG app',planMax:60e6,root:'',
   const CH=327680*10;let last=null;for(let o=0;o<enc.length;o+=CH){const e=Math.min(o+CH,enc.length);last=await fetchTO(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${enc.length}`},body:enc.subarray(o,e)});if(!last.ok)throw{code:'http_'+last.status,status:last.status}}
   return(await last.json()).id},
  del:async id=>{try{await gf(`/drives/${drive}/items/${id}`,{method:'DELETE'})}catch(e){if(!(e&&e.status===404))throw e}},
- errText:e=>{const c=e&&e.code;return c==='offline'||c==='server_unavailable'?'OneDrive didn’t answer. Check your signal and try again.':c==='http_401'?'Your Microsoft sign-in expired. Tap Try again.':c==='http_403'?'Your account can’t change the TRG Takeoff Data folder. Ask Joe to share it with you as Can edit.':c==='http_507'?'The OneDrive is full.':undefined},
+ errText:e=>{const c=e&&e.code;if(c==='slow'){try{for(const S of[sessionStorage,localStorage])for(const k of Object.keys(S))if(/interaction\.status|request\.params|request\.state/i.test(k))S.removeItem(k)}catch(x){}return'Microsoft sign-in didn’t answer within 20 seconds. Check your signal and tap Try again.'}return c==='offline'||c==='server_unavailable'?'OneDrive didn’t answer. Check your signal and try again.':c==='http_401'?'Your Microsoft sign-in expired. Tap Try again.':c==='http_403'?'Your account can’t change the TRG Takeoff Data folder. Ask Joe to share it with you as Can edit.':c==='http_507'?'The OneDrive is full.':undefined},
  noHost:['','']};
 
 /* v2.27 Outlook drafts (Mail.ReadWrite, asked for only when someone first emails) */
@@ -655,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.1</div><div hidden></div>
 </section>
 
 <style>
@@ -4310,7 +4311,7 @@ rcInfo=(f=>function(p){if(!p||!(p.survey||[]).some(x=>x.fd&&x.fd.moved))return f
 // billing, Repairs, Jobs, Service calls, Finished or All. Each row shows the job address under its name.
 let trkFlt=localStorage.getItem('trg-trk-flt')||'active',trkOpen=localStorage.getItem('trg-trk-open')==='1',trkIn=false;
 const TRKF=[['active','Active'],['bill','Needs billing'],['rep','Repairs'],['job','Jobs'],['svc','Service calls'],['done','Finished'],['all','All']];
-trkRows=(f=>function(){const R=f.apply(this,arguments);if(!trkIn)return R;return R.filter(r=>trkFlt==='all'?true:trkFlt==='active'?!r.closed:trkFlt==='done'?r.closed:trkFlt==='bill'?r.flags.some(x=>!x.warn):trkFlt==='rep'?r.kind==='rep':trkFlt==='svc'?r.kind==='svc':r.kind!=='rep'&&r.kind!=='svc')})(trkRows);
+trkRows=(f=>function(){const R=f.apply(this,arguments);/* v2.47.1: a job the Bids list calls closed (won, billed, paid) is finished here too, even if nobody ticked Complete (e.g. finished jobs entered after the fact) */try{for(const r of R)if(!r.closed&&!r.flags.some(x=>!x.warn)&&typeof pcClosed==='function'&&pcClosed(r.p))r.closed=true}catch(e){}if(!trkIn)return R;return R.filter(r=>trkFlt==='all'?true:trkFlt==='active'?!r.closed:trkFlt==='done'?r.closed:trkFlt==='bill'?r.flags.some(x=>!x.warn):trkFlt==='rep'?r.kind==='rep':trkFlt==='svc'?r.kind==='svc':r.kind!=='rep'&&r.kind!=='svc')})(trkRows);
 renderTrk=(f=>function(){let all=0,shown=0;try{trkIn=false;all=trkRows().length;trkIn=true;shown=trkRows().length}catch(e){}trkIn=true;const sv=trkAll;trkAll=true;let r;try{r=f.apply(this,arguments)}finally{trkIn=false;trkAll=sv}
  try{const el=$('trkBox');if(!el)return r;if(!all){el.hidden=true;return r}el.hidden=false;if(!shown)el.innerHTML='<div class="trkH"><b>Approved work</b><span style="flex:1"></span></div><p class="note" style="margin:6px 0 0"></p>';const h=el.querySelector('.trkH');if(!h)return r;
   const n=el.querySelectorAll('.trkR').length,ex=h.querySelector('[data-tk]');if(ex)ex.remove();
