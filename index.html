@@ -655,7 +655,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.46.4</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.47.0</div><div hidden></div>
 </section>
 
 <style>
@@ -4886,6 +4886,80 @@ function avCheck(){try{const me=avMine();if(!me)return;const s=String((BRAND&&BR
  if(old&&!b){b=document.createElement('div');b.id='avBar';b.setAttribute('role','status');b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#c9a227;color:#111;font-weight:700;text-align:center;padding:10px 14px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.3)';document.body.appendChild(b)}
  if(b){if(old){b.textContent=`A newer TRG Takeoff (v${cur.join('.')}) is out. You're on v${me.join('.')}. Close TRG Takeoff completely and reopen it.`;b.hidden=false}else b.hidden=true}}catch(e){}}
 setTimeout(avCheck,8000);setInterval(avCheck,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(avCheck,3000)});
+
+// v2.47.0 (Joe, Dec 24 2026): change orders on the Billing tab. Shows what has been billed and what is left for the base
+// contract and for each approved change order, and the last milestone invoice picks up everything still left on the
+// contract (change orders approved after earlier milestones were billed). Invoices made from v2.47 on keep v.basis, a
+// snapshot of the contract parts when made; older ones are split by today's parts. v.co = an invoice for one change order.
+function cbParts(p){p=p||P;const j=p.jcost||{},s=(()=>{try{return jobSum(p,compute(p))}catch(e){return{base:0}}})();
+ return[{id:'base',t:'Base contract',amt:+s.base||0},...((j.cos||[]).filter(c=>c.st==='Approved').map(c=>({id:c.id,t:c.t||c.d||'Change order',amt:blR2(coAmt(c))})))]}
+function cbAlloc(p){p=p||P;const parts=cbParts(p),by={};for(const x of parts)by[x.id]={...x,billed:0};let L=[];try{const sv=P;P=p;try{L=blLedger(p)}finally{P=sv}}catch(e){}
+ for(const x of L){const v=x.v||{},a=+x.amt||0;if(!a)continue;
+  if(v.co&&by[v.co]){by[v.co].billed+=a;continue}
+  let shares=(v.basis||[]).filter(z=>by[z.id]&&z.amt);if(!shares.length)shares=parts.filter(z=>z.amt);const tot=shares.reduce((t,z)=>t+z.amt,0);if(!tot){by.base.billed+=a;continue}
+  for(const z of shares)by[z.id].billed+=a*z.amt/tot}
+ return parts.map(z=>({...by[z.id],billed:blR2(by[z.id].billed),left:blR2(z.amt-by[z.id].billed)}))}
+function cbRender(){try{const host=$('blSum');if(!host||!P)return;let c=$('cbCard');const parts=cbParts();
+ if(parts.length<2){if(c)c.remove();return}
+ if(!c){c=document.createElement('div');c.className='card';c.id='cbCard';host.closest('.card').after(c)}
+ const A=cbAlloc(),T=A.reduce((t,x)=>({amt:t.amt+x.amt,billed:t.billed+x.billed,left:t.left+x.left}),{amt:0,billed:0,left:0});
+ const M=v=>'$'+Math.round(v).toLocaleString('en-US');c.innerHTML=`<h3 style="margin:0 0 8px">Contract and change orders</h3><div style="overflow-x:auto"><table class="cbT" style="width:100%;border-collapse:collapse;font-size:14px">
+  <thead><tr><th style="text-align:left">Item</th><th>Amount</th><th>Billed</th><th>Left</th></tr></thead><tbody>
+  ${A.map(x=>`<tr data-cb="${esc(x.id)}"><td style="text-align:left">${esc(x.t)}${x.id!=='base'&&x.left>0.005?`<br><button type="button" data-cbbill="${esc(x.id)}" title="Make an invoice for what's left on this change order" style="margin-top:4px">Bill it</button>`:''}</td><td>${M(x.amt)}</td><td>${M(x.billed)}</td><td><b>${M(Math.max(0,x.left))}</b>${x.left<-0.5?` <span class="note">(over ${M(-x.left)})</span>`:''}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td style="text-align:left"><b>Total</b></td><td><b>${M(T.amt)}</b></td><td><b>${M(T.billed)}</b></td><td><b>${M(Math.max(0,T.left))}</b></td></tr></tfoot></table></div>
+  <p class="note" style="margin:8px 0 0">Milestone invoices bill their percent of the base and of each approved change order. The last milestone picks up everything still left.</p>`}catch(e){console.warn('change order billing',e)}}
+{const st=document.createElement('style');st.textContent='.cbT th,.cbT td{padding:6px 5px;border-bottom:1px solid var(--line,#3333);text-align:right;white-space:nowrap}.cbT td:first-child{white-space:normal;min-width:90px}.cbT [data-cbbill]{padding:4px 8px}';document.head.appendChild(st)}
+renderBilling=(f=>function(){const r=f.apply(this,arguments);cbRender();return r})(renderBilling);
+blNew=(f=>function(kind,lines,desc,extra){const v=f.apply(this,arguments);try{if(v&&!v.basis&&!v.co){v.basis=cbParts().map(z=>({id:z.id,amt:z.amt}));changed()}}catch(e){}return v})(blNew);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cbbill],#blMsL [data-m="make"]');if(!t||!P)return;
+ if(t.dataset.cbbill){e.preventDefault();e.stopPropagation();const x=cbAlloc().find(z=>z.id===t.dataset.cbbill);if(!x||x.left<=0.005)return;
+  blNew('once',[{d:`Change order: ${x.t}${x.billed>0.005?` (remaining after ${money2(x.billed)} billed)`:''}`,q:1,u:'ls',p:blR2(x.left)}],'Change order: '+x.t,{co:x.id});return}
+ // last milestone: bill everything left on the contract
+ const b=blData(),row=t.closest('.blmsr');if(!row)return;const m=b.ms[+row.dataset.i];if(!m||!(+m.pct>0))return;
+ const tot=b.ms.reduce((s,z)=>s+(+z.pct||0),0),others=b.ms.filter(z=>z!==m);if(Math.abs(tot-100)>0.01||!others.every(z=>b.inv.some(v=>v.ms===z.id)))return;
+ e.preventDefault();e.stopPropagation();const s=jobSum(P,compute(P)),L=blLedger(),done=L.reduce((a,x)=>a+(+x.amt||0),0),left=blR2(s.contract-done),pctAmt=blR2(s.contract*(+m.pct)/100);
+ const lines=[{d:`${m.d||'Final'}: ${num(+m.pct,1)}% of the contract sum (${money2(s.contract)})`,q:1,u:'ls',p:pctAmt}];
+ const extra=blR2(left-pctAmt);if(Math.abs(extra)>=0.01)lines.push({d:extra>0?'Balance of change orders approved after earlier invoices':'Adjustment to the contract balance',q:1,u:'ls',p:extra});
+ const rem=cbAlloc().map(z=>({id:z.id,amt:Math.max(0,z.left)}));blNew('ms',lines,m.d||'Final',{ms:m.id,final:1,basis:rem.some(z=>z.amt>0)?rem:undefined})},true);
+
+// v2.47.0: record who approved a change order or a contract, and how (phone, email, text, in person), when it isn't signed
+const ARH=['Phone call','Email','Text message','In person (verbal)','Other'];
+function arLine(a){if(!a)return'';return`Approved by ${esc(a.by)}${a.ttl?', '+esc(a.ttl):''} · ${esc(a.how)} · ${esc(ntDate(a.date))}${a.note?' · '+esc(a.note):''}${a.rec?` <span style="opacity:.75">(recorded by ${esc(a.rec)})</span>`:''}`}
+function arWho(){try{return mailWho()||(typeof curUser==='function'?curUser():'')||''}catch(e){return''}}
+// o:{kind:'Change order'|'Contract', title, amount, cur (existing apr), done(a)}
+function arDlg(o){const ct=(P.contacts||[])[0]||{},pr=P.prop||{},a=o.cur||{};
+ dialog('Record approval: '+o.kind,`<div style="display:grid;gap:8px;min-width:min(480px,76vw);max-width:100%"><p class="note" style="margin:0">For a ${esc(o.kind.toLowerCase())} the customer approved without signing: <b>${esc(o.title)}</b>${o.amount!==undefined?` (<b>${money2(o.amount)}</b>)`:''}. This is saved with the job and in Notes.</p>
+ <div class="g2s"><label class="fld">Approved by<input id="arN" value="${esc(a.by||pr.attn||ct.name||'')}" autocomplete="off" placeholder="Name"></label><label class="fld">Title / company<input id="arT" value="${esc(a.ttl||ct.role||'')}" placeholder="e.g. Owner, Facilities Manager"></label>
+ <label class="fld">How<select id="arH">${ARH.map(h=>`<option${(a.how||'Phone call')===h?' selected':''}>${h}</option>`).join('')}</select></label><label class="fld">Date<input id="arD" type="date" value="${esc(a.date||todayStr())}"></label></div>
+ <label class="fld">Note<textarea id="arX" rows="2" placeholder="e.g. Called Tom 2:15 PM, OK'd the price. Email saved in Documents.">${esc(a.note||'')}</textarea></label></div>`,
+ ()=>{const by=$('arN').value.trim();if(!by){toast('Add who approved it');setTimeout(()=>arDlg(o),50);return}
+  const r={by,ttl:$('arT').value.trim(),how:$('arH').value,date:$('arD').value||todayStr(),note:$('arX').value.trim(),rec:arWho(),ts:Date.now()};
+  try{if(!Array.isArray(P.notes))P.notes=[];P.notes.push({id:uid(),type:'Approved',date:r.date,ts:r.ts,by:r.rec,text:`${o.kind} ${o.title?'“'+o.title+'” ':''}approved by ${r.by}${r.ttl?', '+r.ttl:''} (${r.how.toLowerCase()})${o.amount!==undefined?' for '+money2(o.amount):''}.${r.note?' '+r.note:''}`})}catch(e){}
+  const msg=o.done(r)||'';changed();try{renderAll()}catch(e){}toast('✓ Approval recorded'+(msg?'. '+msg:''))},a.by?'Save':'Record approval',o.cancel)}
+function arCO(i,auto){const j=ensureJob(),c=j.cos[i];if(!c)return;
+ arDlg({kind:'Change order',title:c.t||c.date||'',amount:coAmt(c),cur:c.apr,done:r=>{c.apr=r;if(c.st!=='Approved'){c.st='Approved';return'The change order is Approved.'}return''},
+  cancel:auto?()=>{try{renderCOs()}catch(e){}}:null})}
+function arProp(){const pr=P.prop||{};
+ arDlg({kind:'Contract',title:pr.proj||P.name,amount:+pr.base||undefined,cur:P.apr,done:r=>{P.apr=r;if(!/^(Won|Lost)$/.test(P.status||'')){P.status='Won';return'The bid is now Won.'}return''}})}
+function arDecorate(){if(!P)return;try{
+ const ps=$('prSign');if(ps){let b=$('prApr');if(!b){b=document.createElement('button');b.type='button';b.id='prApr';b.title='The customer approved by phone, email or text: record who and how';const w=$('prESignW');(w||ps).after(b)}
+  const bt=P.apr?'✎ Edit approval':'☎ Approved by phone / email';if(b.textContent!==bt)b.textContent=bt;
+  let l=$('prAprL');if(!l){l=document.createElement('p');l.id='prAprL';l.className='note';l.style.margin='0';l.style.color='var(--mute)';const n=$('prNote');n?n.before(l):b.parentNode.after(l)}
+  const lh=P.apr?'✓ Contract '+arLine(P.apr).replace(/^Approved/,'approved'):'';if(l.dataset.h!==lh){l.dataset.h=lh;l.innerHTML=lh}if(l.hidden!==!P.apr)l.hidden=!P.apr}
+ const j=P.jcost;if(j)document.querySelectorAll('#coList .co').forEach(el=>{const c=j.cos[+el.dataset.i];if(!c)return;
+  const signed=c.signed||(typeof sgFor==='function'&&(sgFor(P,'co',c.id)||{}).status==='signed');
+  let l=el.querySelector('.arL');if(signed||!el.querySelector('[data-sg]')){if(l)l.remove();return}
+  if(!l){l=document.createElement('div');l.className='arL';l.style.cssText='margin:6px 0 0;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center';el.appendChild(l)}
+  const h=c.apr?`<span>✓ ${arLine(c.apr)}</span><button type="button" data-arco="${el.dataset.i}" style="min-height:0;padding:4px 10px;font-size:13px">✎ Edit</button>`
+   :`<button type="button" data-arco="${el.dataset.i}" title="The customer approved by phone, email or text: record who and how">☎ Approved by phone / email</button>`;if(l.dataset.h!==h){l.dataset.h=h;l.innerHTML=h}});
+}catch(e){console.warn('approval buttons',e)}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#prApr,[data-arco]');if(!b||!P)return;e.preventDefault();e.stopPropagation();
+ if(b.id==='prApr')arProp();else arCO(+b.dataset.arco)},true);
+// picking Approved by hand on a change order asks who approved it (Cancel keeps it Approved with no record)
+document.addEventListener('input',e=>{const f=e.target;if(!P||!f.matches||!f.matches('#coList select[data-c="st"]')||f.value!=='Approved')return;
+ const el=f.closest('.co');if(!el)return;const i=+el.dataset.i,c=ensureJob().cos[i];if(!c||c.apr||c.signed)return;setTimeout(()=>arCO(i,true),0)},true);
+renderProposal=(f=>function(){const r=f.apply(this,arguments);arDecorate();return r})(renderProposal);
+renderCOs=(f=>function(){const r=f.apply(this,arguments);arDecorate();return r})(renderCOs);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
