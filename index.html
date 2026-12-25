@@ -656,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.49.1</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.49.2</div><div hidden></div>
 </section>
 
 <style>
@@ -1280,7 +1280,7 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
     <div class="jgrid">
       <div style="display:grid;gap:12px;align-content:start">
         <div class="card"><h3>Change orders <button id="coNew">+ New change order</button></h3><p class="note" style="margin:0 0 8px">Price extra work as a lump sum, time &amp; material, or from your unit prices. Only approved change orders count toward the contract. Each one prints on your letterhead for signature.</p><div id="coList" style="display:grid;gap:10px"></div></div>
-        <div class="card"><h3>Job cost tracking <button id="jcNew">+ Add actual cost</button> <button id="jcImp" title="Import a CSV export from QuickBooks or a supplier: date, category, description, amount, hours">Import CSV</button><input type="file" id="jcFile" accept=".csv,text/csv" hidden></h3><p class="note" style="margin:0 0 8px">Enter supplier invoices, payroll and other costs as they come in. The table compares them with the estimate so you can see an overrun while there is still time to act.</p><div id="jcTable"></div><div class="jc note" style="margin-top:10px"><span>Date</span><span>Category</span><span>Description</span><span>Amount</span><span>Hours</span><span></span></div><div id="jcList" style="display:grid;gap:6px"></div></div>
+        <div class="card"><h3>Job cost tracking <button id="jcNew">+ Add actual cost</button> <button id="jcImp" title="Import a CSV export from your accounting program or a supplier: date, category, description, amount, hours">Import CSV</button><input type="file" id="jcFile" accept=".csv,text/csv" hidden></h3><p class="note" style="margin:0 0 8px">Enter supplier invoices, payroll and other costs as they come in. The table compares them with the estimate so you can see an overrun while there is still time to act.</p><div id="jcTable"></div><div class="jc note" style="margin-top:10px"><span>Date</span><span>Category</span><span>Description</span><span>Amount</span><span>Hours</span><span></span></div><div id="jcList" style="display:grid;gap:6px"></div></div>
         <div class="card" id="billCard"><h3>Billing: schedule of values &amp; pay applications</h3><p class="note" style="margin:0 0 8px">Build the schedule of values once, then create a pay application (GC) or progress invoice (owner) each period. Enter the percent complete to date for each line; retainage, previous billings and the amount due are figured for you. Approved change orders are added as their own lines.</p><div id="sovBox"></div><div id="appBox" style="margin-top:12px"></div></div>
       </div>
       <div style="display:grid;gap:12px;align-content:start">
@@ -2913,7 +2913,7 @@ const ROLES={owner:['Owner','Everything, and can change roles'],estimator:['Esti
 // v2.29.1: the owner can change what each role sees (BRAND.perm {role:[hidden keys]}); 'ar' = A/R box + QuickBooks, 'money' = bid dollars on the Bids page
 const ROLEDEF={owner:[],estimator:['bill','fin','ar'],office:['takeoff','estimate','conds','prices','fin'],crew:['estimate','summary','proposal','job','bill','fin','ar','money','conds','prices']};
 const ROLEHIDE={owner:[],off:[]};function permLoad(){let pm=null;try{pm=BRAND.perm}catch(e){}for(const r of['estimator','office','crew'])ROLEHIDE[r]=[...((pm&&Array.isArray(pm[r]))?pm[r]:ROLEDEF[r])]}permLoad();
-const PERMS=[['takeoff','Takeoff'],['estimate','Estimate'],['summary','Summary'],['proposal','Proposal'],['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection & approved repairs'],['job','Job & changes'],['site','Jobsite (schedule, logs, orders)'],['bill','Billing & invoices'],['fin','Finances (cash, A/R totals, forecast)'],['ar','A/R list and QuickBooks export on the Bids page'],['money','Bid dollar amounts on the Bids page'],['conds','Assemblies'],['prices','Price book']];
+const PERMS=[['takeoff','Takeoff'],['estimate','Estimate'],['summary','Summary'],['proposal','Proposal'],['docs','Documents'],['notes','Notes & contacts'],['insp','Inspection & approved repairs'],['job','Job & changes'],['site','Jobsite (schedule, logs, orders)'],['bill','Billing & invoices'],['fin','Finances (cash, A/R totals, forecast)'],['ar','A/R list on the Bids page (QuickBooks stays owners and office only)'],['money','Bid dollar amounts on the Bids page'],['conds','Assemblies'],['prices','Price book']];
 // v2.29.2: a person can sign in several ways (phone/web app Microsoft email; exe = the PC's OneDrive work email, else the Windows
 // user). BRAND.people {key:{name,alt:[other sign-ins],hide:[extra hidden sections]}}; key is the main sign-in, lower case.
 // joe@ and office@theroofgenerals.com are always owners (Joe, Dec 21 2026). Role 'off' turns a person's access off.
@@ -5385,6 +5385,14 @@ document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest
 #calBody .calNone{margin:0 0 4px}#calBody .calUpD>span{display:block;font-size:12px;color:var(--mute);margin:8px 0 4px}
 #calBody .calLD .calI{background:var(--panel)}
 `;document.head.appendChild(s)})();
+
+// ---- v2.49.2 QuickBooks stays owner/office only (Joe, Dec 25 2026: "I thought estimators couldn't see any QB mentions/buttons?").
+// The QuickBooks card and the Bids-page export were already owner/office only; the Billing "Export to QuickBooks" button was not.
+// body.noqb hides every QuickBooks button for anyone who isn't owner or office, whatever the permission grid says.
+function qbHideSync(){try{document.body.classList.toggle('noqb',!['owner','office'].includes(roleCur()))}catch(e){}}
+(function(){const st=document.createElement('style');st.textContent='body.noqb #qbJob,body.noqb #qbAll,body.noqb #qbCard{display:none!important}';document.head.appendChild(st)})();
+const _qbhST=setTab;setTab=function(){const r=_qbhST.apply(this,arguments);qbHideSync();return r};
+document.addEventListener('DOMContentLoaded',qbHideSync);setTimeout(qbHideSync,0);setInterval(qbHideSync,5000);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
