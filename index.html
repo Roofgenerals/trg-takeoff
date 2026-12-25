@@ -656,7 +656,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.49.0</div><div hidden></div>
+</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.49.1</div><div hidden></div>
 </section>
 
 <style>
@@ -5150,12 +5150,12 @@ function flowLand(p){const s=flowStage(p);return s==='won'||s==='past'?'job':s==
  setTimeout(()=>{try{flowSync()}catch(e){}},0);
 })();
 // phone bottom bar
-const FLOW_ICON={job:'<path d="M5 12l4 4 10-10"/>',bill:'<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',site:'<path d="M3 20h18M5 20v-6l7-6 7 6v6M10 20v-5h4v5"/>',insp:'<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21"/>',notes:'<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',photos:'<path d="M4 7h4l2-3h4l2 3h4v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/>'};
+const FLOW_ICON={projects:'<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',takeoff:'<path d="M4 20 20 4M4 4h7M4 4v7M20 20h-7M20 20v-7"/>',estimate:'<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3"/>',proposal:'<path d="M6 3h9l3 3v15H6zM15 3v3h3M9 12h6M9 16h6"/>',job:'<path d="M5 12l4 4 10-10"/>',bill:'<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',site:'<path d="M3 20h18M5 20v-6l7-6 7 6v6M10 20v-5h4v5"/>',insp:'<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21"/>',notes:'<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',photos:'<path d="M4 7h4l2-3h4l2 3h4v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/>'};
 const FLOW_PLAB={projects:'Bids',takeoff:'Takeoff',estimate:'Estimate',proposal:'Proposal',job:'Job',bill:'Billing',site:'Jobsite',insp:'Inspection',notes:'Notes',photos:'Photos'};
 function flowPhone(p){const bar=$('pbar');if(!bar)return;const s=flowStage(p);
  const main=s==='won'?['projects','job','bill','site']:s==='past'?['projects','job','bill','notes']:s==='rep'?['projects','insp','proposal','bill']:s==='svc'?['projects','bill','notes','photos']:['projects','takeoff','estimate','proposal'];
  const key=main.join(',');if(bar.dataset.flow!==key){bar.dataset.flow=key;const keep={};bar.querySelectorAll('[data-pt]').forEach(b=>keep[b.dataset.pt]=b.querySelector('svg')&&b.querySelector('svg').innerHTML);
-  bar.innerHTML=main.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${keep[t]||FLOW_ICON[t]||''}</svg><span>${FLOW_PLAB[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${keep.more||'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'}</svg><span>More</span></button>`}
+  bar.innerHTML=main.map(t=>`<button data-pt="${t}"><svg viewBox="0 0 24 24">${FLOW_ICON[t]||keep[t]||''}</svg><span>${FLOW_PLAB[t]}</span></button>`).join('')+`<button data-pt="more"><svg viewBox="0 0 24 24">${keep.more||'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'}</svg><span>More</span></button>`}
  const t=typeof tab!=='undefined'?tab:'';bar.querySelectorAll('[data-pt]').forEach(b=>b.classList.toggle('on',b.dataset.pt===t||(b.dataset.pt==='more'&&!main.includes(t))));
  // the More sheet lists only this job's other screens plus the company screens
  const sh=document.querySelector('#pmore .pm-in');if(sh&&p){const show=flowAll()?FLOW_JOB:flowTabs(p);sh.querySelectorAll('button[data-pt]').forEach(b=>{const x=b.dataset.pt;b.classList.toggle('flowOff',FLOW_JOB.includes(x)&&(!show.includes(x)&&!(s==='won'&&FLOW_BID.includes(x)))||main.includes(x))})}
@@ -5317,6 +5317,74 @@ renderTeam=(f=>function(){const out=f.apply(this,arguments);try{const el=$('team
   body:not(.flowflat) .tmP:not(.flowOp) .tmSum{display:block;color:var(--mute)}
   body:not(.flowflat) .tmP:not(.flowOp) [data-tm="more"]{width:auto!important;flex:none;padding:6px 14px}
  }`;document.head.appendChild(st)})();
+
+// ---- v2.49.1 Calendar clean-up (Joe, Dec 25 2026: "Can you clean this up for a better flow/interface?" on the phone Calendar).
+// Phone month view is now a compact grid with coloured dots (no cut-off "2..." chips), the picked day's items listed in full under it,
+// then "Coming up". Filters are gold chips in a fold instead of six blue checkboxes. Header is two tidy rows. Same on PC except the
+// grid keeps its chips. Old tests (flat mode) keep the old layout.
+function calFlat(){try{return typeof flowTestFlat==='function'&&flowTestFlat()}catch(e){return false}}
+const _calR=renderCal;
+renderCal=function(){if(calFlat())return _calR();const el=$('calBody');if(!el)return;const t=todayStr();if(!calM)calM=t.slice(0,7);
+ const ph=matchMedia('(max-width:760px)').matches,view=calView||'month';
+ const y=+calM.slice(0,4),mo=+calM.slice(5,7)-1,first=new Date(y,mo,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
+ const weeks=Math.ceil(((first.getDay()+6)%7+new Date(y,mo+1,0).getDate())/7),end=new Date(start);end.setDate(start.getDate()+weeks*7-1);
+ const a=view==='month'?calISO(start):`${calM}-01`,b=view==='month'?calISO(end):calISO(new Date(y,mo+1,0));
+ // "Coming up" looks 6 weeks past the picked day, even past this month
+ const sel=calSel||(t.slice(0,7)===calM?t:`${calM}-01`),upTo=(()=>{const d=new Date(sel+'T12:00:00');d.setDate(d.getDate()+42);return calISO(d)})();
+ const I=calItems(a<sel?a:sel,b>upTo?b:upTo),by={};I.forEach(x=>(by[x.d]=by[x.d]||[]).push(x));
+ const crews=(()=>{try{return crewList()}catch(e){return[]}})(),mn=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ const types=Object.entries(CALT).filter(([k])=>k!=='inv'||(()=>{try{return roleCan('ar')&&roleCan('money')}catch(e){return true}})()),onN=types.filter(([k])=>calOn(k)).length;
+ const dayName=k=>new Date(k+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+ let body='';
+ if(view==='month'){
+  body=`<div class="calG c2${ph?' ph':''}">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="calH">${ph?d[0]:d}</div>`).join('')}${[...Array(weeks*7)].map((_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);const k=calISO(d),L=by[k]||[];
+   const inner=ph?`<div class="calDots">${[...new Set(L.map(x=>x.k))].slice(0,4).map(q=>`<i style="--c:${CALT[q][1]}"></i>`).join('')}</div>`
+    :`${L.slice(0,3).map(calChip).join('')}${L.length>3?`<button class="calMore" data-cd="${k}">+${L.length-3} more</button>`:''}`;
+   return`<div class="calD${d.getMonth()!==mo?' out':''}${k===t?' today':''}${k===sel?' sel':''}${L.length?' has':''}" data-cd="${k}" role="button" aria-label="${esc(dayName(k))}${L.length?', '+L.length+' item'+(L.length>1?'s':''):''}"><div class="calN">${d.getDate()}</div>${inner}</div>`}).join('')}</div>`;
+  const L=(by[sel]||[]);
+  body+=`<div class="calAg"><div class="calLH">${esc(dayName(sel))}${sel===t?' · Today':''}<button class="calAddDay" data-add="${sel}">+ Reminder</button></div>${L.length?L.map(calChip).join(''):'<p class="note calNone">Nothing scheduled.</p>'}</div>`;
+  const up=Object.keys(by).filter(k=>k>sel&&k<=upTo).sort().slice(0,8);
+  if(up.length)body+=`<div class="calAg calUp"><div class="calLH">Coming up</div>${up.map(k=>`<div class="calUpD"><span>${esc(dayName(k))}</span>${by[k].map(calChip).join('')}</div>`).join('')}</div>`}
+ else{const days=Object.keys(by).filter(k=>k>=a&&k<=b).sort();body=days.length?days.map(k=>`<div class="calLD${k===t?' today':''}"><div class="calLH">${esc(dayName(k))}${k===t?' · Today':''}</div>${by[k].map(calChip).join('')}</div>`).join(''):'<p class="note">Nothing this month for the filters picked.</p>'}
+ const open=el.querySelector('.calFx')&&el.querySelector('.calFx').open;
+ el.innerHTML=`<div class="calTop c2"><h2>Calendar</h2><button class="pri" id="calAdd">+ Reminder</button></div>
+  <div class="calNav"><button data-cn="-1" aria-label="Previous month">‹</button><b class="calMn">${esc(mn)}</b><button data-cn="1" aria-label="Next month">›</button><button data-cn="0" class="calToday">Today</button></div>
+  <div class="calBar"><div class="calSeg" role="tablist"><button data-cv="month" class="${view==='month'?'on':''}" role="tab">Month</button><button data-cv="list" class="${view==='list'?'on':''}" role="tab">List</button></div>
+  <details class="calFx"${open?' open':''}><summary>Show: ${onN===types.length?'Everything':onN+' of '+types.length} ▾</summary><div class="calChips">${types.map(([k,[l,c]])=>`<label class="calChipF${calOn(k)?' on':''}" style="--c:${c}"><input type="checkbox" data-cf="${k}"${calOn(k)?' checked':''}><i></i>${l}</label>`).join('')}
+  ${crews.length?`<select id="calCrew" aria-label="Crew"><option value="">All crews</option>${crews.map(c=>`<option value="${esc(c.id)}"${c.id===calCrew?' selected':''}>${esc(crewLabel(c))}</option>`).join('')}</select>`:''}</div></details></div>${body}`};
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#calBody');if(!r||calFlat())return;
+ const v=e.target.closest('[data-cv]');if(v){calView=v.dataset.cv;renderCal();return}
+ const ad=e.target.closest('[data-add]');if(ad){e.stopPropagation();calRemDlg(null,ad.dataset.add);return}
+ // on the new layout tapping a day always picks it (no toggle-off), so the list under the grid never goes blank
+ const d=e.target.closest('.calD');if(d&&!e.target.closest('.calI,.calMore')){e.stopPropagation();calSel=d.dataset.cd;renderCal()}},true);
+(function(){const s=document.createElement('style');s.textContent=`
+#calBody .calTop.c2{display:flex;align-items:center;gap:8px;margin:0 0 8px}#calBody .calTop.c2 h2{margin:0;flex:1}
+#calBody .calNav{display:flex;align-items:center;gap:6px;margin:0 0 8px}#calBody .calNav .calMn{flex:1;text-align:center;font-size:17px}
+#calBody .calNav button{min-width:42px}#calBody .calNav .calToday{min-width:0;padding:0 14px}
+#calBody .calBar{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin:0 0 10px}
+#calBody .calSeg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+#calBody .calSeg button{border:0;border-radius:0;background:transparent;min-height:36px;padding:0 16px;color:var(--mute)}
+#calBody .calSeg button.on{background:var(--gold);color:#111;font-weight:700}
+#calBody .calFx{flex:1;min-width:160px}#calBody .calFx summary{list-style:none;cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:flex-end;color:var(--mute);font-size:14px}
+#calBody .calFx summary::-webkit-details-marker{display:none}#calBody .calFx[open] summary{color:var(--gold)}
+#calBody .calChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#calBody .calChipF{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;font-size:13px;cursor:pointer;opacity:.5;user-select:none}
+#calBody .calChipF.on{opacity:1;border-color:var(--c)}#calBody .calChipF input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#calBody .calChipF i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+#calBody .calG.c2 .calD{min-height:96px}
+#calBody .calG.c2.ph .calH{text-align:center;padding:6px 0}
+#calBody .calG.c2.ph .calD{min-height:0;height:50px;padding:4px 0 0;display:flex;flex-direction:column;align-items:center;border-right:0}
+#calBody .calG.c2.ph .calN{margin:0;font-size:15px;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;padding:0}
+#calBody .calG.c2.ph .calD.today .calN{background:transparent;color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+#calBody .calG.c2.ph .calD.sel{outline:0}#calBody .calG.c2.ph .calD.sel .calN{background:var(--gold);color:#111}
+#calBody .calDots{display:flex;gap:3px;margin-top:3px;height:6px}#calBody .calDots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+#calBody .calAg{margin-top:14px}#calBody .calAg .calLH{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 8px}
+#calBody .calAddDay{margin-left:auto;min-height:30px;font-size:13px;padding:0 10px;font-weight:400}
+#calBody .calAg .calI{font-size:14px;padding:10px 12px;white-space:normal;margin-bottom:6px;background:var(--panel);display:block}
+#calBody .calAg .calI i{margin-right:6px}#calBody .calAg .calI span{display:block;margin-top:2px;font-size:13px}
+#calBody .calNone{margin:0 0 4px}#calBody .calUpD>span{display:block;font-size:12px;color:var(--mute);margin:8px 0 4px}
+#calBody .calLD .calI{background:var(--panel)}
+`;document.head.appendChild(s)})();
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
