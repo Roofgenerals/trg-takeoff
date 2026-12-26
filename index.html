@@ -656,7 +656,10 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 .svT{width:100%;border-collapse:collapse;margin-bottom:6px}.svT th{text-align:left;font-size:12px;opacity:.75;padding:2px 4px}.svT td{padding:2px 4px}.svT input{width:100%}.svT input[type=checkbox]{width:20px;min-height:20px}.svT input[type=date]{max-width:150px;min-width:0}.svT input[data-sl=hrs],.svT input[data-sm=q],.svT input[data-sm=p]{min-width:58px;max-width:90px}.svT input[data-sl=who],.svT input[data-sm=d]{min-width:90px}@media(max-width:700px){.svT input[type=date]{max-width:118px;font-size:13px;padding:4px}.svT td{padding:2px 2px}}.svcS{margin-top:4px}.tmb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:6px 0;padding:8px;border:1px dashed var(--gold);border-radius:8px}.tmb .tmh{width:100%;font-size:12px;color:var(--gold2);text-transform:uppercase;letter-spacing:.05em}.tmb label{display:flex;flex-direction:column;font-size:12px;gap:2px}.tmb label input{width:96px}.tmm{display:flex;gap:4px;align-items:center}.tmm input{width:150px}.tmm input.mny{width:90px}.tmt{font-size:13px}
 .blrh .bld{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}.bldD{font-size:12px;opacity:.8}.bldD.late{color:var(--red);opacity:1;font-weight:600}
 @media(min-width:761px){#blLog .blrh{grid-template-columns:190px minmax(0,1fr) 120px 150px}}
-</style><div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.50.1</div><div hidden></div>
+/* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
+@media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+</style>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.50.2</div><div hidden></div>
 </section>
 
 <style>
@@ -3625,9 +3628,11 @@ function trkJob(p){const t0=todayStr(),b=p.bill||{},j=p.jcost||{},s=(p.site&&p.s
  let contract=+(p.prop&&p.prop.base)||+p.total||0;try{const sv=P;P=p;try{contract=jobSum(p,compute(p)).contract}finally{P=sv}}catch(e){}
  let end='';try{end=s.start?schDates(p).end:''}catch(e){}
  const sent=L.filter(x=>x.sentOk),billed=sent.reduce((a,x)=>a+x.amt,0),paid=sent.reduce((a,x)=>a+x.paid,0),drafts=L.filter(x=>!x.sentOk&&x.amt>0.005);
- const done=!!(j.done||s.st==='Complete'||(end&&end<t0)),started=!!(s.start&&s.start<=t0),full=contract>0&&billed>=contract-0.5;
- const steps=[['Won',1],['Scheduled',!!s.start],['Working',started||done],['Complete',done],['Billed',full?1:billed>0?.5:0],['Paid',full&&paid>=billed-0.5?1:paid>0?.5:0]];
+ const done=!!(j.done||s.st==='Complete'),started=!!(s.st==='In progress'||(s.start&&s.start<=t0)),full=contract>0&&billed>=contract-0.5,schLate=!done&&!!end&&end<t0&&s.st!=='On hold';
+ const steps=[['Won',1],['Scheduled',!!s.start],['Working',started||done],['Complete',done],[full||!(billed>0)?'Billed':'Billed '+num(contract>0?billed/contract*100:0,0)+'%',full?1:billed>0?.5:0],[(full&&paid>=billed-0.5)||!(paid>0)?'Paid':'Paid '+num(contract>0?paid/contract*100:0,0)+'%',full&&paid>=billed-0.5?1:paid>0?.5:0]];
  const flags=[],info=[];
+ // v2.50.2 (Joe, Dec 25 2026): a schedule end date in the past no longer counts as Complete; only Job complete or schedule status Complete do
+ if(schLate)info.push(`Schedule ended ${ntDate(end)}: set the Jobsite status to In progress or Complete`);
  if((b.method||'')==='deposit'){const ms=(b.ms||[]).map((m,i)=>({m,i,v:(b.inv||[]).find(x=>x.ms===m.id)}));const nx=ms.find(x=>!x.v);
   if(nx){const amt=contract*(+nx.m.pct||0)/100,first=nx.i===0,last=nx.i===ms.length-1,nm=nx.m.d||'Milestone '+(nx.i+1);
    if(first||(last&&done))flags.push({t:`Bill milestone: ${nm} (${num(+nx.m.pct||0,0)}%)`,a:amt,go:'bill'});else info.push(`Next milestone: ${nm} (${num(+nx.m.pct||0,0)}%)`)}}
@@ -3635,7 +3640,7 @@ function trkJob(p){const t0=todayStr(),b=p.bill||{},j=p.jcost||{},s=(p.site&&p.s
  if(done&&contract>0&&billed<contract-0.5&&!flags.some(f=>/milestone|Pay app/.test(f.t)))flags.push({t:'Job complete: bill the balance',a:contract-billed,go:'bill'});
  if(drafts.length)flags.push({t:`${drafts.length} invoice${drafts.length>1?'s':''} made but not sent`,a:drafts.reduce((a,x)=>a+x.amt,0),go:'bill'});
  const late=sent.filter(x=>x.bal>0.005&&x.due&&x.due<t0);if(late.length)flags.push({t:`${late.length} past due`,a:late.reduce((a,x)=>a+x.bal,0),go:'bill',warn:1});
- if(s.start&&!started)info.push('Starts '+ntDate(s.start));else if(started&&!done&&end)info.push('Finish '+ntDate(end));
+ if(s.start&&!started)info.push('Starts '+ntDate(s.start));else if(started&&!done&&end&&!schLate)info.push('Finish '+ntDate(end));
  if(p.follow&&p.follow.next)info.push(`Follow-up ${ntDate(p.follow.next)}${p.follow.what?': '+p.follow.what:''}`);
  const closed=full&&paid>=billed-0.5&&done&&!flags.length;return{p,kind:'job',steps,flags,info,closed,contract,billed,paid}}
 function trkRep(p){const F=(p.survey||[]).filter(f=>f.fd&&f.fd.ok);if(!F.length)return null;const inv=new Map(((p.bill&&p.bill.inv)||[]).map(v=>[v.id,v]));let L=[];try{L=blLedger(p)}catch(e){}const bal=new Map(L.map(x=>[x.id,x]));
