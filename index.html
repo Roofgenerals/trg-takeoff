@@ -659,7 +659,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.50.2</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.51.0</div><div hidden></div>
 </section>
 
 <style>
@@ -5440,6 +5440,43 @@ function cpBox(){if(!P||tab!=='job')return;const tot=$('jbTot');if(!tot)return;l
  $('cpIn').onchange=e=>{const v=Math.round(+e.target.value||0);if(!(v>0)){toast('Enter the contract price');e.target.value=cur||'';return}ensureProp().base=v;changed();renderJob();toast('Contract price set to '+money(v))}}
 (function(){const s=document.createElement('style');s.textContent=`.cpBox{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:12px;border:1px solid var(--gold);border-radius:10px;background:var(--panel)}
 .cpBox span{flex:1;min-width:0}.cpBox small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.cpBox input{width:140px!important;flex:none;font-size:17px;text-align:right}`;document.head.appendChild(s)})();
+
+// ---- v2.51.0 (Joe, Dec 25 2026): estimators watch their commission while a job is running, and early on, before all costs are in,
+// it looked too high. Joe was between "use a safe estimate" and "warn that costs are still coming in"; this does both.
+// Until the job's costs are final, the commission uses the HIGHER of the estimated cost and the actual costs entered so far,
+// and is labelled "Estimate, not final · costs still coming in". Jobs with no estimate to fall back on (e.g. "Track actual costs only")
+// show "Waiting on final costs" instead of an amount. Final = Job complete checked (Job & changes), service call done/billed/paid,
+// every approved repair fixed, a past job, or an owner-typed commission cost. Commissions already marked paid never change.
+// The estimators' Job profit card follows the same rule; owners' Finances keep showing actual costs.
+function cfFinal(p){if(!p)return true;const c=p.comm||{};if(c.paid||p.past)return true;if(c.cost!==undefined&&c.cost!==''&&c.cost!==null)return true;if(p.jcost&&p.jcost.done)return true;
+ if(p.svc){let g='';try{g=svcStage(p)}catch(e){}return['Done, bill it','Billed','Paid'].includes(g)}
+ try{if(rcIsRep(p)){const ok=(p.survey||[]).filter(f=>f.fd&&f.fd.ok);return ok.length>0&&ok.every(f=>f.fd.done)}}catch(e){}return false}
+function cfNoAct(p){return{...p,jcost:{...(p.jcost||{}),costs:[]}}}
+const _cfCR=commRow;commRow=function(p){const r=_cfCR.apply(this,arguments);if(!r||!p||cfFinal(p))return r;
+ let est=null;try{if(!(typeof noEstOn==='function'&&noEstOn(p))){const r0=_cfCR.call(this,cfNoAct(p));if(r0&&!r0.need&&r0.cost>0)est=r0.cost}}catch(e){}
+ const act=r.src==='actual'?r.cost:0,ohPct=r.ohPct!==undefined?+r.ohPct:+(p.oh||0);
+ if(est===null){return{...r,cost:act,oh:act*ohPct/100,net:0,calc:0,amt:0,need:true,wait:true,prov:true,st:'Waiting on final costs',src:act>0?'actual so far':'no estimate'}}
+ const cost=Math.max(est,act),oh=cost*ohPct/100,net=r.rev-cost-oh,calc=Math.max(0,net)*r.pct/100;
+ return{...r,cost,oh,net,calc,amt:calc,need:false,prov:true,src:cost===act&&act>0?'actual so far':'estimate (higher than costs so far)'}};
+const _cfPF=pfRow;pfRow=function(p){const r=_cfPF.apply(this,arguments);let own=false;try{own=['owner','office'].includes(roleCur())}catch(e){}if(!r||own||cfFinal(p))return r;
+ let est=null;try{if(!(typeof noEstOn==='function'&&noEstOn(p))){const r0=_cfPF.call(this,cfNoAct(p));if(r0&&!r0.need&&r0.cost>0)est=r0.cost}}catch(e){}
+ if(est===null)return{...r,need:true,prov:true,src:'waiting on final costs'};
+ const cost=Math.max(est,r.src==='actual'?r.cost:0);if(!(cost>r.cost))return{...r,prov:true};const oh=cost*r.ohPct/100,gross=r.rev-cost,net=r.rev-cost-oh-r.cm;
+ return{...r,cost,oh,gross,net,mg:r.rev?net/r.rev:null,prov:true,src:'estimate, not final'}};
+renderComm=(f=>function(){const out=f.apply(this,arguments);try{document.querySelectorAll('#cmBody tr[data-cp]').forEach(tr=>{const p=projects[tr.dataset.cp];if(!p)return;const r=commRow(P&&P.id===p.id?P:p);if(!r)return;cfPaidRule(tr,r);if(!r.prov)return;
+  tr.classList.add('cfProv');const st=tr.querySelector('.cmS');if(st&&!tr.querySelector('.cfProvNote')){const n=document.createElement('div');n.className='cfNote cfProvNote';n.textContent=r.wait?'Costs still coming in':'Estimate, not final · costs still coming in';st.after(n)}
+  tr.querySelectorAll('.note').forEach(n=>{if(/cost needed/.test(n.textContent)&&r.wait)n.textContent='waiting on final costs'})})}catch(e){console.warn('commfinal',e)}return out})(renderComm);
+// Joe (Dec 25 2026): "commissions are not paid until job is paid 100% and money is received". Until then the row says so and
+// Mark paid is replaced by a short note (it unlocks once the customer has paid in full).
+function cfPaidRule(tr,r){if(r.st==='Paid'||!(r.rev>0))return;const full=r.paidIn>=r.rev-0.5;if(full)return;const st=tr.querySelector('.cmS');
+ if(st&&!tr.querySelector('.cfPaidNote')){const n=document.createElement('div');n.className='cfNote cfPaidNote';n.textContent=`Paid out after the customer pays in full (${money(r.paidIn)} of ${money(r.rev)} received)`;st.after(n)}
+ const b=tr.querySelector('[data-ca="pay"]');if(b){const n=document.createElement('span');n.className='cfNote';n.textContent='Unlocks when paid in full';b.replaceWith(n)}}
+// owners: the Mark paid dialog warns when costs aren't final
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cmBody [data-ca="pay"]');if(!b)return;const p=projects[b.closest('tr').dataset.cp];if(!p||cfFinal(p))return;
+ setTimeout(()=>{const d=$('dlg');if(!d||d.hidden||d.querySelector('.cfWarn'))return;const f=d.querySelector('#cmPD');if(!f)return;const w=document.createElement('p');w.className='cfWarn';
+  w.textContent='Costs on this job aren\u2019t marked final yet (Job complete isn\u2019t checked), so this amount is an estimate. Pay it anyway, or check Job complete on Job & changes first.';(f.closest('label')||f).before(w)},0)});
+(function(){const s=document.createElement('style');s.textContent=`.cfNote{font-size:11px;color:var(--mute);margin-top:2px;white-space:normal}.cfProv .cmS{opacity:.85}
+.cmS.cm-Waitingonfinalcosts{background:color-mix(in srgb,var(--line) 70%,transparent)}.cfWarn{margin:0 0 8px;padding:8px 10px;border:1px solid var(--gold);border-radius:8px;font-size:13px}`;document.head.appendChild(s)})();
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
