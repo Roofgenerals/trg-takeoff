@@ -659,7 +659,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.51.0</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.51.1</div><div hidden></div>
 </section>
 
 <style>
@@ -2194,7 +2194,7 @@ let typingAt=0;document.addEventListener('input',()=>{typingAt=Date.now()},true)
 function changed(push=true){if(!P)return;
  if(push){const now=Date.now(),typing=now-typingAt<60;if(shadow&&(!typing||now-lastPush>1000)){undo.push(shadow);if(undo.length>80)undo.shift();redo=[];lastPush=now}}
  shadow=JSON.stringify(P);dirty=true;setStatus('Unsaved changes…');clearTimeout(saveT);saveT=setTimeout(flush,900);updUndo()}
-function flush(){if(!P)return;const r=compute(P);P.updatedAt=Date.now();P.fam=Object.keys(r.famA).sort((x,y)=>r.famA[y]-r.famA[x])[0]||P.fam||null;if(meId)P.lastBy=meId;P.total=Math.round(r.total);P.sf=Math.round(r.tA);if(P.jcost){const js=jobSum(P,r);P.jobSum={co:Math.round(js.co),pend:Math.round(js.pend),act:Math.round(js.act),contract:Math.round(js.contract),done:!!P.jcost.done,oh:Math.round(r.oh),bm:+(r.margin*100).toFixed(1),comp:P.jcost.comp||'',wk:+prv(P.prop,'wk',2),mt:+W_(P).term||0,rep:(P.prop&&P.prop.type)==='repair'}}projects[P.id]=clone(P);dirty=false;writeDoc('projects/'+P.id,clone(P));if(tab==='projects')renderProjects()}
+function flush(){if(!P)return;const r=compute(P);P.updatedAt=Date.now();P.fam=Object.keys(r.famA).sort((x,y)=>r.famA[y]-r.famA[x])[0]||P.fam||null;if(meId)P.lastBy=meId;P.total=Math.round(r.total);P.sf=Math.round(r.tA);if(P.jcost){const js=jobSum(P,r);P.jobSum={co:Math.round(js.co),pend:Math.round(js.pend),act:Math.round(js.act),contract:Math.round(js.contract),done:jcDone(P),oh:Math.round(r.oh),bm:+(r.margin*100).toFixed(1),comp:P.jcost.comp||'',wk:+prv(P.prop,'wk',2),mt:+W_(P).term||0,rep:(P.prop&&P.prop.type)==='repair'}}projects[P.id]=clone(P);dirty=false;writeDoc('projects/'+P.id,clone(P));if(tab==='projects')renderProjects()}
 function updUndo(){$('undo').disabled=!undo.length;$('redo').disabled=!redo.length}
 function doUndo(r){const from=r?redo:undo,to=r?undo:redo;if(!P||!from.length)return;to.push(JSON.stringify(P));const pid=planId,pg=pageNo;P=JSON.parse(from.pop());shadow=JSON.stringify(P);lastPush=0;temp=[];
  if(!P.plans.find(x=>x.id===pid)){planId=P.plans[0]?.id||null;pageNo=1}changed(false);renderAll();if(tab==='takeoff'&&(planId!==pid||pageNo!==pg||!W))renderPlan();else drawOverlay()}
@@ -3053,7 +3053,7 @@ function finData(){const inv=[],pay=[],jobs=[];
  for(const p of Object.values(projects||{})){let L=[];try{L=blLedger(p)}catch(e){}
   let billed=0,paid=0;for(const x of L){if(!x.sentOk)continue;billed+=x.amt;paid+=x.paid;inv.push({p,x,date:x.date||'',amt:x.amt,bal:x.bal,due:x.due||x.date||''});for(const y of x.v.pays||[])pay.push({p,date:y.date||'',amt:+y.amt||0})}
   let contract=0,act=0;if(p.status==='Won'){try{const sv=P;P=p;try{const s=jobSum(p,compute(p));contract=s.contract;act=s.act}finally{P=sv}}catch(e){contract=+(p.prop&&p.prop.base)||+p.total||0}}
-  jobs.push({p,billed,paid,contract,act,open:billed-paid,won:p.status==='Won',done:!!(p.jcost&&p.jcost.done)})}
+  jobs.push({p,billed,paid,contract,act,open:billed-paid,won:p.status==='Won',done:jcDone(p)})}
  return{inv,pay,jobs}}
 const finM=d=>String(d||'').slice(0,7),finY=d=>String(d||'').slice(0,4);
 function finWinRate(){const t0=new Date();t0.setFullYear(t0.getFullYear()-1);const c=t0.toISOString().slice(0,10);let w=0,l=0;for(const p of Object.values(projects||{})){const d=p.due||finWonDate(p);if(d<c)continue;if(p.status==='Won')w++;else if(p.status==='Lost')l++}return w+l>=3?w/(w+l):null}
@@ -3088,7 +3088,7 @@ function renderFin(){const el=$('finBody');if(!el)return;const D=finData(),now=t
   <table class="jt"><tr><td>Open invoices, next 6 months</td><td>${money(Object.values(F.ar).reduce((a,b)=>a+b,0))}</td></tr><tr><td>Scheduled backlog (won, not billed), next 6 months</td><td>${money(Object.values(F.bl).reduce((a,b)=>a+b,0))}</td></tr><tr><td>Won but not scheduled yet (set dates on the Jobsite tab)</td><td>${money(F.unsch)}</td></tr><tr><td>Open bids (${F.pipeN}) ${money(F.pipe)} × ${F.wr!=null?Math.round(F.wr*100)+'% win rate (last 12 months)':'25% (not enough won/lost bids yet)'}</td><td><b>${money(F.wpipe)}</b></td></tr></table>
   <p class="note" style="margin:6px 0 0">Backlog is expected at the job’s scheduled finish plus payment terms (net 15 owner, about 45 days for GC pay apps). Open bids are weighted, not dated.</p></div>
  <div class="card"><h3>History</h3><table class="jt fint"><tr><th>Year</th><th>Billed</th><th>Collected</th><th>Jobs won</th><th>Win rate</th></tr>${hist.map(h=>`<tr><td>${h.y}</td><td>${money(h.b)}</td><td>${money(h.c)}</td><td>${h.wn} · ${money(h.wv)}</td><td>${h.wr!=null?Math.round(h.wr*100)+'%':'–'}</td></tr>`).join('')}</table></div>
- <div class="card"><h3>Won jobs</h3>${J.length?`<div class="finT"><table class="jt fint"><tr><th>Job</th><th>Contract</th><th>Billed</th><th>Collected</th><th>Open A/R</th><th>Left to bill</th><th>Cost to date</th><th></th></tr>${J.map(j=>`<tr><td><button class="linkb" data-fj="${esc(j.p.id)}">${esc(j.p.name)}</button></td><td>${money(j.contract)}</td><td>${money(j.billed)}</td><td>${money(j.paid)}</td><td>${money(j.open)}</td><td>${money(Math.max(0,j.contract-j.billed))}</td><td>${j.act?money(j.act):''}</td><td>${j.done?'Done':''}</td></tr>`).join('')}</table></div>`:'<p class="note">No won jobs yet. Mark a bid Won to track it here.</p>'}</div>`;
+ <div class="card"><h3>Won jobs</h3>${J.length?`<div class="finT"><table class="jt fint"><tr><th>Job</th><th>Contract</th><th>Billed</th><th>Collected</th><th>Open A/R</th><th>Left to bill</th><th>Cost to date</th><th>Status</th></tr>${J.map(j=>`<tr><td><button class="linkb" data-fj="${esc(j.p.id)}">${esc(j.p.name)}</button></td><td>${money(j.contract)}</td><td>${money(j.billed)}</td><td>${money(j.paid)}</td><td>${money(j.open)}</td><td>${money(Math.max(0,j.contract-j.billed))}</td><td>${j.act?money(j.act):''}</td><td class="finSt">${j.done?(j.open>0.5?`Complete · <b style="color:var(--red)">${money(j.open)} unpaid</b>`:j.billed>=j.contract-0.5?'Complete · paid in full':'Complete · left to bill'):(j.billed>0||j.act>0?'In progress':'Not started')}</td></tr>`).join('')}</table></div>`:'<p class="note">No won jobs yet. Mark a bid Won to track it here.</p>'}</div>`;
  $('finY').onchange=e=>{finYear=+e.target.value;renderFin()};
  el.querySelectorAll('[data-fj]').forEach(b=>b.onclick=async()=>{await openProject(b.dataset.fj);if(P&&P.id===b.dataset.fj)setTab('bill')});
  $('finCsv').onclick=()=>{const q=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const rows=[['TRG Takeoff finances',Y],[],['Month','Billed','Collected','Collected '+pY],...ML.map((m,i)=>[m,bm[i].toFixed(2),cm[i].toFixed(2),pm[i].toFixed(2)]),[],['Year','Billed','Collected','Jobs won','Won $','Win rate'],...hist.map(h=>[h.y,h.b.toFixed(2),h.c.toFixed(2),h.wn,h.wv.toFixed(2),h.wr!=null?Math.round(h.wr*100)+'%':'']),[],['Forecast month','Open invoices','Scheduled backlog'],...F.M.map(m=>[m,F.ar[m].toFixed(2),F.bl[m].toFixed(2)]),['Unscheduled backlog','',F.unsch.toFixed(2)],['Weighted open bids','',F.wpipe.toFixed(2)],[],['Job','Contract','Billed','Collected','Open A/R','Cost to date'],...J.map(j=>[j.p.name,j.contract.toFixed(2),j.billed.toFixed(2),j.paid.toFixed(2),j.open.toFixed(2),(j.act||0).toFixed(2)])];save('TRG finances '+Y+'.csv',rows.map(r=>r.map(q).join(',')).join('\r\n'))}}
@@ -5448,7 +5448,7 @@ function cpBox(){if(!P||tab!=='job')return;const tot=$('jbTot');if(!tot)return;l
 // show "Waiting on final costs" instead of an amount. Final = Job complete checked (Job & changes), service call done/billed/paid,
 // every approved repair fixed, a past job, or an owner-typed commission cost. Commissions already marked paid never change.
 // The estimators' Job profit card follows the same rule; owners' Finances keep showing actual costs.
-function cfFinal(p){if(!p)return true;const c=p.comm||{};if(c.paid||p.past)return true;if(c.cost!==undefined&&c.cost!==''&&c.cost!==null)return true;if(p.jcost&&p.jcost.done)return true;
+function cfFinal(p){if(!p)return true;const c=p.comm||{};if(c.paid||p.past)return true;if(c.cost!==undefined&&c.cost!==''&&c.cost!==null)return true;if(jcDone(p))return true;
  if(p.svc){let g='';try{g=svcStage(p)}catch(e){}return['Done, bill it','Billed','Paid'].includes(g)}
  try{if(rcIsRep(p)){const ok=(p.survey||[]).filter(f=>f.fd&&f.fd.ok);return ok.length>0&&ok.every(f=>f.fd.done)}}catch(e){}return false}
 function cfNoAct(p){return{...p,jcost:{...(p.jcost||{}),costs:[]}}}
@@ -5477,6 +5477,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   w.textContent='Costs on this job aren\u2019t marked final yet (Job complete isn\u2019t checked), so this amount is an estimate. Pay it anyway, or check Job complete on Job & changes first.';(f.closest('label')||f).before(w)},0)});
 (function(){const s=document.createElement('style');s.textContent=`.cfNote{font-size:11px;color:var(--mute);margin-top:2px;white-space:normal}.cfProv .cmS{opacity:.85}
 .cmS.cm-Waitingonfinalcosts{background:color-mix(in srgb,var(--line) 70%,transparent)}.cfWarn{margin:0 0 8px;padding:8px 10px;border:1px solid var(--gold);border-radius:8px;font-size:13px}`;document.head.appendChild(s)})();
+
+// ---- v2.51.1 (Joe, Dec 28 2026): Finances said "Done" for one job but not for the paid MN Opera jobs, whose Job & changes shows
+// Job complete checked. Past jobs that are paid in full count as complete on screen (fix2474.js) without it being saved, so every
+// reader now asks jcDone(p): Job complete checked, or a past job paid in full. The Finances column is now "Status" with plain words.
+function jcDone(p){if(!p)return false;if(p.jcost&&p.jcost.done)return true;try{return!!(p.past&&pcClosed(p))}catch(e){return false}}
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
