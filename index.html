@@ -659,7 +659,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.52.0</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.52.1</div><div hidden></div>
 </section>
 
 <style>
@@ -1324,6 +1324,26 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 #dlgB{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;display:block!important}
 #dlgB>*+*{margin-top:10px}
 .dlg h3{font-size:24px}
+#dlg>div.pxW{width:min(1120px,96vw);max-width:96vw!important}
+.pxScope{display:flex;flex-wrap:wrap;gap:8px 22px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.pxScope label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px}
+.pxScope input[type=radio]{width:18px!important;height:18px;min-height:18px!important;flex:none;margin:0}
+.pxT{max-height:52vh;overflow:auto;border-top:1px solid var(--line)}
+.pxR{display:grid;grid-template-columns:minmax(260px,2.6fr) minmax(150px,1.3fr) 112px 72px 104px 90px 40px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.pxR select,.pxR input{width:100%;min-width:0}
+.pxH{font-size:12px;font-weight:700;color:var(--mute);position:sticky;top:0;background:var(--bg);z-index:1}
+.pxQ{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pxF{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.pxTot{font-size:15px}
+@media (max-width:760px){.pxH{display:none}.pxR{grid-template-columns:1fr 1fr;padding:10px 0}.pxR .pxI{grid-column:1/-1}.pxR>span:last-child{grid-column:2;justify-self:end}.pxQ{text-align:left}.pxR>span:nth-child(2)::before{content:'Basis'}.pxR>span:nth-child(3)::before{content:'Qty per basis'}.pxR>span:nth-child(4)::before{content:'Waste %'}.pxR>span:nth-child(5)::before{content:'Quantity'}.pxR>span:nth-child(6)::before{content:'Cost'}.pxR>span::before{display:block;font-size:11px;font-weight:700;color:var(--mute);margin-bottom:2px}}
+.lyrB{flex:none;padding:2px!important;min-width:26px!important;width:26px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);background:none!important;border:none!important;box-shadow:none!important}
+#side .rt input[data-k="name"]{min-width:72px}
+.lyrB.off{color:var(--mute)}
+.row.lyrHid .sw{opacity:.35}
+.row.lyrHid .v{color:var(--mute)}
+.lyrAll{margin-left:auto}
+#side h3 .lyrAll+button{margin-left:6px}
+
 </style>
 <div class="dlg" id="dlg" hidden><div><h3 id="dlgT"></h3><div id="dlgB" style="display:grid;gap:10px"></div><div class="btns" style="justify-content:flex-end"><button id="dlgNo">Cancel</button><button id="dlgOk" class="pri">OK</button></div></div></div>
 <div id="toast" hidden></div>
@@ -1744,7 +1764,7 @@ function v7Apply(d,fresh){const A=(kind,ids,comps)=>ids.forEach(id=>{const c=(d[
  return d}
 const _dc6=defaultConds;defaultConds=function(){return v7Apply(_dc6(),true)};
 let CONDS=defaultConds();CONDS.v=7;
-const condOf=(kind,o)=>{const id=o&&(o.cond||(kind==='area'?(o.sys&&o.att?o.sys+'_'+o.att:null):o.type));const b=CONDS[kind].find(c=>c.id===id)||CONDS[kind][0];const cu=P&&P.cust&&b&&P.cust[kind+':'+b.id];return cu&&Array.isArray(cu.comps)?{...b,comps:cu.comps,custom:true}:b};
+const condOf=(kind,o)=>{const id=o&&(o.cond||(kind==='area'?(o.sys&&o.att?o.sys+'_'+o.att:null):o.type));const b=CONDS[kind].find(c=>c.id===id)||CONDS[kind][0];const own=o&&o.parts&&b&&o.parts.cond===b.id&&Array.isArray(o.parts.comps)?o.parts:null;const cu=own||P&&P.cust&&b&&P.cust[kind+':'+b.id];return cu&&Array.isArray(cu.comps)?{...b,comps:cu.comps,custom:true,own:!!own}:b};
 const symOf=c=>String(c&&(c.sym||c.name)||'?').trim().slice(0,2).toUpperCase()||'?';
 const PRE=[['1/16″ = 1′-0″',16],['3/32″ = 1′-0″',32/3],['1/8″ = 1′-0″',8],['3/16″ = 1′-0″',16/3],['1/4″ = 1′-0″',4],['1/2″ = 1′-0″',2],['1″ = 10′',10],['1″ = 20′',20],['1″ = 30′',30],['1″ = 40′',40],['1″ = 50′',50],['1″ = 60′',60]];
 
@@ -2117,7 +2137,7 @@ function compute(p){ADH_CTX='';
    if(MAINLAB.has(k)&&p.labMode!=='hr'){const la=labArea(p,a),rt=+la.labSq>0?+la.labSq:+p.labSq>0?+p.labSq:(+item(k).p||0),key=k+'|'+rt+'|'+(+la.labSq>0?la.id:'');const g=mlab[key]||(mlab[key]={k,rt,own:+la.labSq>0?la.name:'',q:0});g.q+=sg*(B[m.b]||0)*r*(1+(+m.w||0)/100);continue}
    if(k==='iso')k=isoKey(insT(a));if(isEps(a)&&/^iso/.test(k)&&m.b==='insBoards'){k=a.insType+'_bf';r*=32*insT(a)}
    if(k==='dumpster'&&m.b==='tearSq')r*=(TEARF[a.tearType]||1)*(+a.exIns>0?0.5:1);
-   if(f==='epdm'&&at==='ma'&&k==='seam_tape')k='seam_tape6';
+   if(f==='epdm'&&at==='ma'&&k==='seam_tape'){if(m.b==='perim'&&epPT(a)&&wallAccOff(p))continue;k='seam_tape6'}
    if(at==='ma'&&(k==='fast_mem'||k==='plate_mem')&&m.b==='sf'){const[k2]=swapK(p,k,r);add(k2,sg*maFasteners(p,a,w)*(1+(+m.w||0)/100));continue}
    if(w.mfr==='gaf'&&(k==='fast_ins'||k==='plate_ins')&&m.b==='topBoards'&&at!=='rb'){r=gafInsRate(p,a,at,cov)}else if((k==='fast_ins'||k==='plate_ins'||k==='rb_plate')&&m.b==='topBoards'&&(at==='ad'||at==='rb')){if(wt&&at==='ad')r=adhFast(w);const z=zones(p,a);r*=z.f+1.5*z.p+2*z.c}
    if(k==='fast_adh'&&(m.b==='insBoards'||m.b==='coverBoards')){const z=zones(p,a);r*=z.f+2*z.p+3*z.c}
@@ -2126,8 +2146,8 @@ function compute(p){ADH_CTX='';
   if(wt>=25&&!a.deduct)add('det_2530',A/100);
   if(wt&&!a.deduct)add('warr_'+wt,A/100);
   const tr=taperCalc(a);if(tr&&!tr.err){const ai_=aiIns(c)||cAI(p,c);tapAdd(tr,a.taper,(k,n)=>{if(k==='fast_ins'||k==='plate_ins'){if(ai_)return;if(k==='fast_ins')k=swapK(p,k,1)[0]}{const e=epsConv(a,k,n);if(e){k=e[0];n=e[1]}}add(k,n)});if(isEps(a)&&f==='pvc'&&!cov&&at!=='ad')add('eps_slip',sg*A*1.1/1000);if(ai_&&!tr.manual)add('fast_adh',sg*(bpl+tapFillBoards(tr,a.taper))*0.0128*zFac(p,a));tapers.push({a,tr})}else if(tr)tapers.push({a,tr})}
- ADH_CTX=JOB(p).adhF||'';for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};for(const m of c.comps){let k=m.k,r=+m.r||0;if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);if(k==='cover_tape'&&m.b==='lf'&&c.h!=null)k='seam_tape';if(k==='walk_roll'){const bf=topFam(famA);if(bf&&bf!=='tpo')k='walk_roll_'+bf}add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
- for(const ct of p.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct),hf=hatchF(ct,c);for(const m of c.comps){const[k0,r0]=swapK(p,m.k,+m.r||0),k=bootK(ct,c,k0),r=r0*bootR(ct,c,k0);add(k,n*r*(/corner/.test(k)?1:hf)*(1+(+m.w||0)/100))}hatchAdd(ct,c,n,add)}
+ ADH_CTX=JOB(p).adhF||'';for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};const _ef=wallAccOff(p)&&c.comps.some(z=>EPF[z.k])?epField(p):null;for(const m of c.comps){let k=m.k,r=+m.r||0;if(_ef&&EPF[k]){r*=EPF[k]/_ef.W;k=_ef.k}if(k==='wall_acc'&&wallAccOff(p))continue;if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);if(k==='cover_tape'&&m.b==='lf'&&c.h!=null)k='seam_tape';if(k==='walk_roll'){const bf=topFam(famA);if(bf&&bf!=='tpo')k='walk_roll_'+bf}add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
+ for(const ct of p.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct),hf=hatchF(ct,c);for(const m of c.comps){if(m.k==='wall_acc'&&wallAccOff(p))continue;const[k0,r0]=swapK(p,m.k,+m.r||0),k=bootK(ct,c,k0),r=r0*bootR(ct,c,k0);add(k,n*r*(/corner/.test(k)?1:hf)*(1+(+m.w||0)/100))}hatchAdd(ct,c,n,add)}
  {const vA=p.areas.filter(a=>a.vb&&!a.deduct).reduce((s,a)=>s+areaSF(a),0);if(w.mfr==='gaf')delete q.sat_primer;else if(q.sat_primer&&vA>0){ q.sat_primer+=vA*(1.1/2000-1/4000)}}ADH_CTX='';if(w.mfr==='gaf')gafRemap(p,q,w,famA);if(tA>0){const S=tA;add('sup_nap9',Math.max(6,Math.ceil(S/500)));add('sup_roll9',Math.max(2,Math.ceil(S/2500)));add('sup_brush4',Math.max(12,Math.ceil(S/250)));add('sup_bags',Math.max(1,Math.ceil(S/5000)))}const rows=[],cc={Material:0,Labor:0,Tools:0,Equipment:0,Subcontractor:0,Other:0};let hrs=0;
  const hrMode=p.labMode==='hr',rate=+p.labRate||0;
  for(const g of Object.values(mlab)){const qty=Math.round(g.q*100)/100;if(!(qty>0))continue;const it=item(g.k),hh=qty*(+it.hr||0),t=qty*g.rt;rows.push({k:g.k,n:it.n+(g.own?' · '+g.own:''),u:it.u,qty,p:g.rt,t,c:'Labor',h:hh});cc.Labor+=t;hrs+=hh}
@@ -5497,6 +5517,77 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 finish=(f=>function(){const o=drawOnObj();if(o&&((tool==='line'&&drawInto.col==='lines'&&temp.length>=4)||(tool==='area'&&drawInto.col==='areas'&&temp.length>=6))){const col=drawInto.col;o.plan=planId;o.page=pageNo;o.pts=temp;temp=[];drawInto=null;sel={col,id:o.id};changed();renderSide();drawOverlay();setTool('pan');toast('Drawn on the plan. View now shows it.');return}
  if(o&&tool==='count'&&drawInto.col==='counts'){drawInto=null;countGroup=null;temp=[];changed();renderSide();drawOverlay();setTool('pan');if(o.pts.length)toast('Marked on the plan. View now shows it.');return}
  return f.apply(this,arguments)})(finish);
+
+// ---- v2.52.1 (Joe, Dec 29 2026): "This need to be easier to edit/view. Also, when I edit a singular part description (parapet) in the project
+// it will change all the other parts for any similar measurements." The Parts window is now wide (full item names, basis in words, the quantity
+// and cost of each part for this item, a total), and a change can apply to JUST THIS line/area/count (o.parts, kept only while the item keeps
+// the same assembly) or to every item with that assembly on the job (P.cust, as before). Existing job-wide changes keep working unchanged.
+const PX_KIND={areas:'area',lines:'line',counts:'count'};
+function pxBasis(kind,o){try{if(kind==='line'){const L=lineLF(o);let pl=0;try{pl=plies(P,o)}catch(e){}return{lf:L,flashSF:L*((+o.h||0)+1.5),each:1,plyLF:L*pl}}
+ if(kind==='count'){const n=countQty(o);return{ea:n}}
+ const A=areaSF(o),L=+o.layers||0,bpl=Math.ceil(A*1.05/32);return{sf:A,sq:A/100,perim:o.deduct?0:perimLF(o),insBoards:bpl*L,topBoards:(L+(o.cover?1:0))>0?bpl:0,coverBoards:o.cover?bpl:0,vbSF:o.vb?A:0,vbSq:o.vb?A/100:0,tearSq:A/100*(+o.tear||0),each:1}}catch(e){return{}}}
+function pxShort(l){return String(l||'').split(/[:(]/)[0].trim()}
+function pxMoney(n){try{return money(n)}catch(e){return '$'+Math.round(n)}}
+function pxQty(n){return n>=100?Math.round(n).toLocaleString():(+n.toFixed(2)).toLocaleString()}
+dialog=(f=>function(){try{$('dlg').firstElementChild.classList.remove('pxW')}catch(e){}return f.apply(this,arguments)})(dialog);
+custDialog=function(kind,o){const c=condOf(kind,o),base=CONDS[kind].find(x=>x.id===c.id)||c,key=kind+':'+c.id;let rows=clone(c.comps);if(typeof wallAccOff==='function'&&wallAccOff(P))rows=rows.filter(m=>m.k!=='wall_acc');
+ const col=kind==='area'?'areas':kind==='line'?'lines':'counts',sibs=(P[col]||[]).filter(x=>x!==o&&condOf(kind,x).id===c.id);
+ const jobComps=()=>(P.cust&&P.cust[key]&&Array.isArray(P.cust[key].comps))?P.cust[key].comps:base.comps;
+ let scope=(c.own||sibs.length)?'one':'all';
+ const B=pxBasis(kind,o),qtyTxt=kind==='line'?num(lineLF(o))+' LF':kind==='count'?num(countQty(o))+' ea':num(areaSF(o))+' SF';
+ const keys=itemKeys().slice().sort((x,y)=>{const a=item(x),b=item(y);return a.c===b.c?a.n.localeCompare(b.n):a.c.localeCompare(b.c)});
+ const itemSel=k=>`<select data-ck="k" title="${esc(item(k).n)}">${keys.map(x=>`<option value="${esc(x)}"${x===k?' selected':''}>${esc(item(x).n)} (${esc(item(x).u)})</option>`).join('')}${keys.includes(k)?'':`<option value="${esc(k)}" selected>${esc(k)}</option>`}</select>`;
+ const basSel=b=>`<select data-ck="b" title="${esc(BASES[kind][b]||'')}">${Object.entries(BASES[kind]).map(([x,l])=>`<option value="${x}"${x===b?' selected':''} title="${esc(l)}">${esc(pxShort(l))}</option>`).join('')}</select>`;
+ const calc=m=>{const bv=B[kind==='count'?'ea':m.b];if(bv==null)return null;const q=(+bv||0)*(+m.r||0)*(1+(+m.w||0)/100);const it=item(m.k);return{q,u:it.u,cost:q*(+it.p||0)}};
+ const cells=m=>{const x=calc(m);return x?[`${pxQty(x.q)} ${esc(x.u)}`,pxMoney(x.cost)]:['—','—']};
+ const scopeHTML=()=>`<div class="pxScope" role="radiogroup" aria-label="Apply to"><label><input type="radio" name="pxs" value="one"${scope==='one'?' checked':''}><span><b>Just this one</b> <span class="note">(${esc(qtyTxt)})</span></span></label><label><input type="radio" name="pxs" value="all"${scope==='all'?' checked':''}><span>Every <b>${esc(c.name)}</b> on this job <span class="note">(${sibs.length+1} item${sibs.length?'s':''}${sibs.length?'; replaces one-off changes on the others':''})</span></span></label></div>`;
+ const body=()=>`<p class="note" style="margin:0">Quantity = basis × qty per basis × (1 + waste). Your team assembly on the Assemblies tab doesn’t change.${kind==='area'?' Board counts are approximate here; the Estimate has the exact numbers.':''}</p>${scopeHTML()}
+<div class="pxT"><div class="pxR pxH"><span>Item</span><span>Basis</span><span>Qty per basis</span><span>Waste %</span><span>Quantity</span><span>Cost</span><span></span></div>${rows.map((m,i)=>{const[cq,cc]=cells(m);return`<div class="pxR" data-ci="${i}"><span class="pxI">${itemSel(m.k)}</span><span>${basSel(m.b)}</span><span><input data-ck="r" type="number" step="any" min="0" value="${esc(+(+m.r).toPrecision(6))}" aria-label="Qty per basis"></span><span><input data-ck="w" type="number" step="1" min="0" value="${esc(m.w||0)}" aria-label="Waste %"></span><span class="pxQ" data-pq>${cq}</span><span class="pxQ" data-pc>${cc}</span><span><button data-cx="${i}" aria-label="Remove part">✕</button></span></div>`}).join('')}</div>
+<div class="pxF"><div class="btns" style="margin:0"><button data-cadd="1">+ Add part</button>${JSON.stringify(rows)!==JSON.stringify(base.comps)?'<button data-creset="1">Back to the team assembly</button>':''}</div><div class="pxTot">Parts for this item: <b data-ptot>${pxMoney(rows.reduce((s,m)=>{const x=calc(m);return s+(x?x.cost:0)},0))}</b></div></div>`;
+ const read=()=>{$('dlgB').querySelectorAll('.pxR[data-ci]').forEach(r=>{const m=rows[+r.dataset.ci];m.k=r.querySelector('[data-ck=k]').value;m.b=r.querySelector('[data-ck=b]').value;m.r=+r.querySelector('[data-ck=r]').value||0;m.w=+r.querySelector('[data-ck=w]').value||0});const s=$('dlgB').querySelector('[name=pxs]:checked');if(s)scope=s.value};
+ const live=()=>{read();let t=0;$('dlgB').querySelectorAll('.pxR[data-ci]').forEach(r=>{const m=rows[+r.dataset.ci],x=calc(m);const[cq,cc]=cells(m);r.querySelector('[data-pq]').innerHTML=cq;r.querySelector('[data-pc]').innerHTML=cc;if(x)t+=x.cost;const s=r.querySelector('[data-ck=k]');s.title=item(m.k).n;const bs=r.querySelector('[data-ck=b]');bs.title=BASES[kind][m.b]||''});const T=$('dlgB').querySelector('[data-ptot]');if(T)T.textContent=pxMoney(t)};
+ const redraw=()=>{$('dlgB').innerHTML=body()};
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const save=()=>{read();const comps=rows.filter(m=>m.k&&(+m.r>0));
+  if(scope==='one'){if(same(comps,jobComps()))delete o.parts;else o.parts={cond:c.id,comps,at:Date.now()};toast(o.parts?'Parts changed for this one only':'Matches the job’s parts again')}
+  else{P.cust=P.cust||{};P.cust[key]={comps,at:Date.now()};if(same(comps,base.comps))delete P.cust[key];delete o.parts;sibs.forEach(x=>delete x.parts);toast(P.cust[key]?'Parts changed for every '+c.name+' on this job':'Back to the team assembly')}
+  changed();renderSide();drawOverlay()};
+ dialog('Parts: '+c.name,body(),save,'Save');try{$('dlg').firstElementChild.classList.add('pxW')}catch(e){}
+ $('dlgB').oninput=e=>{if(e.target.closest('.pxR'))live()};$('dlgB').onchange=e=>{if(e.target.name==='pxs'){read();return}if(e.target.closest('.pxR'))live()};
+ $('dlgB').onclick=e=>{const x=e.target.closest('[data-cx]'),ad=e.target.closest('[data-cadd]'),rs=e.target.closest('[data-creset]');if(x){read();rows.splice(+x.dataset.cx,1);redraw()}else if(ad){read();rows.push(cmp(kind==='area'?'misc':'lap_sealant',kind==='area'?'sq':kind==='line'?'lf':'ea',1));redraw();const l=$('dlgB').querySelectorAll('.pxR[data-ci]');const s=l[l.length-1]&&l[l.length-1].querySelector('select');s&&s.focus()}else if(rs){read();rows=clone(base.comps);redraw()}}};
+renderSide=(f=>function(){const r=f.apply(this,arguments);try{if(P)document.querySelectorAll('[data-col][data-id]').forEach(row=>{const kind=PX_KIND[row.dataset.col];if(!kind)return;const o=(P[row.dataset.col]||[]).find(x=>x.id===row.dataset.id);if(!o)return;const b=row.querySelector('.rt [data-act="cust"]');if(b&&condOf(kind,o).own){b.textContent='Parts ✎ (this one)';b.title='This item has its own parts list. Other items with the same assembly are not affected.'}})}catch(e){}return r})(renderSide);
+
+// ---- v2.52.1 (Joe, Dec 29 2026): "add a view/layer on off for all areas and items". Each roof area, line and count gets an eye switch in the
+// takeoff list, and each section a Hide all / Show all. Hiding only affects what is drawn on the plan (per person, per bid, kept on this device):
+// hidden items still count in quantities, the estimate and the price. View on a hidden item shows it again.
+const LYR_EYE='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+const LYR_OFF='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" opacity=".45"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="2.2"/></svg>';
+let lyrCache={id:null,set:new Set()};
+function lyrSet(){const id=P&&P.id;if(lyrCache.id!==id){let a=[];try{a=JSON.parse(localStorage.getItem('trg-hide-'+id)||'[]')}catch(e){}lyrCache={id,set:new Set(Array.isArray(a)?a:[])}}return lyrCache.set}
+function lyrSave(){try{const s=lyrSet();if(s.size)localStorage.setItem('trg-hide-'+P.id,JSON.stringify([...s]));else localStorage.removeItem('trg-hide-'+P.id)}catch(e){}}
+function lyrHidden(o){return!!(o&&P&&lyrSet().has(o.id))}
+drawOverlay=(f=>function(){if(!P||!lyrSet().size)return f.apply(this,arguments);const s=lyrSet(),sv=[P.areas,P.lines,P.counts];try{P.areas=sv[0].filter(x=>!s.has(x.id));P.lines=sv[1].filter(x=>!s.has(x.id));P.counts=sv[2].filter(x=>!s.has(x.id));return f.apply(this,arguments)}finally{P.areas=sv[0];P.lines=sv[1];P.counts=sv[2]}})(drawOverlay);
+renderSide=(f=>function(){const r=f.apply(this,arguments);try{if(!P)return r;const s=lyrSet();
+ document.querySelectorAll('#side [data-col][data-id]').forEach(row=>{const col=row.dataset.col;if(!['areas','lines','counts'].includes(col))return;const rt=row.querySelector('.rt');if(!rt||rt.querySelector('.lyrB'))return;const h=s.has(row.dataset.id);const b=document.createElement('button');b.className='lyrB'+(h?' off':'');b.dataset.lyr=row.dataset.id;b.title=h?'Hidden on the plan (still counted). Click to show.':'Shown on the plan. Click to hide (it still counts in the estimate).';b.setAttribute('aria-label',h?'Show on plan':'Hide on plan');b.setAttribute('aria-pressed',h?'false':'true');b.innerHTML=h?LYR_OFF:LYR_EYE;rt.insertBefore(b,rt.firstChild);row.classList.toggle('lyrHid',h)});
+ [['addArea','areas'],['addLine','lines'],['addCount','counts']].forEach(([a,col])=>{const add=document.querySelector('#side h3 [data-act="'+a+'"]');const L=P[col]||[];if(!add||!L.length||add.parentNode.querySelector('[data-lyrall]'))return;const any=L.some(x=>s.has(x.id));const b=document.createElement('button');b.dataset.lyrall=col;b.className='lyrAll';b.textContent=any?'Show all':'Hide all';b.title=any?'Show every item in this section on the plan':'Hide every item in this section on the plan (they still count)';add.parentNode.insertBefore(b,add)})}catch(e){}return r})(renderSide);
+document.addEventListener('click',e=>{if(!P)return;const t=e.target.closest&&e.target.closest('[data-lyr],[data-lyrall],[data-act="go"]');if(!t)return;const s=lyrSet();
+ if(t.dataset.act==='go'){const row=t.closest('[data-col][data-id]');if(row&&s.has(row.dataset.id)){s.delete(row.dataset.id);lyrSave();setTimeout(()=>{renderSide();drawOverlay()},0)}return}
+ e.preventDefault();e.stopPropagation();
+ if(t.dataset.lyr){const id=t.dataset.lyr;if(s.has(id))s.delete(id);else s.add(id)}else{const L=P[t.dataset.lyrall]||[];if(L.some(x=>s.has(x.id)))L.forEach(x=>s.delete(x.id));else L.forEach(x=>s.add(x.id))}
+ lyrSave();renderSide();drawOverlay()},true);
+
+// ---- v2.52.1 (Joe, Dec 29 2026): "The 4 rolls of EPDM should cover the field and the walls" / "everything pretaped seams for EPDM".
+// Wall/curb flashing membrane (mem_epdm etc. on linear assemblies) now comes out of the same roll as the job's main EPDM field
+// (pre-taped by default, same width), so field + walls add up and round once instead of adding a separate plain roll.
+function epField(p){let best=null,bs=-1;for(const a of (p.areas||[])){if(a.deduct)continue;const A=areaSF(a);if(!A)continue;let c;try{c=condOf('area',a)}catch(e){continue}if(famOf(c)!=='epdm')continue;const m=c.comps.find(z=>EPF[z.k]||z.k==='mem_epdm_nr');if(!m)continue;let k0=m.k;if(k0==='mem_epdm_nr'&&nrMil(a)===60)k0='mem_epdm_nr60';if(!EPF[k0])continue;const W=epW(a,c);let k=epKey(k0,W,epPT(a));if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,a.mil,W_(p))]||k;if(A>bs){bs=A;best={k,W}}}return best||{k:'mem_epdm_pt',W:10}}
+
+// ---- v2.52.1 (Joe, Dec 29 2026): "Let's remove the wall curb flashing accessory item. Seems redundant and confusing". wall_acc no longer
+// counts on bids still being worked on (status Bidding); submitted, won, lost and past jobs keep it so their prices don't move. It is
+// hidden from the Assemblies tab and the Parts window.
+function wallAccOff(p){return!!p&&!p.past&&(!p.status||p.status==='Bidding')}
+renderConds=(f=>function(){const r=f.apply(this,arguments);try{document.querySelectorAll('#condList tr[data-i]').forEach(tr=>{const s=tr.querySelector('[data-cc="k"]');if(s&&s.value==='wall_acc')tr.hidden=true})}catch(e){}return r})(renderConds);
+// The same "still being worked on" test gates the Dec 29 EPDM changes (walls from the field's pre-taped roll; no perimeter 6" tape on
+// pre-taped mechanically attached EPDM), so submitted and won bids keep the numbers they were sent with.
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
