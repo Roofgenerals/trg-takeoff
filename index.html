@@ -659,7 +659,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.52.1</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.52.2</div><div hidden></div>
 </section>
 
 <style>
@@ -1434,6 +1434,8 @@ const ITEMS=[
  ['plate_ins','3″ insulation plate','ea',0.16,'Material',1000],
  ['fast_mem','Membrane fastener, HP-X (length per stack: see material order)','ea',0.48,'Material',500],
  ['plate_mem','Seam plate, 2⅜″ HP-X Piranha','ea',0.21,'Material',1000],
+ ['rplate2','2″ plate (RUSS strip: perimeter, walls, curbs)','ea',0.27,'Material',1000],
+ ['rscrew15','1.5″ screw (RUSS strip: perimeter, walls, curbs)','ea',0.12,'Material',1000],
  ['rb_plate','RhinoBond plate, 3″ TPO','ea',0.52,'Material',500],
  ['adh_tpo','Bonding adhesive, TPO/PVC, 5 gal','pail',265,'Material',1],
  ['adh_epdm','Bonding adhesive, EPDM, 5 gal','pail',240,'Material',1],
@@ -2146,8 +2148,8 @@ function compute(p){ADH_CTX='';
   if(wt>=25&&!a.deduct)add('det_2530',A/100);
   if(wt&&!a.deduct)add('warr_'+wt,A/100);
   const tr=taperCalc(a);if(tr&&!tr.err){const ai_=aiIns(c)||cAI(p,c);tapAdd(tr,a.taper,(k,n)=>{if(k==='fast_ins'||k==='plate_ins'){if(ai_)return;if(k==='fast_ins')k=swapK(p,k,1)[0]}{const e=epsConv(a,k,n);if(e){k=e[0];n=e[1]}}add(k,n)});if(isEps(a)&&f==='pvc'&&!cov&&at!=='ad')add('eps_slip',sg*A*1.1/1000);if(ai_&&!tr.manual)add('fast_adh',sg*(bpl+tapFillBoards(tr,a.taper))*0.0128*zFac(p,a));tapers.push({a,tr})}else if(tr)tapers.push({a,tr})}
- ADH_CTX=JOB(p).adhF||'';for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};const _ef=wallAccOff(p)&&c.comps.some(z=>EPF[z.k])?epField(p):null;for(const m of c.comps){let k=m.k,r=+m.r||0;if(_ef&&EPF[k]){r*=EPF[k]/_ef.W;k=_ef.k}if(k==='wall_acc'&&wallAccOff(p))continue;if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);if(k==='cover_tape'&&m.b==='lf'&&c.h!=null)k='seam_tape';if(k==='walk_roll'){const bf=topFam(famA);if(bf&&bf!=='tpo')k='walk_roll_'+bf}add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
- for(const ct of p.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct),hf=hatchF(ct,c);for(const m of c.comps){if(m.k==='wall_acc'&&wallAccOff(p))continue;const[k0,r0]=swapK(p,m.k,+m.r||0),k=bootK(ct,c,k0),r=r0*bootR(ct,c,k0);add(k,n*r*(/corner/.test(k)?1:hf)*(1+(+m.w||0)/100))}hatchAdd(ct,c,n,add)}
+ ADH_CTX=JOB(p).adhF||'';for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};const _ef=wallAccOff(p)&&c.comps.some(z=>EPF[z.k])?epField(p):null;for(const m of c.comps){let k=m.k,r=+m.r||0;if(_ef&&EPF[k]){r*=EPF[k]/_ef.W;k=_ef.k}if(k==='wall_acc'&&wallAccOff(p))continue;k=russK(p,c,k);if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);if(k==='cover_tape'&&m.b==='lf'&&c.h!=null)k='seam_tape';if(k==='walk_roll'){const bf=topFam(famA);if(bf&&bf!=='tpo')k='walk_roll_'+bf}add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
+ for(const ct of p.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct),hf=hatchF(ct,c);for(const m of c.comps){if(m.k==='wall_acc'&&wallAccOff(p))continue;const[k0,r0]=swapK(p,russK(p,c,m.k),+m.r||0),k=bootK(ct,c,k0),r=r0*bootR(ct,c,k0);add(k,n*r*(/corner/.test(k)?1:hf)*(1+(+m.w||0)/100))}hatchAdd(ct,c,n,add)}
  {const vA=p.areas.filter(a=>a.vb&&!a.deduct).reduce((s,a)=>s+areaSF(a),0);if(w.mfr==='gaf')delete q.sat_primer;else if(q.sat_primer&&vA>0){ q.sat_primer+=vA*(1.1/2000-1/4000)}}ADH_CTX='';if(w.mfr==='gaf')gafRemap(p,q,w,famA);if(tA>0){const S=tA;add('sup_nap9',Math.max(6,Math.ceil(S/500)));add('sup_roll9',Math.max(2,Math.ceil(S/2500)));add('sup_brush4',Math.max(12,Math.ceil(S/250)));add('sup_bags',Math.max(1,Math.ceil(S/5000)))}const rows=[],cc={Material:0,Labor:0,Tools:0,Equipment:0,Subcontractor:0,Other:0};let hrs=0;
  const hrMode=p.labMode==='hr',rate=+p.labRate||0;
  for(const g of Object.values(mlab)){const qty=Math.round(g.q*100)/100;if(!(qty>0))continue;const it=item(g.k),hh=qty*(+it.hr||0),t=qty*g.rt;rows.push({k:g.k,n:it.n+(g.own?' · '+g.own:''),u:it.u,qty,p:g.rt,t,c:'Labor',h:hh});cc.Labor+=t;hrs+=hh}
@@ -5588,6 +5590,19 @@ function wallAccOff(p){return!!p&&!p.past&&(!p.status||p.status==='Bidding')}
 renderConds=(f=>function(){const r=f.apply(this,arguments);try{document.querySelectorAll('#condList tr[data-i]').forEach(tr=>{const s=tr.querySelector('[data-cc="k"]');if(s&&s.value==='wall_acc')tr.hidden=true})}catch(e){}return r})(renderConds);
 // The same "still being worked on" test gates the Dec 29 EPDM changes (walls from the field's pre-taped roll; no perimeter 6" tape on
 // pre-taped mechanically attached EPDM), so submitted and won bids keep the numbers they were sent with.
+
+// ---- v2.52.2 (Joe, Dec 30 2026): "I need 2" plates and 1.5" screws for all areas needing Russ strip. Perimeter, curbs, etc. this needs to be
+// added to all assemblies." Any linear or count assembly with a RUSS strip now fastens it with rscrew15 + rplate2 (their own lines on the
+// estimate) instead of the field membrane fastener + 2-3/8" seam plate, so RUSS plates no longer pile onto the field seam-plate line.
+// Team assemblies are updated once on load (mergeConds). Bids still being worked on (wallAccOff) use the new items; submitted, won and past
+// bids keep counting the old fastener/plate so their prices don't move.
+const russHas=c=>!!(c&&c.comps&&c.comps.some(z=>/^russ/.test(z.k)));
+function russK(p,c,k){if(!russHas(c))return k;if(wallAccOff(p)){if(k==='fast_mem')return'rscrew15';if(k==='plate_mem')return'rplate2'}else{if(k==='rscrew15')return'fast_mem';if(k==='rplate2')return'plate_mem'}return k}
+function russMig(C){let n=0;for(const kind of['line','count']){for(const c of (C&&C[kind])||[]){if(!russHas(c))continue;for(const m of c.comps){if(m.k==='fast_mem'){m.k='rscrew15';n++}else if(m.k==='plate_mem'){m.k='rplate2';n++}}
+ const b=kind==='line'?'lf':'ea',r=kind==='line'?1:16;if(!c.comps.some(m=>m.k==='rscrew15')){c.comps.push({k:'rscrew15',b,r,w:0});n++}if(!c.comps.some(m=>m.k==='rplate2')){c.comps.push({k:'rplate2',b,r,w:0});n++}}}return n}
+mergeConds=(f=>function(){const a=f.apply(this,arguments);let b=0;try{if(!CONDS.russ2){b=russMig(CONDS);CONDS.russ2=1;b=b||1}}catch(e){}return a||!!b})(mergeConds);
+defaultConds=(f=>function(){const d=f.apply(this,arguments);try{russMig(d);d.russ2=1}catch(e){}return d})(defaultConds);
+NOQUOTE.add('rscrew15');NOQUOTE.add('rplate2');
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
