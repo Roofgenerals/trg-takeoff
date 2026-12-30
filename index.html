@@ -659,7 +659,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.52.2</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.52.3</div><div hidden></div>
 </section>
 
 <style>
@@ -4047,7 +4047,7 @@ function addrMenu(el){const a=el.dataset.addr;let m=$('addrMenu');if(m)m.remove(
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.addrL');if(a){e.preventDefault();e.stopPropagation();addrMenu(a);return}const m=$('addrMenu');if(m&&!m.contains(e.target))m.remove()},true);
 addEventListener('scroll',()=>{const m=$('addrMenu');if(m)m.remove()},true);
 // an address line under the job title on the Notes, Jobsite, Inspection and Billing tabs
-function addrLine(){if(!P)return;for(const id of['ntTitle','stTitle']){const t=$(id);if(!t)continue;let d=t.nextElementSibling;if(!(d&&d.classList.contains('addrRow'))){d=document.createElement('div');d.className='addrRow';t.after(d)}d.innerHTML=P.address?'📍 '+addrA(P.address):''}}
+function addrLine(){if(!P)return;for(const id of['ntTitle','stTitle']){const t=$(id);if(!t)continue;/* v2.52.2: other cards (customer line) get inserted after the title too, which used to leave old address rows behind with stale text */const old=[...t.parentNode.children].filter(x=>x.classList&&x.classList.contains('addrRow'));let d=old.shift();old.forEach(x=>x.remove());if(!d){d=document.createElement('div');d.className='addrRow'}if(t.nextElementSibling!==d)t.after(d);d.innerHTML=P.address?'📍 '+addrA(P.address):''}}
 setTab=(f=>function(){const r=f.apply(this,arguments);try{addrLine()}catch(e){}return r})(setTab);
 renderNotes=(f=>function(){const r=f.apply(this,arguments);try{addrLine()}catch(e){}return r})(renderNotes);
 
