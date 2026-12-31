@@ -107,7 +107,7 @@ function folderForm(why){sub(`${esc(why)}<br><br>If the TRG Takeoff Data folder 
   try{const j=await gj(`/shares/u!${b64u(v)}/driveItem?$select=id,name,folder,parentReference`);if(!j.folder)throw{message:'That link is to a file, not the folder.'};
    localStorage.setItem(LS+'drive',j.parentReference.driveId);localStorage.setItem(LS+'root',j.id);location.reload()}
   catch(e){alert('That link didn’t work: '+((e&&e.message)||'check that it is the TRG Takeoff Data folder and that it is shared with you.'))}}}
-const BK={who:'TRG app',planMax:60e6,root:'',
+const BK={who:'TRG app',planMax:250e6,root:'',
  init:async msg=>{
   const id=clientId();
   if(!id){msg('TRG Takeoff isn’t set up yet.','');sub(`Paste the Application (client) ID from the Microsoft setup:<br><input id="odCid" style="width:100%;max-width:420px;margin-top:10px;padding:10px;font-size:16px;border-radius:8px;border:0" placeholder="00000000-0000-0000-0000-000000000000"><br><button id="odCidGo" style="${btnCss}">Save</button>`);
@@ -139,7 +139,7 @@ const BK={who:'TRG app',planMax:60e6,root:'',
  put:async(parent,name,data)=>{const enc=typeof data==='string'?new TextEncoder().encode(data):new Uint8Array(data),p=`/drives/${drive}/items/${parent}:/${encodeURIComponent(name)}:`;
   if(enc.length<=4e6)return(await gj(`${p}/content?@microsoft.graph.conflictBehavior=replace`,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:enc})).id;
   const s=await gj(`${p}/createUploadSession`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'replace'}})});
-  const CH=327680*10;let last=null;for(let o=0;o<enc.length;o+=CH){const e=Math.min(o+CH,enc.length);last=await fetchTO(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${enc.length}`},body:enc.subarray(o,e)});if(!last.ok)throw{code:'http_'+last.status,status:last.status}}
+  const CH=327680*10;let last=null;for(let o=0;o<enc.length;o+=CH){const e=Math.min(o+CH,enc.length);last=await fetchTO(s.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${e-1}/${enc.length}`},body:enc.subarray(o,e)});if(!last.ok)throw{code:'http_'+last.status,status:last.status};try{window.__trgUpPing&&window.__trgUpPing(e,enc.length)}catch(x){}}
   return(await last.json()).id},
  del:async id=>{try{await gf(`/drives/${drive}/items/${id}`,{method:'DELETE'})}catch(e){if(!(e&&e.status===404))throw e}},
  errText:e=>{const c=e&&e.code;if(c==='slow'){try{for(const S of[sessionStorage,localStorage])for(const k of Object.keys(S))if(/interaction\.status|request\.params|request\.state/i.test(k))S.removeItem(k)}catch(x){}return'Microsoft sign-in didn’t answer within 20 seconds. Check your signal and tap Try again.'}return c==='offline'||c==='server_unavailable'?'OneDrive didn’t answer. Check your signal and try again.':c==='http_401'?'Your Microsoft sign-in expired. Tap Try again.':c==='http_403'?'Your account can’t change the TRG Takeoff Data folder. Ask Joe to share it with you as Can edit.':c==='http_507'?'The OneDrive is full.':undefined},
@@ -229,7 +229,7 @@ function enqueue(rel,op){const prev=Q.get(rel);op.base=prev&&prev.base!==undefin
 let kT=0;function kick(d=2500){clearTimeout(kT);kT=setTimeout(drain,d)}
 /* v2.46.2: a save that never answers (iOS can leave a request hanging after the app was in the background) used to leave
    "Saving to OneDrive…" up forever with nothing else saved. Each step now has a time limit; a timed-out step is queued again. */
-let busyAt=0,dGen=0;const DTO=e=>{if(window.__trgDTO)return window.__trgDTO;const n=(e&&(e.t||e.bin))?((e.t&&e.t.length)||(e.bin&&(e.bin.byteLength||e.bin.size))||0):0;return 90e3+n/20}
+let busyAt=0,dGen=0;/* v2.55.2: a big plan PDF goes up in pieces; each piece counts as progress, so the 4-minute watchdog no longer restarts a slow but moving upload from the start */window.__trgUpPing=(d,n)=>{busyAt=Date.now();try{say('Uploading plan to OneDrive… '+Math.round(d/n*100)+'%  (keep the app open)')}catch(e){}};const DTO=e=>{if(window.__trgDTO)return window.__trgDTO;const n=(e&&(e.t||e.bin))?((e.t&&e.t.length)||(e.bin&&(e.bin.byteLength||e.bin.size))||0):0;return 90e3+n/20}
 function withTO(pr,ms){return new Promise((res,rej)=>{const t=setTimeout(()=>{const e=new Error('OneDrive did not answer');e.code='timeout';rej(e)},ms);pr.then(v=>{clearTimeout(t);res(v)},x=>{clearTimeout(t);rej(x)})})}
 async function drain(){if(busy||!Q.size||!ready)return;if(offline){offMsg();return}busy=true;busyAt=Date.now();const g=++dGen;say('Saving to OneDrive…');try{while(Q.size){if(g!==dGen)return;let ent=null;for(const x of Q.entries())if(!x[1].bin){ent=x;break}const[rel,op]=ent||Q.entries().next().value;Q.delete(rel);/* bid and data files go before PDFs/photos, so one slow upload can't hold up the bids */try{await withTO((async()=>{if(op.del){const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.trash){await upload('deleted/'+op.trash,op.t);const id=C.id[rel];if(id)await BK.del(id);delete C.id[rel];delete C.sz[rel]}else if(op.bin){const sl=rel.lastIndexOf('/'),parent=await folder(rel.slice(0,sl));const id=await BK.put(parent,rel.slice(sl+1),op.bin);if(id)C.id[rel]=id}else{if(op.off&&/^projects\//.test(rel))await guard(rel,op);await upload(rel,op.t)}})(),DTO(op));if(g!==dGen)return;busyAt=Date.now();lastErr='';snap(300)}
   catch(e){if(g!==dGen)return;if(!Q.has(rel))Q.set(rel,op);snap(300);if(e&&e.code==='timeout'){busy=false;say('OneDrive is slow to answer. Trying again…');kick(4000);return}if(isNet(e)){goOffline();busy=false;return}lastErr=e&&e.code||'error';const t=BK.errText(e)||('Could not save to OneDrive'+(e&&e.message?': '+e.message:'')+'.');say(t+' Your changes are kept on this device until it works.','Retry',()=>{say('Saving to OneDrive…');busy=false;drain()});busy=false;return}}
@@ -268,9 +268,10 @@ window.trgFS={
  who:()=>BK.who,
  dir:()=>'OneDrive › .Generals › Software › TRG Takeoff Data',
  openFolder:()=>{try{toast('Your data is in OneDrive › .Generals › Software › TRG Takeoff Data')}catch(e){}},
- planPut:async(id,buf,type)=>{const s=String(id).replace(/[^A-Za-z0-9_.-]/g,'_');if(buf.byteLength>BK.planMax){try{toast('This PDF is too large to save to OneDrive from here. Add it from the PC.')}catch(e){}return false}enqueue('plans/'+s,{bin:buf});enqueue('plans/'+s+'.type',{t:type||'application/pdf'});C.t['plans/'+s+'.type']=type||'';planMem[s]={buf,type};kvSet('plan:'+s,{buf,type});return true},
- planGet:async id=>{const s=String(id).replace(/[^A-Za-z0-9_.-]/g,'_');if(planMem[s])return planMem[s];const kp=await kvGet('plan:'+s);if(kp&&kp.buf){planMem[s]=kp;return kp}if(offline)return null;if(!F.plans)return null;if(!planIdx){try{planIdx={};for(const f of await BK.listId(F.plans))planIdx[f.n]=f.id}catch(e){planIdx=null;return null}}const fid=planIdx[s];if(!fid)return null;const buf=await BK.readBytes(fid);if(!buf){try{toast('Couldn’t download this plan to the phone. Open it on the PC.')}catch(e){}return null}let type='application/pdf';if(planIdx[s+'.type']){try{type=(await BK.readId(planIdx[s+'.type'])).trim()||type}catch(e){}}planMem[s]={buf,type};kvSet('plan:'+s,planMem[s]);return planMem[s]}};
-const planMem={};let planIdx=null;
+ planPut:async(id,buf,type)=>{const s=String(id).replace(/[^A-Za-z0-9_.-]/g,'_');if(buf.byteLength>BK.planMax){try{toast('This PDF is over '+Math.round(BK.planMax/1e6)+' MB, too large to send to OneDrive from here. It stays on this device only. Add it from the PC program instead.')}catch(e){}return false}enqueue('plans/'+s,{bin:buf});enqueue('plans/'+s+'.type',{t:type||'application/pdf'});C.t['plans/'+s+'.type']=type||'';planMem[s]={buf,type};kvSet('plan:'+s,{buf,type});return true},
+ planRecheck:()=>{planIdx=null},
+ planGet:async id=>{const s=String(id).replace(/[^A-Za-z0-9_.-]/g,'_');if(planMem[s])return planMem[s];const kp=await kvGet('plan:'+s);if(kp&&kp.buf){planMem[s]=kp;return kp}if(offline)return null;if(!F.plans)return null;if(!planIdx||(!planIdx[s]&&Date.now()-planIdxAt>15e3)){planIdxAt=Date.now();try{planIdx={};for(const f of await BK.listId(F.plans))planIdx[f.n]=f.id}catch(e){planIdx=null;return null}}const fid=planIdx[s];if(!fid)return null;const buf=await BK.readBytes(fid);if(!buf){try{toast('Couldn’t download this plan to the phone. Open it on the PC.')}catch(e){}return null}let type='application/pdf';if(planIdx[s+'.type']){try{type=(await BK.readId(planIdx[s+'.type'])).trim()||type}catch(e){}}planMem[s]={buf,type};kvSet('plan:'+s,planMem[s]);return planMem[s]}};
+const planMem={};let planIdx=null,planIdxAt=0;
 const pend=new Set();function fetchLater(rel){if(pend.has(rel)||!C.id[rel]||!ready)return;pend.add(rel);BK.readId(C.id[rel]).then(t=>{C.t[rel]=t;C.m[rel]=now()}).catch(()=>{}).finally(()=>pend.delete(rel))}
 /* boot: load the whole data folder before the app starts */
 async function boot(){document.getElementById('odRetry').hidden=true;msg('Connecting to OneDrive…','');
@@ -659,7 +660,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.55.1</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.56.0</div><div hidden></div>
 </section>
 
 <style>
@@ -1324,6 +1325,192 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 #dlgB{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;display:block!important}
 #dlgB>*+*{margin-top:10px}
 .dlg h3{font-size:24px}
+/* v2.56.0 Finances (finx.js) */
+#finBody .fzHead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin-bottom:8px}
+#finBody .fzTitle{flex:1;min-width:200px}
+#finBody .fzTitle h2{font-size:34px;margin:0}
+#finBody .fzTitle .note{display:block;margin-top:2px}
+.fzPer{display:flex;flex-wrap:wrap;gap:6px}
+.fzChip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;cursor:pointer}
+.fzChip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fzCustom{display:flex;gap:10px;flex-wrap:wrap;width:100%;justify-content:flex-end}
+.fzCustom label{display:flex;gap:6px;align-items:center;font-size:13px}
+.fzNav{position:sticky;top:0;z-index:6;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:var(--bg);border-bottom:1px solid var(--line);margin:0 0 12px;padding:6px 0}
+.fzNav::-webkit-scrollbar{display:none}
+.fzNav a{flex:none;padding:7px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap}
+.fzNav a:hover{background:var(--panel);color:var(--gold)}
+.fzSec{scroll-margin-top:60px}
+.fzSH{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:10px}
+.fzSH h3{margin:0}
+.fzKs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.fzK{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);text-decoration:none;min-width:0;transition:border-color .15s}
+.fzK:hover{border-color:var(--gold)}
+.fzK span{font-size:13px;font-weight:600;color:var(--mute)}
+.fzK b{font-size:24px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
+.fzK.big b{font-size:30px}
+.fzK small{font-size:12px;color:var(--mute);line-height:1.3}
+.fzK.bad{border-color:var(--red)}
+.fzK.bad b{color:var(--red)}
+.fzK em,.fzMini em{font-style:normal}
+.fzK em.up,.fzMini em.up{color:var(--gold)}
+.fzK em.dn,.fzMini em.dn{color:var(--red)}
+.fzTodos{margin:14px 0 4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.fzTodos h3{grid-column:1/-1;margin:0 0 2px;font-size:18px}
+.fzTodos.ok{display:block}
+.fzTodo{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-left:4px solid var(--gold);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none}
+.fzTodo.bad{border-left-color:var(--red)}
+.fzTodo span{font-size:13px;color:var(--mute)}
+.fzTodo:hover b{text-decoration:underline}
+.fzAge{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.fzB{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;text-align:left;min-width:0}
+.fzB span{font-size:13px;font-weight:600;color:var(--mute)}
+.fzB b{font-size:20px;font-variant-numeric:tabular-nums}
+.fzB small{font-size:11px;color:var(--mute)}
+.fzB.late b{color:var(--red)}
+.fzB.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.fzBar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:10px 0 4px;background:var(--line)}
+.fzBar i{display:block;min-width:4px}
+.fzBar .cur{background:var(--gold)}
+.fzBar .b30{background:var(--red);opacity:.45}
+.fzBar .b60{background:var(--red);opacity:.65}
+.fzBar .b90{background:var(--red);opacity:.85}
+.fzBar .b90p{background:var(--red)}
+.fzTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 6px}
+.fzFil{font-size:13px;color:var(--mute);flex:1}
+.fzSeg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.fzSeg button{border:0;border-radius:0;background:var(--bg);color:var(--ink);min-height:34px;padding:0 12px;font-size:13px;cursor:pointer}
+.fzSeg button+button{border-left:1px solid var(--line)}
+.fzSeg button.on{background:var(--ink);color:var(--bg)}
+.fzSm{min-height:34px;font-size:13px}
+.fzLab{display:flex;gap:6px;align-items:center;font-size:13px}
+.fzTW{overflow-x:auto}
+.fzT{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.fzT th{text-align:left;border-bottom:1px solid var(--line);padding:0;white-space:nowrap}
+.fzT th.r{text-align:right}
+.fzT .fzSort,.fzT .fzSort.on{all:unset;background:none!important;box-shadow:none!important;cursor:pointer;display:block;padding:8px 8px;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.fzT th.r .fzSort{text-align:right}
+.fzT .fzSort.on,.fzT .fzSort:hover{color:var(--ink)!important}
+.fzT td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.fzT td.r{text-align:right;white-space:nowrap}
+.fzT tfoot td{border-top:2px solid var(--gold);border-bottom:0}
+.fzT tr.fzLate td.fzT1{box-shadow:inset 3px 0 0 var(--red)}
+.fzT .note{font-size:12px}
+.fzNone{text-align:center;padding:16px}
+.fzL{color:var(--ink);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px;font-weight:600}
+.fzL:hover{color:var(--gold)}
+.fzRed{color:var(--red)}
+.fzGood{color:var(--gold)}
+.fzOver{color:var(--gold);font-weight:600}
+.fzUnder{color:var(--red);font-weight:600}
+.fzProv{display:inline-block;font-size:11px;font-weight:600;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:0 6px;margin-left:4px;cursor:help;white-space:nowrap}
+.fzSt{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;white-space:nowrap}
+.fzSt.done{border-color:var(--gold);color:var(--gold)}
+.fzSt.bad{border-color:var(--red);color:var(--red)}
+.fzPb{height:4px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden;min-width:60px}
+.fzPb i{display:block;height:100%;background:var(--gold)}
+.fzMore{margin-top:8px;min-height:34px;font-size:13px}
+.fzMini{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 8px}
+.fzMini>div{padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+.fzMini span{font-size:12px;font-weight:600;color:var(--mute)}
+.fzMini b{font-size:19px;font-variant-numeric:tabular-nums}
+.fzMini em{font-size:12px;color:var(--mute)}
+.fzChart{margin:6px 0 10px}
+.fzCols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;height:190px;align-items:stretch}
+.fzCol{display:flex;flex-direction:column;height:100%;min-width:0}
+.fzBs{flex:1;border-bottom:1px solid var(--line);display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:0 8%}
+.fzBs i{display:block;flex:1;max-width:26px;border-radius:3px 3px 0 0;min-height:0}
+.fzCol span{font-size:11px;color:var(--mute);text-align:center;padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.fzLg{margin-top:6px}
+.fzLg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;align-items:center}
+.fzLg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.fzDet{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)}
+.fzDet summary{cursor:pointer;padding:11px 0;font-weight:600}
+.fzDet[open]{padding-bottom:10px}
+.fzFc{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.fzFc h4{margin:0 0 8px;font-size:16px}
+.fzEmpty{font-size:16px;padding:8px 0}
+.fzExps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.fzExp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;min-height:0;height:auto}
+.fzExp span{font-size:12px;color:var(--mute);font-weight:400}
+@media screen and (max-width:1100px){.fzKs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media screen and (max-width:760px){
+ #finBody .fzTitle h2{font-size:28px}
+ .fzPer{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;padding-bottom:2px}
+ .fzPer::-webkit-scrollbar{display:none}
+ .fzChip{flex:none}
+ .fzCustom{justify-content:flex-start}
+ .fzKs{gap:8px}
+ .fzK{padding:11px 12px}
+ .fzK b,.fzK.big b{font-size:21px}
+ .fzAge{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fzAge .fzB.cur{grid-column:1/-1}
+ .fzMini{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fzTW{overflow:visible}
+ .fzT,.fzT tbody,.fzT tfoot,.fzT tr,.fzT td{display:block;width:auto}
+ .fzT thead{display:block}
+ .fzT thead tr{display:flex;flex-wrap:wrap;gap:4px;border:0}
+ .fzT th{border:0}
+ .fzT th .fzSort,.fzT th .fzSort.on{padding:4px 8px;border:1px solid var(--line)!important;border-radius:999px;font-size:11px}
+ .fzT th .fzSort.on{border-color:var(--gold)!important}
+ .fzT tfoot td{border-top:0}
+ .fzT tbody tr,.fzT tfoot tr{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:6px 10px;background:var(--bg)}
+ .fzT tfoot tr{border-color:var(--gold)}
+ .fzT td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:right}
+ .fzT td.r{white-space:normal}
+ .fzT td::before{content:attr(data-l);color:var(--mute);font-size:12px;font-weight:600;text-align:left;flex:none}
+ .fzT td.fzT1{display:block;text-align:left;font-size:15px;padding:4px 0 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+ .fzT td.fzT1::before{content:none}
+ .fzT td:empty,.fzT tfoot td:not(.fzT1):empty{display:none}
+ .fzT tr.fzLate{border-left:4px solid var(--red)}
+ .fzT tr.fzLate td.fzT1{box-shadow:none}
+ .fzNone{text-align:center!important;justify-content:center!important}
+ .fzNone::before{content:none!important}
+ .fzExps{grid-template-columns:1fr}
+ .fzT .fzHp{display:none!important}
+ .fzT td .fzV{text-align:right;min-width:0}
+ .fzT td.fzT1 .fzV{text-align:left;display:block}
+}
+.fzPH{display:none}
+.fzPrintB{min-height:34px;font-size:13px;order:3}
+.fzChk{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:6px 0 2px}
+.fzChk b{color:var(--ink)}
+.fzChk em{font-style:normal}
+@media print{
+ @page{size:letter landscape;margin:10mm}
+ .fzPHide,#odBar,#pbar,.toast{display:none!important}
+ html body.fzPrinting .fzPHide,html body.fzPrinting nav#tabs,html body.fzPrinting div#pbar,html body.fzPrinting header{display:none!important}
+ body.fzPrinting{background:none!important}
+ #finBody{--ink:#000;--mute:#444;--panel:transparent;--bg:transparent;--line:#bbb;color:#000;font-size:11px}
+ #finBody *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #finBody .fzPH{display:block;border-bottom:2px solid var(--gold);padding:0 0 6px;margin:0 0 10px;font-size:13px}
+ #finBody .fzNav,#finBody .fzPer,#finBody .fzCustom,#finBody .fzTools,#finBody .fzMore,#finBody .fzPrintB,#finBody #fzExp,#finBody .fzSeg,#finBody .fzSm,#finBody .fzLg .note{display:none!important}
+ #finBody .card{box-shadow:none!important;border:0!important;padding:0!important;margin:0 0 10px!important;background:none!important}
+ #finBody .fzSec{break-before:page}
+ #finBody #fzSum,#finBody #fzAR{break-before:auto}
+ #finBody .fzK,#finBody .fzB,#finBody .fzMini>div,#finBody .fzTodo{border:1px solid #bbb;break-inside:avoid;padding:6px 8px}
+ #finBody .fzK b{font-size:17px}#finBody .fzK.big b{font-size:19px}
+ #finBody .fzKs{grid-template-columns:repeat(4,1fr)}
+ #finBody .fzT{font-size:9.5px;table-layout:auto}
+ #finBody .fzTW{overflow:visible!important}
+ #finBody .fzT th{white-space:normal;vertical-align:bottom}
+ #finBody .fzT .fzSort{text-transform:none;letter-spacing:0;font-size:9.5px}
+ #finBody .fzPb,#finBody .fzT .fzSt+.note{display:none}
+ #finBody .fzT .note,#finBody .fzT .note .fzL{font-size:9px}
+ #finBody .fzSt{border:0;padding:0}
+ #finBody .fzT td,#finBody .fzT .fzSort{padding:3px 4px}
+ #finBody .fzT tr{break-inside:avoid}
+ #finBody .fzT thead{display:table-header-group}
+ #finBody .fzL{text-decoration:none;color:#000}
+ #finBody .fzDet{border:0;padding:0}
+ #finBody .fzDet summary{list-style:none;padding:6px 0 2px;font-size:13px}
+ #finBody .fzDet summary::-webkit-details-marker{display:none}
+ #finBody .fzCols{height:120px}
+ #finBody .fzTitle h2{font-size:22px}
+}
+
+.pfxB{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.pfxB button{min-height:44px;padding:0 18px;font-size:15px}
+
 /* v2.55.0 project status chip + sheet */
 .fxChip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 10px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .fxChip:hover{border-color:var(--gold)}.fxChip .fxCar{opacity:.6;font-size:11px}
@@ -6404,6 +6591,244 @@ document.addEventListener('change',e=>{const sel=e.target.closest&&e.target.clos
  toast(`${p.name}: ${st}`);renderProjects()},true);
 renderProjects=(f=>function(){const r=f.apply(this,arguments);try{jsMenu()}catch(e){console.warn('job stage menu',e)}return r})(renderProjects);
 
+/* v2.55.2: a plan added on one device whose upload never finished showed only "opened on another device without uploading".
+   Now it says what happened and offers: pick the same PDF on this device (same plan id, so every measurement stays on it,
+   and it uploads for the team from here), or check OneDrive again. */
+function pfxMsg(plan){return `<div style="font:700 18px/1.3 var(--hfont,inherit);color:var(--ink);margin-bottom:6px">“${esc(plan.name)}” isn’t on OneDrive yet</div>It was added on another device and its upload didn’t finish. Either open this bid on that device and keep the app open until it says Saved, or pick the same PDF here. Your takeoff stays where it is.<div class="pfxB"><button class="pri" type="button" data-pfx="relink">Pick the PDF on this device</button><button class="btn" type="button" data-pfx="again">Check again</button></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pfx]');if(!b||!P)return;const plan=curPlan();if(!plan)return;
+ if(b.dataset.pfx==='again'){try{window.trgFS&&window.trgFS.planRecheck&&window.trgFS.planRecheck()}catch(x){}stageMsg('Checking OneDrive…');renderPlan();return}
+ const inp=document.createElement('input');inp.type='file';inp.accept=plan.kind==='pdf'?'application/pdf,.pdf':'image/*';
+ inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;const pid=plan.id;
+  if(f.name!==plan.name&&!(await new Promise(r=>dialog('Use a different file?','<p>This plan was “'+esc(plan.name)+'”. You picked “'+esc(f.name)+'”. Measurements stay on the same pages, so only use it if it’s the same set.</p>',()=>r(true),'Use it',()=>r(false)))))return;
+  setStatus('Opening plan…');const buf=await f.arrayBuffer();
+  try{await loadFromBuffer(plan,buf)}catch(err){setStatus('');toast('Could not open '+f.name);return}
+  const was=plan.pages;plan.pages=cache[pid].pages;
+  try{await PDB.put(pid,new Blob([f],{type:f.type||(plan.kind==='pdf'?'application/pdf':'')}));plan.local=1}catch(err){}
+  setStatus('');changed();renderPlan();
+  toast(was&&was!==plan.pages?'Opened. Heads up: this file has '+plan.pages+' pages, the original had '+was+'.':'Plan restored. It uploads to OneDrive for the team from here.')};
+ inp.click()});
+
+// ---- v2.56.0 Finances, rebuilt as one page for the owner, a CFO and the accountant (Joe, Dec 30 2026: "It still feels a bit jumbled.
+// No hyperlinks, A/R summary for open/overdue invoices is hard to find ... I don't want separate pages for the Owner, CFO and Accountant").
+// One period picker drives every period number; A/R, backlog and WIP are "as of today" and say so. Every job, customer and invoice is a
+// link. A/R aging buckets filter the invoice list. Tables sort by any column and turn into cards on a phone. Exports for the accountant.
+// Reads the same numbers as before (finData, arData, pfRow, commRows); nothing saved changes. Flat test mode keeps the old page.
+const fzS={per:'ytd',from:'',to:'',ar:'all',arView:'inv',jobs:'open',pfType:'',pfEst:'',sort:{}};
+function fzOn(){try{return !(typeof flowTestFlat==='function'&&flowTestFlat())}catch(e){return true}}
+function fzOwner(){try{return['owner','office'].includes(roleCur())}catch(e){return false}}
+const fzD=s=>String(s||'').slice(0,10);
+function fzAdd(d,days){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+days);return t.toISOString().slice(0,10)}
+function fzYr(d,n){return(+d.slice(0,4)+n)+d.slice(4)}
+function fzRange(){const t=todayStr(),y=t.slice(0,4),m=t.slice(5,7),k=fzS.per;
+ if(k==='month')return{a:y+'-'+m+'-01',b:t,l:'This month',pl:'same month last year'};
+ if(k==='quarter'){const q=String(Math.floor((+m-1)/3)*3+1).padStart(2,'0');return{a:y+'-'+q+'-01',b:t,l:'This quarter',pl:'same quarter last year'}}
+ if(k==='last12')return{a:fzAdd(t,-364),b:t,l:'Last 12 months',pl:'the 12 months before'};
+ if(k==='lastyear')return{a:(+y-1)+'-01-01',b:(+y-1)+'-12-31',l:'Last year ('+(+y-1)+')',pl:String(+y-2)};
+ if(k==='all')return{a:'0000-01-01',b:'9999-12-31',l:'All time',pl:''};
+ if(k==='custom'){const a=fzS.from||y+'-01-01',b=fzS.to||t;return{a:a<=b?a:b,b:a<=b?b:a,l:'Custom dates',pl:'same dates a year earlier'}}
+ return{a:y+'-01-01',b:t,l:'Year to date',pl:'same time last year'}}
+function fzPrior(R){if(fzS.per==='all')return null;if(fzS.per==='last12')return{a:fzAdd(R.a,-365),b:fzAdd(R.a,-1)};return{a:fzYr(R.a,-1),b:fzYr(R.b,-1)}}
+const fzIn=(d,R)=>{d=fzD(d);return!!d&&d>=R.a&&d<=R.b};
+function fzCu(p){let c=null;try{c=(typeof cuOfP==='function'?cuOfP(p):[])[0]||null}catch(e){}const ci=p.custInfo||{};return{id:c?c.id:'',name:c?c.name:(p.client||ci.gc||ci.owner||'')}}
+const fzJL=(p,tab,txt)=>`<a href="#" class="fzL" data-fzj="${esc(p.id)}" data-tab="${tab||'bill'}">${esc(txt||p.name||'Untitled')}</a>`;
+const fzCL=c=>c.id?`<a href="#" class="fzL" data-fzc="${esc(c.id)}">${esc(c.name)}</a>`:esc(c.name||'–');
+const fzPct=v=>v==null||!isFinite(v)?'–':Math.round(v*100)+'%';
+function fzBid(p){return+(p.prop&&p.prop.base)||+p.total||0}
+/* same wording as the old Won jobs table (v2.51.1, Joe) */
+function fzEM(r){return r.jb&&r.jb.est>0&&r.rev>0?(r.rev-r.jb.est)/r.rev:null}
+function fzAM(r){return !r.need&&r.rev>0&&r.src!=='estimate'&&!/higher/.test(r.src||'')?r.gross/r.rev:null}
+function fzJst(j){return j.done?(j.open>0.5?'Complete · '+money(j.open)+' unpaid':j.billed>=j.contract-0.5?'Complete · paid in full':'Complete · left to bill'):(j.billed>0||j.act>0?'In progress':'Not started')}
+function fzStat(p){try{if(typeof fxJobSt==='function')return fxJobSt(p)}catch(e){}return jcDone(p)?'Complete':'Open'}
+/* v2.56.0 round 2: retainage held and approved change orders (pay applications only; read-only, P swapped and restored) */
+function fzRet(p){const o={ret:0,coA:0,coUnb:null};const j=p.jcost||{};o.coA=(j.cos||[]).filter(c=>c.st==='Approved').reduce((s,c)=>{let v=0;const sv=P;P=p;try{v=coAmt(c)}catch(e){}finally{P=sv}return s+v},0);
+ const A=j.apps||[];if(!A.length)return o;const sv=P;P=p;try{const n=A.length-1,c=appCalc(n);o.ret=A[n].final?0:Math.max(0,c.rt||0);const a=A[n];let b=0;for(const l of c.L)if(String(l.key).startsWith('c'))b+=l.v*Math.min(100,+((a.pct||{})[l.key])||0)/100+(+((a.st||{})[l.key])||0);o.coUnb=Math.max(0,o.coA-b)}catch(e){}finally{P=sv}return o}
+/* Minnesota mechanic's lien: lien statement within 120 days after the last labor or material (Minn. Stat. 514.08). Last work is an
+   estimate: the latest crew log, scheduled finish or completion invoice date. Shown as "about", with a note to confirm with an attorney. */
+function fzLien(p){const ds=[];for(const l of ((p.site||{}).logs||[]))if(l&&l.date)ds.push(fzD(l.date));
+ const s=(p.site||{}).sched;if(s&&s.start){try{const e=schDates(p).end;if(e)ds.push(fzD(e))}catch(x){}}
+ for(const v of ((p.bill||{}).inv||[]))if(v.kind==='final'&&v.date)ds.push(fzD(v.date));for(const a of ((p.jcost||{}).apps||[]))if(a.final&&a.date)ds.push(fzD(a.date));
+ const last=ds.filter(Boolean).sort().pop();if(!last)return null;const dl=fzAdd(last,120);return{last,dl,days:daysTo(dl),src:ds.length}}
+function fzLienTxt(L){return L?`Lien statement deadline about ${ntDate(L.dl)} (120 days after last work on ${ntDate(L.last)}, Minn. Stat. 514.08). Confirm with your attorney.`:''}
+/* everything the page needs, worked out once per draw */
+function fzData(){const R=fzRange(),PR=fzPrior(R),D=finData(),A=arData(),t=todayStr();
+ const inv=D.inv.map(o=>({...o,cu:fzCu(o.p),no:o.x.no||'',desc:o.x.desc||'',paid:o.x.paid,b:o.bal>0.005?arBucket(o.due):'',late:Math.max(0,-(daysTo(o.due)||0))}));
+ const pays=[];for(const o of inv)for(const y of o.x.v.pays||[])pays.push({p:o.p,cu:o.cu,inv:o,date:fzD(y.date),amt:+y.amt||0,ref:y.ref||''});
+ const sum=(L,f)=>L.reduce((s,x)=>s+f(x),0);
+ const billed=sum(inv.filter(x=>fzIn(x.date,R)),x=>x.amt),coll=sum(pays.filter(x=>fzIn(x.date,R)),x=>x.amt);
+ const billedP=PR?sum(inv.filter(x=>fzIn(x.date,PR)),x=>x.amt):null,collP=PR?sum(pays.filter(x=>fzIn(x.date,PR)),x=>x.amt):null;
+ const lienC={},lienOf=p=>lienC[p.id]!==undefined?lienC[p.id]:(lienC[p.id]=fzLien(p));for(const x of inv)if(Math.abs(x.bal)>0.005)x.lien=lienOf(x.p);const open=inv.filter(x=>Math.abs(x.bal)>0.005),late=open.filter(x=>x.b&&x.b!=='cur'),T=A.T;
+ // days to get paid: payments in the period, weighted by dollars; jobs entered after the fact (past) left out, their dates aren't real
+ const dl=pays.filter(x=>fzIn(x.date,R)&&!x.p.past&&x.inv.date).map(x=>[(new Date(x.date)-new Date(x.inv.date))/864e5,x.amt]).filter(a=>a[0]>=0&&a[0]<400),dw=sum(dl,a=>a[1]);
+ const dso=dw?Math.round(sum(dl,a=>a[0]*a[1])/dw):null;
+ // won jobs: contract, billed, cost, WIP
+ const jobs=[];for(const j of D.jobs){if(!j.won)continue;const p=j.p;let est=0,act=j.act||0,rep=false;try{rep=rcIsRep(p)}catch(e){}
+  if(!rep&&!p.past){const sv=P;P=p;try{const r=compute(p),s=jobSum(p,r);est=r.cost+(s.coCost||0);act=s.act||0;if(typeof noEstOn==='function'&&noEstOn(p))est=0}catch(e){}finally{P=sv}}
+  else{act=((p.jcost||{}).costs||[]).reduce((s,x)=>s+(+x.amt||0),0)}
+  const done=j.done,pc=done?1:est>0?Math.min(1,act/est):null,earned=pc==null?null:pc*j.contract,ob=earned==null?null:j.billed-earned;
+  const rt=fzRet(p);jobs.push({p,cu:fzCu(p),st:fzStat(p),done,rep,ret:rt.ret,coA:rt.coA,coUnb:rt.coUnb,contract:j.contract,billed:j.billed,paid:j.paid,open:j.open,left:Math.max(0,j.contract-j.billed),est,act,pc,earned,ob,won:fzD(finWonDate(p))})}
+ const backlog=sum(jobs.filter(j=>!j.done),j=>j.left),leftDone=jobs.filter(j=>j.done&&j.left>0.5);
+ // profit: jobs won in the period (same rows as before)
+ let pf=[];try{pf=Object.values(projects||{}).map(p=>pfRow(P&&P.id===p.id?P:p)).filter(Boolean)}catch(e){}
+ const pfIn=pf.filter(r=>fzIn(r.won,R)).filter(r=>(!fzS.pfType||(fzS.pfType==='rep')===r.rep)&&(!fzS.pfEst||r.est===fzS.pfEst)).map(r=>({...r,cu:fzCu(r.p),final:(()=>{try{return cfFinal(r.p)}catch(e){return jcDone(r.p)}})(),jb:jobs.find(j=>j.p.id===r.p.id)}));
+ // pipeline: open bids, decided bids; win rate leaves out jobs entered after the fact
+ const all=Object.values(projects||{}),bids=all.filter(p=>(p.status==='Bidding'||p.status==='Submitted')&&!p.past).map(p=>({p,cu:fzCu(p),amt:fzBid(p),due:fzD(p.due),est:p.estimator||''}));
+ const c12=fzAdd(t,-365),dec=all.filter(p=>!p.past&&(p.status==='Won'||p.status==='Lost')&&fzD(p.due||finWonDate(p))>=c12),w12=dec.filter(p=>p.status==='Won').length,l12=dec.length-w12;
+ const wr=dec.length>=5?w12/dec.length:null,wonIn=all.filter(p=>p.status==='Won'&&fzIn(finWonDate(p),R)),lostIn=all.filter(p=>p.status==='Lost'&&!p.past&&fzIn(p.due,R));
+ let F=null;try{F=finForecast(D)}catch(e){}
+ let cm=[];try{if(fzOwner()&&!(typeof evActive==='function'&&evActive()))cm=commRows()}catch(e){}
+ const retT=jobs.reduce((t,j)=>t+(j.ret||0),0),liens=[...new Set(open.filter(x=>x.bal>0.005).map(x=>x.p.id))].map(id=>({p:projects[id]||open.find(x=>x.p.id===id).p,L:lienC[id],bal:open.filter(x=>x.p.id===id).reduce((t,x)=>t+x.bal,0)})).filter(o=>o.L);
+ const allB=inv.reduce((t,x)=>t+x.amt,0),allP=inv.reduce((t,x)=>t+x.paid,0);
+ return{allB,allP,retT,liens,R,PR,D,A,T,inv,pays,billed,coll,billedP,collP,open,late,dso,jobs,backlog,leftDone,pf,pfIn,bids,w12,l12,wr,wonIn,lostIn,F,cm,t}}
+/* sortable table that becomes cards on a phone. cols: [{k,l,t:'m'|'n'|'d'|'s'|'p',f:row=>html,cls}] */
+function fzTbl(id,cols,rows,opt={}){const st=fzS.sort[id]||opt.sort||{};let R=rows.slice();
+ if(st.k){const c=cols.find(c=>c.k===st.k);if(c){const v=r=>{const x=c.v?c.v(r):r[c.k];return x==null?(c.t==='s'||c.t==='d'?'':-Infinity):x};R.sort((a,b)=>{const x=v(a),y=v(b);const r=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y));return st.d?-r:r})}}
+ const lim=fzS.print?0:(opt.limit||(innerWidth<761&&R.length>5?4:0));/* phone: long tables show 4 cards + Show all */const shown=lim&&!fzS['all_'+id]?R.slice(0,lim):R;
+ const fmt=(c,r)=>{if(c.f)return c.f(r);const x=r[c.k];if(x==null||x==='')return'–';return c.t==='m'?money(x):c.t==='p'?fzPct(x):c.t==='d'?esc(ntDate(x)):esc(String(x))};
+ const th=c=>`<th class="${c.t==='m'||c.t==='n'||c.t==='p'?'r':''}${c.ph===0?' fzHp':''}"><button type="button" class="fzSort${st.k===c.k?' on':''}" data-fzs="${id}" data-k="${c.k}"${c.hint?` title="${esc(c.hint)}"`:''}>${esc(c.l)}${st.k===c.k?(st.d?' ▼':' ▲'):''}</button></th>`;
+ return`<div class="fzTW"><table class="fzT" id="fzt_${id}"><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>${shown.length?shown.map(r=>`<tr${opt.rowCls?` class="${opt.rowCls(r)}"`:''}>${cols.map((c,i)=>`<td data-l="${esc(c.l)}" class="${c.t==='m'||c.t==='n'||c.t==='p'?'r':''}${i===0?' fzT1':''}${c.cls?' '+c.cls(r):''}${c.ph===0?' fzHp':''}"><span class="fzV">${fmt(c,r)}</span></td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="note fzNone">${opt.empty||'Nothing here for this period.'}</td></tr>`}</tbody>
+ ${opt.tot&&shown.length?`<tfoot><tr>${cols.map((c,i)=>`<td data-l="${esc(c.l)}" class="${c.t==='m'||c.t==='n'||c.t==='p'?'r':''}${i===0?' fzT1':''}${c.ph===0||opt.tot[c.k]==null&&i>0?' fzHp':''}">${i===0?'<b>Total</b>':opt.tot[c.k]!=null?'<b>'+(c.t==='p'?fzPct(opt.tot[c.k]):money(opt.tot[c.k]))+'</b>':''}</td>`).join('')}</tr></tfoot>`:''}</table></div>
+ ${lim&&R.length>lim?`<button type="button" class="fzMore" data-fzall="${id}">${fzS['all_'+id]?'Show fewer':'Show all '+R.length}</button>`:''}`}
+function fzCmp(v,p){if(p==null||!fzS.per||fzS.per==='all')return'';if(!p)return'';const d=(v-p)/p;return`<em class="${d>=0?'up':'dn'}">${d>=0?'▲':'▼'} ${Math.abs(Math.round(d*100))}% vs ${esc(fzRange().pl)}</em>`}
+function fzBars(months,series){const n=months.length;if(!n)return'';const mx=Math.max(1,...series.flatMap(s=>s.v));
+ return`<div class="fzChart" role="img" aria-label="Chart by month"><div class="fzCols" style="--n:${n}">${months.map((m,i)=>`<div class="fzCol"><div class="fzBs">${series.map(s=>`<i style="height:${(s.v[i]/mx*100).toFixed(1)}%;background:${s.c}" title="${esc(s.n)}, ${esc(m.l)}: ${money(s.v[i])}"></i>`).join('')}</div><span>${esc(m.s)}</span></div>`).join('')}</div>
+ <div class="fzLg">${series.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('')}<span class="note">Tallest bar: ${money(mx)} · hover or tap a bar for its amount</span></div></div>`}
+function fzMonths(R,Z){let a=R.a==='0000-01-01'?(Z.inv.concat(Z.pays).map(x=>fzD(x.date)).filter(Boolean).sort()[0]||Z.t):R.a,b=R.b>Z.t?Z.t:R.b;if(R.b<Z.t)b=R.b;
+ const out=[];let d=new Date(a.slice(0,7)+'-15T12:00:00');const end=b.slice(0,7);while(d.toISOString().slice(0,7)<=end&&out.length<36){const k=d.toISOString().slice(0,7);out.push({k,s:d.toLocaleDateString('en-US',{month:'short'})+(R.a.slice(0,4)!==R.b.slice(0,4)||fzS.per==='last12'||fzS.per==='all'?" '"+k.slice(2,4):''),l:d.toLocaleDateString('en-US',{month:'long',year:'numeric'})});d.setMonth(d.getMonth()+1)}return out}
+function fzCSV(name,rows){const q=v=>{const s=String(v??'');return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};save(name,new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}))}
+const fzN=v=>(Math.round((+v||0)*100)/100).toFixed(2);
+function fzExport(kind){const Z=fzData(),R=Z.R,tag=R.a==='0000-01-01'?'all time':R.a+' to '+(R.b>Z.t?Z.t:R.b),BK={cur:'Current',b30:'1-30',b60:'31-60',b90:'61-90',b90p:'Over 90'};
+ if(kind==='ar')return fzCSV('A-R aging '+Z.t+'.csv',[['A/R aging as of',Z.t],[],['Customer','Job','Invoice #','Description','Invoice date','Due date','Days past due','Bucket','Amount','Paid','Balance','Lien statement deadline (estimate)','Last work (estimate)'],...Z.open.sort((a,b)=>b.late-a.late).map(x=>[x.cu.name,x.p.name,x.no,x.desc,x.date,x.due,x.late,BK[x.b]||'',fzN(x.amt),fzN(x.paid),fzN(x.bal),x.lien?x.lien.dl:'',x.lien?x.lien.last:'']),[],['Total','','','','','','','',fzN(Z.open.reduce((s,x)=>s+x.amt,0)),fzN(Z.open.reduce((s,x)=>s+x.paid,0)),fzN(Z.open.reduce((s,x)=>s+x.bal,0))],[],['Retainage held (not in balances above; billed with the final pay application)'],['Customer','Job','Retainage held'],...Z.jobs.filter(j=>j.ret>0.005).map(j=>[j.cu.name,j.p.name,fzN(j.ret)]),['Total retainage','',fzN(Z.retT)],[],['Lien deadlines are estimates: 120 days after the last work (Minn. Stat. 514.08). Confirm with your attorney.']]);
+ if(kind==='inv')return fzCSV('Invoices '+tag+'.csv',[['Invoice date','Invoice #','Customer','Job','Description','Due date','Amount','Paid','Balance','Status'],...Z.inv.filter(x=>fzIn(x.date,R)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.no,x.cu.name,x.p.name,x.desc,x.due,fzN(x.amt),fzN(x.paid),fzN(x.bal),x.bal<=0.005?'Paid':x.b&&x.b!=='cur'?'Past due':'Open'])]);
+ if(kind==='pay')return fzCSV('Payments received '+tag+'.csv',[['Date received','Customer','Job','Invoice #','Amount','Reference'],...Z.pays.filter(x=>fzIn(x.date,R)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.cu.name,x.p.name,x.inv.no,fzN(x.amt),x.ref])]);
+ if(kind==='wip')return fzCSV('Job schedule (WIP) '+Z.t+'.csv',[['Work in progress as of',Z.t],[],['Job','Customer','Status','Contract (incl. approved changes)','Approved changes','Billed to date','Collected','Open A/R','Retainage held','Left to bill','Estimated cost','Cost to date','% complete (cost)','Earned revenue','Over (under) billed'],...Z.jobs.map(j=>[j.p.name,j.cu.name,fzJst(j),fzN(j.contract),fzN(j.coA),fzN(j.billed),fzN(j.paid),fzN(j.open),fzN(j.ret),fzN(j.left),j.est?fzN(j.est):'',fzN(j.act),j.pc==null?'':Math.round(j.pc*100)+'%',j.earned==null?'':fzN(j.earned),j.ob==null?'':fzN(j.ob)])]);
+ if(kind==='profit')return fzCSV('Job profit '+tag+'.csv',[['Job','Customer','Won','Type','Estimator','Revenue','Estimated cost','Job cost','Cost source','Gross profit','Overhead','Commission','Net profit','Net margin %','Est. gross margin %','Actual gross margin %','Fade (pts)','Costs final'],...Z.pfIn.map(r=>{const e=fzEM(r),a=fzAM(r);return[r.p.name,r.cu.name,r.won,r.rep?'Repair':'Project',r.est,fzN(r.rev),r.jb&&r.jb.est?fzN(r.jb.est):'',r.need?'':fzN(r.cost),r.need?'needs cost':r.src,r.need?'':fzN(r.gross),r.need?'':fzN(r.oh),fzN(r.cm),r.need?'':fzN(r.net),r.need||r.mg==null?'':(r.mg*100).toFixed(1),e==null?'':(e*100).toFixed(1),a==null?'':(a*100).toFixed(1),e==null||a==null?'':((a-e)*100).toFixed(1),r.final?'yes':'no']})]);
+ if(kind==='month'){const M=fzMonths(R,Z);return fzCSV('Billed and collected by month '+tag+'.csv',[['Month','Billed','Collected'],...M.map(m=>[m.k,fzN(Z.inv.filter(x=>fzD(x.date).slice(0,7)===m.k).reduce((s,x)=>s+x.amt,0)),fzN(Z.pays.filter(x=>x.date.slice(0,7)===m.k).reduce((s,x)=>s+x.amt,0))])])}}
+function fzRender(){const el=$('finBody');if(!el)return;const Z=fzData(),R=Z.R,own=fzOwner(),ev=typeof evActive==='function'&&evActive(),BK=[['cur','Current','not due yet'],['b30','1–30 days','past due'],['b60','31–60 days','past due'],['b90','61–90 days','past due'],['b90p','Over 90 days','past due']];
+ const T=Z.T,lateAmt=T.b30+T.b60+T.b90+T.b90p,oldest=Z.late.reduce((m,x)=>Math.max(m,x.late),0),drafts=Object.values(projects||{}).filter(p=>((p.bill||{}).inv||[]).some(v=>!v.sent&&!(v.pays||[]).length));
+ const pfOk=Z.pfIn.filter(r=>!r.need),pS=k=>pfOk.reduce((s,r)=>s+r[k],0),rev=pS('rev'),gross=pS('gross'),net=pS('net');
+ const per=[['month','This month'],['quarter','This quarter'],['ytd','Year to date'],['last12','Last 12 months'],['lastyear','Last year'],['all','All time'],['custom','Custom…']];
+ const nav=[['fzSum','Summary'],['fzAR','Who owes us'+(Z.open.length?' ('+Z.open.length+')':'')],['fzCash','Billed & collected'],['fzJobs','Jobs & WIP'],['fzProfit','Profit'],['fzPipe','Sales pipeline'],...(Z.cm.length?[['fzComm','Commissions']]:[]),['fzExp','Exports']];
+ // things that need someone
+ const todo=[];
+ if(Z.late.length)todo.push(`<a href="#" data-fzgo="fzAR" data-fzar="late" class="fzTodo bad"><b>${Z.late.length} past-due invoice${Z.late.length>1?'s':''} · ${money(lateAmt)}</b><span>Oldest ${oldest} day${oldest===1?'':'s'} late. See who owes us</span></a>`);
+ if(drafts.length)todo.push(`<a href="#" data-fzj="${esc(drafts[0].id)}" data-tab="bill" class="fzTodo"><b>${drafts.length} invoice${drafts.length>1?'s':''} not sent yet</b><span>${drafts.slice(0,3).map(p=>esc(p.name)).join(', ')}${drafts.length>3?'…':''}</span></a>`);
+ if(Z.leftDone.length)todo.push(`<a href="#" data-fzj="${esc(Z.leftDone[0].p.id)}" data-tab="bill" class="fzTodo"><b>${Z.leftDone.length} finished job${Z.leftDone.length>1?'s':''} with ${money(Z.leftDone.reduce((s,j)=>s+j.left,0))} left to bill</b><span>${Z.leftDone.slice(0,3).map(j=>esc(j.p.name)).join(', ')}</span></a>`);
+ const nc=Z.jobs.filter(j=>j.done&&!j.act&&!j.p.past);if(nc.length)todo.push(`<a href="#" data-fzj="${esc(nc[0].p.id)}" data-tab="job" class="fzTodo"><b>${nc.length} finished job${nc.length>1?'s':''} with no costs entered</b><span>Profit can’t be trusted until costs are in</span></a>`);
+ const ce=Z.cm.filter(r=>r.st==='Earned');if(ce.length)todo.push(`<a href="#" data-fztab="comm" class="fzTodo"><b>${ce.length} commission${ce.length>1?'s':''} ready to pay · ${money(ce.reduce((s,r)=>s+r.amt,0))}</b><span>Job paid in full. Open Commissions</span></a>`);
+ for(const o of Z.liens.filter(o=>o.L.days<=45).sort((a,b)=>a.L.days-b.L.days))todo.push(`<a href="#" data-fzj="${esc(o.p.id)}" data-tab="bill" class="fzTodo${o.L.days<=14?' bad':''}" title="${esc(fzLienTxt(o.L))}"><b>${o.L.days<0?'Lien deadline passed':'Lien deadline in '+o.L.days+' day'+(o.L.days===1?'':'s')} · ${esc(o.p.name)}</b><span>${esc(fzLienTxt(o.L))} ${money(o.bal)} unpaid.</span></a>`);
+ if(Z.F&&Z.F.unsch>0.5)todo.push(`<a href="#" data-fzgo="fzJobs" class="fzTodo"><b>${money(Z.F.unsch)} of won work not scheduled</b><span>Set dates on the Jobsite tab so the cash forecast can place it</span></a>`);
+ const tile=(go,lab,val,sub,cls='',hint='',ar='')=>`<a href="#" class="fzK ${cls}" data-fzgo="${go}"${ar?` data-fzar="${ar}"`:''}${hint?` title="${esc(hint)}"`:''}><span>${lab}</span><b>${val}</b>${sub?`<small>${sub}</small>`:''}</a>`;
+ // A/R table rows
+ const arF=fzS.ar,arRows=Z.open.filter(x=>arF==='all'||(arF==='late'?x.b!=='cur':x.b===arF));
+ const byCu={},byJob={};for(const x of Z.open){const k=x.cu.id||'n:'+x.cu.name;(byCu[k]=byCu[k]||{cu:x.cu,n:0,bal:0,late:0,old:0,cur:0,b30:0,b60:0,b90:0,b90p:0});const c=byCu[k];c.n++;c.bal+=x.bal;c[x.b]+=x.bal;if(x.b!=='cur')c.late+=x.bal;c.old=Math.max(c.old,x.late)}
+ const arCols={inv:[{k:'cust',l:'Customer',t:'s',v:r=>r.cu.name,f:r=>fzCL(r.cu)},{k:'job',l:'Job',t:'s',v:r=>r.p.name,f:r=>fzJL(r.p,'bill')},{k:'no',l:'Invoice',t:'s',v:r=>r.no||r.desc,f:r=>fzJL(r.p,'bill',(r.no?'#'+r.no+' ':'')+(r.desc||'Invoice'))},{k:'date',l:'Invoice date',t:'d',ph:0},{k:'due',l:'Due',t:'d'},{k:'lien',l:'Lien deadline (est.)',t:'d',ph:0,v:r=>r.lien?r.lien.dl:'',hint:'About 120 days after the last work (latest crew log, scheduled finish or completion invoice). Minn. Stat. 514.08. Confirm with your attorney.',f:r=>r.lien?`<span title="${esc(fzLienTxt(r.lien))}" class="${r.lien.days<=45?'fzRed':''}">${esc(ntDate(r.lien.dl))}</span>`:'–'},{k:'late',l:'Days late',t:'n',f:r=>r.late?`<b class="fzRed">${r.late}</b>`:'<span class="note">not due</span>'},{k:'amt',l:'Amount',t:'m'},{k:'bal',l:'Balance',t:'m',f:r=>`<b${r.b!=='cur'?' class="fzRed"':''}>${money(r.bal)}</b>`}],
+  cust:[{k:'cust',l:'Customer',t:'s',v:r=>r.cu.name,f:r=>fzCL(r.cu)},{k:'n',l:'Invoices',t:'n'},...BK.map(([k,n])=>({k,l:n.replace(' days',''),t:'m',f:r=>r[k]>0.005?(k==='cur'?money(r[k]):`<span class="fzRed">${money(r[k])}</span>`):'–'})),{k:'bal',l:'Total owed',t:'m',f:r=>'<b>'+money(r.bal)+'</b>'},{k:'old',l:'Oldest (days)',t:'n',f:r=>r.old||'–'}]};
+ const arSum=r=>({amt:r.reduce((s,x)=>s+x.amt,0),bal:r.reduce((s,x)=>s+x.bal,0)});
+ // jobs
+ const jR=Z.jobs.filter(j=>fzS.jobs==='all'||!j.done||j.open>0.5||j.left>0.5),jS=k=>jR.reduce((s,j)=>s+(j[k]||0),0);
+ const wipNote=Z.jobs.some(j=>j.ob!=null&&!j.done);
+ // cash chart
+ const M=fzMonths(R,Z),bm=M.map(m=>Z.inv.filter(x=>fzD(x.date).slice(0,7)===m.k).reduce((s,x)=>s+x.amt,0)),cmo=M.map(m=>Z.pays.filter(x=>x.date.slice(0,7)===m.k).reduce((s,x)=>s+x.amt,0)),pm=M.map(m=>{const k=(+m.k.slice(0,4)-1)+m.k.slice(4);return Z.pays.filter(x=>x.date.slice(0,7)===k).reduce((s,x)=>s+x.amt,0)});
+ const payIn=Z.pays.filter(x=>fzIn(x.date,R)),invIn=Z.inv.filter(x=>fzIn(x.date,R));
+ // pipeline
+ const pipe=Z.bids.reduce((s,b)=>s+b.amt,0),wrU=Z.wr??0.25,soon=Z.bids.filter(b=>b.due&&b.due>=Z.t&&b.due<=fzAdd(Z.t,14));
+ const ests=[...new Set(Z.pf.map(r=>r.est).filter(Boolean))];
+ const F=Z.F;
+ el.innerHTML=`<div class="fzPH"><b>${esc((BRAND&&BRAND.name)||'The Roof Generals')}</b> · Finances report · ${esc(R.l)}${R.a!=='0000-01-01'?' ('+esc(ntDate(R.a))+' – '+esc(ntDate(R.b>Z.t?Z.t:R.b))+')':''} · Printed ${esc(new Date().toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}))}<div class="note">Amounts marked “estimate” or “about” are worked out from the job records and may change.</div></div><div class="fzHead"><div class="fzTitle"><h2 class="finh">Finances</h2><span class="note">${esc(R.l)}${R.a!=='0000-01-01'?' · '+esc(ntDate(R.a))+' – '+esc(ntDate(R.b>Z.t?Z.t:R.b)):''}</span></div>
+  <button type="button" class="fzPrintB" data-fzprint="1" data-mlx="1">Print / save as PDF</button><div class="fzPer" role="tablist" aria-label="Period">${per.map(([k,l])=>`<button type="button" class="fzChip${fzS.per===k?' on':''}" data-fzp="${k}">${l}</button>`).join('')}</div>
+  ${fzS.per==='custom'?`<div class="fzCustom"><label>From <input type="date" id="fzFrom" value="${esc(R.a)}"></label><label>To <input type="date" id="fzTo" value="${esc(R.b)}"></label></div>`:''}</div>
+ <nav class="fzNav" aria-label="Sections">${nav.map(([id,l])=>`<a href="#" data-fzgo="${id}">${esc(l)}</a>`).join('')}</nav>
+ <section id="fzSum" class="fzSec">
+  <div class="fzKs">${tile('fzAR','Owed to us now',money(T.owed),`${Z.open.length} open invoice${Z.open.length===1?'':'s'} · as of today`,'big')}
+   ${tile('fzAR','Past due',money(lateAmt),lateAmt>0.5?`${Z.late.length} invoice${Z.late.length===1?'':'s'} · oldest ${oldest} days`:'Nothing late',lateAmt>0.5?'bad big':'big','','late')}
+   ${tile('fzCash','Collected',money(Z.coll),fzCmp(Z.coll,Z.collP)||'Payments received in this period')}
+   ${tile('fzCash','Billed',money(Z.billed),fzCmp(Z.billed,Z.billedP)||'Invoices sent in this period')}
+   ${tile('fzJobs','Left to bill on won jobs',money(Z.backlog),'Backlog · as of today','','Contract (with approved changes) minus billed, on won jobs that aren’t finished')}
+   ${tile('fzProfit','Gross profit',pfOk.length?money(gross):'–',pfOk.length?fzPct(rev?gross/rev:null)+' margin · '+pfOk.length+' job'+(pfOk.length>1?'s':'')+' won'+((n=>n?' · '+n+' with costs not final':'')(Z.pfIn.filter(r=>!r.final&&!r.need).length)):'No won jobs in this period','','Revenue minus job cost, for jobs won in this period')}
+   ${tile('fzPipe','Open bids',money(pipe),Z.bids.length+' bid'+(Z.bids.length===1?'':'s')+(Z.wr!=null?' · '+fzPct(Z.wr)+' win rate':''))}
+   ${tile('fzCash','Days to get paid',Z.dso==null?'–':Z.dso+' days','Average, invoice to payment','','Average days from invoice date to payment for payments in this period, weighted by dollars. Jobs entered after they were paid are left out.')}</div>
+  ${todo.length?`<div class="fzTodos"><h3>Needs attention</h3>${todo.join('')}</div>`:`<div class="fzTodos ok"><h3>Needs attention</h3><p class="note">Nothing late, nothing waiting to be billed.</p></div>`}
+ </section>
+ <section id="fzAR" class="card fzSec"><div class="fzSH"><h3>Who owes us</h3><span class="note">Open invoices as of today, ${esc(ntDate(Z.t))}</span></div>
+  ${Z.open.length?`<div class="fzAge" aria-label="A/R aging">${BK.map(([k,n,h])=>`<button type="button" class="fzB ${k}${arF===k?' on':''}${k!=='cur'&&T[k]>0.005?' late':''}" data-fzar="${k}"><span>${n}</span><b>${money(T[k])}</b><small>${Z.open.filter(x=>x.b===k).length} invoice${Z.open.filter(x=>x.b===k).length===1?'':'s'} · ${h}</small></button>`).join('')}</div>
+  <div class="fzBar">${BK.map(([k])=>T[k]>0.005?`<i class="${k}" style="flex:${T[k]}" title="${money(T[k])}"></i>`:'').join('')}</div>
+  <div class="fzChk"><span>Check: billed to date <b>${money(Z.allB)}</b> − collected <b>${money(Z.allP)}</b> = owed <b>${money(Z.allB-Z.allP)}</b></span><span title="Held back on pay applications; billed with the final pay application">Retainage held <b>${money(Z.retT)}</b> <em>(not counted as owed or past due)</em></span></div>
+  <div class="fzTools"><div class="fzSeg"><button type="button" data-fzv="inv" class="${fzS.arView==='inv'?'on':''}">By invoice</button><button type="button" data-fzv="cust" class="${fzS.arView==='cust'?'on':''}">By customer</button></div>
+   <span class="fzFil">${arF==='all'?`Showing all ${Z.open.length}`:`Showing ${arF==='late'?'past due':BK.find(b=>b[0]===arF)[1]} · <a href="#" data-fzar="all">show all</a>`}</span><button type="button" class="fzSm" data-fzx="ar">Download A/R aging (CSV)</button></div>
+  ${fzS.arView==='cust'?fzTbl('arc',arCols.cust,Object.values(byCu).filter(c=>arF==='all'||(arF==='late'?c.late>0.005:c[arF]>0.005)),{sort:{k:'bal',d:1},tot:{cur:T.cur,b30:T.b30,b60:T.b60,b90:T.b90,b90p:T.b90p,bal:T.owed}}):fzTbl('ari',arCols.inv,arRows,{sort:{k:'late',d:1},tot:arSum(arRows),rowCls:r=>r.b!=='cur'?'fzLate':''})}
+  ${T.draft>0.5?`<p class="note">${money(T.draft)} more is on invoices that haven’t been sent, so it isn’t counted as owed yet.</p>`:''}`:`<p class="fzEmpty">Nobody owes you anything right now. 🎉</p>`}
+ </section>
+ <section id="fzCash" class="card fzSec"><div class="fzSH"><h3>Billed &amp; collected</h3><span class="note">${esc(R.l)}</span></div>
+  <div class="fzMini"><div><span>Billed</span><b>${money(Z.billed)}</b>${fzCmp(Z.billed,Z.billedP)}</div><div><span>Collected</span><b>${money(Z.coll)}</b>${fzCmp(Z.coll,Z.collP)}</div><div><span>Collected ÷ billed</span><b>${Z.billed?fzPct(Z.coll/Z.billed):'–'}</b><em>How much of what you billed came in</em></div></div>
+  ${M.length>1?fzBars(M,[{n:'Billed',c:'var(--gold)',v:bm},{n:'Collected',c:'var(--ink)',v:cmo},...(fzS.per!=='all'&&pm.some(v=>v)?[{n:'Collected a year earlier',c:'var(--mute)',v:pm}]:[])]):''}
+  <details class="fzDet"${fzS.print?' open':''}><summary>Payments received (${payIn.length}) · ${money(Z.coll)}</summary>${fzTbl('pay',[{k:'date',l:'Received',t:'d'},{k:'cust',l:'Customer',t:'s',v:r=>r.cu.name,f:r=>fzCL(r.cu)},{k:'job',l:'Job',t:'s',v:r=>r.p.name,f:r=>fzJL(r.p,'bill')},{k:'no',l:'Invoice',t:'s',v:r=>r.inv.no,f:r=>r.inv.no?'#'+esc(r.inv.no):esc(r.inv.desc||'')},{k:'amt',l:'Amount',t:'m',f:r=>money2(r.amt)},...(own?[{k:'ref',l:'Reference',t:'s'}]:[])],payIn,{sort:{k:'date',d:1},tot:{amt:Z.coll},limit:25})}</details>
+  <details class="fzDet"${fzS.print?' open':''}><summary>Invoices sent (${invIn.length}) · ${money(Z.billed)}</summary>${fzTbl('inv',[{k:'date',l:'Invoice date',t:'d'},{k:'no',l:'Invoice',t:'s',v:r=>r.no||r.desc,f:r=>fzJL(r.p,'bill',(r.no?'#'+r.no+' ':'')+(r.desc||'Invoice'))},{k:'cust',l:'Customer',t:'s',v:r=>r.cu.name,f:r=>fzCL(r.cu)},{k:'job',l:'Job',t:'s',v:r=>r.p.name,f:r=>fzJL(r.p,'bill')},{k:'amt',l:'Amount',t:'m'},{k:'bal',l:'Still owed',t:'m',f:r=>r.bal>0.005?money(r.bal):'<span class="note">paid</span>'}],invIn,{sort:{k:'date',d:1},tot:{amt:Z.billed,bal:invIn.reduce((s,x)=>s+Math.max(0,x.bal),0)},limit:25})}</details>
+  ${F?`<div class="fzFc"><h4>Cash coming in, next 6 months</h4><div class="fzMini"><div><span>Open invoices</span><b>${money(Object.values(F.ar).reduce((a,b)=>a+b,0))}</b><em>by due date</em></div><div><span>Scheduled work not billed yet</span><b>${money(Object.values(F.bl).reduce((a,b)=>a+b,0))}</b><em>at scheduled finish + payment terms</em></div><div><span>Won, not scheduled</span><b>${money(F.unsch)}</b><em>no dates yet</em></div><div><span>Open bids × win rate</span><b>${money(pipe*wrU)}</b><em>${Z.wr!=null?fzPct(Z.wr)+' (last 12 months)':'25% until 5 bids are won or lost'}</em></div></div>
+   ${fzBars(F.M.map(m=>{const d=new Date(m+'-15T12:00:00');return{k:m,s:d.toLocaleDateString('en-US',{month:'short'}),l:d.toLocaleDateString('en-US',{month:'long',year:'numeric'})}}),[{n:'Open invoices',c:'var(--ink)',v:F.M.map(m=>F.ar[m])},{n:'Scheduled work',c:'var(--gold)',v:F.M.map(m=>F.bl[m])}])}
+   ${fzTbl('fc',[{k:'l',l:'Month',t:'s'},{k:'ar',l:'Open invoices',t:'m'},{k:'bl',l:'Scheduled work',t:'m'},{k:'t',l:'Expected',t:'m',f:r=>'<b>'+money(r.t)+'</b>'}],F.M.map(m=>{const d=new Date(m+'-15T12:00:00');return{k:m,l:d.toLocaleDateString('en-US',{month:'long',year:'numeric'}),ar:F.ar[m],bl:F.bl[m],t:F.ar[m]+F.bl[m]}}),{sort:{k:'k'},tot:{ar:Object.values(F.ar).reduce((a,b)=>a+b,0),bl:Object.values(F.bl).reduce((a,b)=>a+b,0),t:Object.values(F.ar).reduce((a,b)=>a+b,0)+Object.values(F.bl).reduce((a,b)=>a+b,0)}})}
+   <p class="note">Estimate. Expected cash, next 6 months: <b>${money(Object.values(F.ar).reduce((a,b)=>a+b,0)+Object.values(F.bl).reduce((a,b)=>a+b,0))}</b> from open invoices and scheduled work. Not included: ${money(F.unsch)} of won work with no dates, and open bids (${money(pipe*wrU)} weighted).</p></div>`:''}
+ </section>
+ <section id="fzJobs" class="card fzSec"><div class="fzSH"><h3>Jobs &amp; work in progress</h3><span class="note">Won jobs, as of today</span></div>
+  <div class="fzMini"><div><span>Contracts</span><b>${money(jS('contract'))}</b></div><div><span>Billed</span><b>${money(jS('billed'))}</b></div><div><span>Collected</span><b>${money(jS('paid'))}</b></div><div><span>Left to bill</span><b>${money(jS('left'))}</b></div></div>
+  <div class="fzTools"><div class="fzSeg"><button type="button" data-fzjobs="open" class="${fzS.jobs==='open'?'on':''}">Still open</button><button type="button" data-fzjobs="all" class="${fzS.jobs==='all'?'on':''}">All won jobs</button></div><button type="button" class="fzSm" data-fzx="wip">Download WIP (CSV)</button></div>
+  ${fzTbl('job',[{k:'job',l:'Job',t:'s',v:r=>r.p.name,f:r=>fzJL(r.p,'job')+(r.cu.name?`<div class="note">${fzCL(r.cu)}</div>`:'')},{k:'st',l:'Status',t:'s',v:r=>fzJst(r),f:r=>{const t=fzJst(r);return`<span class="fzSt${r.done?' done':''}${r.done&&r.open>0.5?' bad':''}">${esc(t)}</span>${!r.done&&r.st&&r.st!==t&&r.st!=='Not scheduled'?`<div class="note">Jobsite: ${esc(r.st)}</div>`:''}`}},{k:'contract',l:'Contract',t:'m'},{k:'billed',l:'Billed',t:'m',f:r=>money(r.billed)+`<div class="fzPb"><i style="width:${Math.min(100,r.contract?r.billed/r.contract*100:0)}%"></i></div>`},{k:'paid',l:'Collected',t:'m'},{k:'open',l:'Owed',t:'m',f:r=>r.open>0.5?`<a href="#" class="fzL fzRed" data-fzj="${esc(r.p.id)}" data-tab="bill">${money(r.open)}</a>`:'–'},{k:'left',l:'Left to bill',t:'m',f:r=>r.left>0.5?money(r.left):'–'},{k:'coA',l:'Approved changes',t:'m',hint:'Approved change orders, already included in the contract and in Left to bill. Not-yet-billed amount is shown for pay-application jobs.',f:r=>r.coA>0.5?money(r.coA)+(r.coUnb!=null&&r.coUnb>0.5?`<div class="note">${money(r.coUnb)} not billed</div>`:''):'–'},{k:'ret',l:'Retainage held',t:'m',hint:'Held back on pay applications until the final pay app. Not counted as owed or past due.',f:r=>r.ret>0.5?money(r.ret):'–'},{k:'pc',l:'% done',t:'p',hint:'Cost to date ÷ estimated cost. Finished jobs are 100%.'},{k:'ob',l:'Over / under billed',t:'m',hint:'Billed minus earned (earned = % done × contract). Over-billed is cash ahead of the work; under-billed is work done and not billed yet.',f:r=>r.ob==null?'<span class="note">'+(r.rep||r.p.past?'–':'no estimate')+'</span>':Math.abs(r.ob)<1?'even':r.ob>0?`<span class="fzOver">${money(r.ob)} over</span>`:`<span class="fzUnder">${money(-r.ob)} under</span>`}],jR,{sort:{k:'left',d:1},tot:{contract:jS('contract'),billed:jS('billed'),paid:jS('paid'),open:jS('open'),left:jS('left'),coA:jS('coA'),ret:jS('ret')},empty:'No open won jobs. Switch to All won jobs to see finished ones.'})}
+  ${wipNote?'<p class="note">Over / under billed: billed to date minus earned revenue (cost to date ÷ estimated cost × contract). Under-billed means work done that isn’t invoiced yet.</p>':''}
+ </section>
+ <section id="fzProfit" class="card fzSec"><div class="fzSH"><h3>Profit</h3><span class="note">Jobs won in this period · ${esc(R.l)}</span></div><div id="fzPfBox">
+  <div class="fzTools"><div class="fzSeg"><button type="button" data-fzf="" class="${!fzS.pfType?'on':''}">All</button><button type="button" data-fzf="proj" class="${fzS.pfType==='proj'?'on':''}">Projects</button><button type="button" data-fzf="rep" class="${fzS.pfType==='rep'?'on':''}">Repairs</button></div>
+   ${ests.length?`<label class="fzLab">Estimator <select id="fzEst"><option value="">Everyone</option>${ests.map(n=>`<option${n===fzS.pfEst?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}<button type="button" class="fzSm" data-fzx="profit">Download profit (CSV)</button></div>
+  <div class="fzMini"><div><span>Revenue</span><b>${money(rev)}</b></div><div><span>Gross profit</span><b>${money(gross)}</b><em>${fzPct(rev?gross/rev:null)} after job cost</em></div><div><span>Overhead + commissions</span><b>${money(pS('oh')+pS('cm'))}</b></div><div><span>Net profit</span><b class="${net<0?'fzRed':''}">${money(net)}</b><em>${fzPct(rev?net/rev:null)} margin</em></div></div>
+  ${Z.pfIn.some(r=>!r.final&&!r.need)?`<p class="note">Jobs tagged “costs not final” aren’t complete yet, so their profit may still drop as costs come in.</p>`:''}
+  ${Z.pfIn.length-pfOk.length?`<p class="note">${Z.pfIn.length-pfOk.length} job${Z.pfIn.length-pfOk.length>1?'s':''} without a job cost ${Z.pfIn.length-pfOk.length>1?'are':'is'} left out of the totals.</p>`:''}
+  ${fzTbl('pf',[{k:'job',l:'Job',t:'s',v:r=>r.p.name,f:r=>fzJL(r.p,'job')+(r.final||r.need?'':' <span class="fzProv" title="The job isn’t complete, so more costs may come in">costs not final</span>')+(r.cu.name?`<div class="note">${fzCL(r.cu)}</div>`:'')},{k:'won',l:'Won',t:'d'},{k:'type',l:'Type',t:'s',ph:0,v:r=>r.rep?'Repair':'Project',f:r=>r.rep?'Repair':'Project'},{k:'rev',l:'Revenue',t:'m'},{k:'estc',l:'Est. cost',t:'m',ph:0,v:r=>r.jb&&r.jb.est||null,f:r=>r.jb&&r.jb.est?money(r.jb.est):'–'},{k:'cost',l:'Job cost',t:'m',v:r=>r.need?null:r.cost,f:r=>r.need?'<span class="note">needs cost</span>':money(r.cost)+`<div class="note">${esc(r.src)}${r.jb&&r.jb.est&&!r.need&&r.src!=='estimate'?' · '+(r.cost<=r.jb.est?'<span class="fzGood">'+money(r.jb.est-r.cost)+' under est.</span>':'<span class="fzRed">'+money(r.cost-r.jb.est)+' over est.</span>'):''}</div>`},{k:'gross',l:'Gross profit',t:'m',v:r=>r.need?null:r.gross,f:r=>r.need?'–':`<span class="${r.gross<0?'fzRed':''}">${money(r.gross)}</span>`},{k:'oh',l:'Overhead',t:'m',ph:0,v:r=>r.need?null:r.oh,f:r=>r.need?'–':money(r.oh)},{k:'cm',l:'Commission',t:'m',f:r=>r.cm?money(r.cm):'–'},{k:'net',l:'Net profit',t:'m',v:r=>r.need?null:r.net,f:r=>r.need?'–':`<b class="${r.net<0?'fzRed':''}">${money(r.net)}</b>`},{k:'mg',l:'Net margin',t:'p',v:r=>r.need?null:r.mg},{k:'am',l:'Gross margin, est. → actual',t:'p',hint:'Estimated gross margin ((revenue − estimated cost) ÷ revenue) next to the gross margin from actual costs so far. Sorts by actual.',v:r=>fzAM(r),f:r=>{const e=fzEM(r),a=fzAM(r);return e==null&&a==null?'–':`${fzPct(e)} → <b>${fzPct(a)}</b>`}},{k:'fade',l:'Fade',t:'n',hint:'Actual minus estimated gross margin, in percentage points. Negative means the job is making less than bid.',v:r=>{const e=fzEM(r),a=fzAM(r);return e==null||a==null?null:Math.round((a-e)*1000)/10},f:r=>{const e=fzEM(r),a=fzAM(r);if(e==null||a==null)return'–';const d=Math.round((a-e)*1000)/10;return`<b class="${d<0?'fzRed':'fzGood'}">${d>0?'+':''}${d} pts</b>`}}],Z.pfIn,{sort:{k:'won',d:1},tot:{rev,cost:pS('cost'),gross,oh:pS('oh'),cm:pS('cm'),net,mg:rev?net/rev:null},empty:'No won jobs in this period. Try Year to date or All time.'})}</div>
+ </section>
+ <section id="fzPipe" class="card fzSec"><div class="fzSH"><h3>Sales pipeline</h3><span class="note">Open bids as of today · won and lost in ${esc(R.l.toLowerCase())}</span></div>
+  <div class="fzMini"><div><span>Open bids</span><b>${money(pipe)}</b><em>${Z.bids.length} bid${Z.bids.length===1?'':'s'}${soon.length?' · '+soon.length+' due in 2 weeks':''}</em></div><div><span>Won this period</span><b>${Z.wonIn.length} · ${money(Z.wonIn.reduce((s,p)=>s+fzBid(p),0))}</b></div><div><span>Lost this period</span><b>${Z.lostIn.length}</b></div><div><span>Win rate, last 12 months</span><b>${Z.wr!=null?fzPct(Z.wr):'–'}</b><em>${Z.w12} won · ${Z.l12} lost${Z.wr==null?' · shows after 5 decided bids':''}</em></div></div>
+  ${fzTbl('bid',[{k:'job',l:'Bid',t:'s',v:r=>r.p.name,f:r=>fzJL(r.p,'estimate')},{k:'cust',l:'Customer',t:'s',v:r=>r.cu.name,f:r=>fzCL(r.cu)},{k:'due',l:'Due',t:'d',f:r=>r.due?`<span class="${r.due<Z.t?'fzRed':''}">${esc(ntDate(r.due))}</span>`:'–'},{k:'st',l:'Status',t:'s',ph:0,v:r=>r.p.status,f:r=>esc(r.p.status||'Bidding')},{k:'est',l:'Estimator',t:'s'},{k:'amt',l:'Bid',t:'m',f:r=>r.amt?money(r.amt):'<span class="note">not priced</span>'}],Z.bids,{sort:{k:'due'},tot:{amt:pipe},limit:15,empty:'No open bids.'})}
+ </section>
+ ${Z.cm.length?`<section id="fzComm" class="card fzSec"><div class="fzSH"><h3>Commissions</h3><a href="#" class="fzL" data-fztab="comm">Open Commissions</a></div>
+  <div class="fzMini">${[['Earned','Ready to pay','Job paid in full'],['Pending','Pending','Job not paid in full yet'],['Waiting on final costs','Waiting on costs','No amount until costs are in'],['Paid','Paid','Already paid out']].map(([k,l,h])=>{const L=Z.cm.filter(r=>k==='Pending'?r.st==='Pending'||r.st==='Needs cost':r.st===k);return`<div><span>${l}</span><b>${k==='Waiting on final costs'?L.length+' job'+(L.length===1?'':'s'):money(L.reduce((s,r)=>s+(r.amt||0),0))}</b><em>${h}</em></div>`}).join('')}</div>
+  ${fzTbl('cm',[{k:'est',l:'Estimator',t:'s'},{k:'job',l:'Job',t:'s',v:r=>r.p.name,f:r=>fzJL(r.p,'job')},{k:'st',l:'Status',t:'s',f:r=>`<span class="fzSt${r.st==='Earned'?' done':''}">${esc(r.st)}</span>`},{k:'rev',l:'Contract',t:'m'},{k:'paidIn',l:'Collected',t:'m'},{k:'amt',l:'Commission',t:'m',f:r=>r.wait?'–':money(r.amt)+(r.prov?'<div class="note">estimate, not final</div>':'')}],Z.cm.filter(r=>r.st!=='Paid'),{sort:{k:'st'},empty:'No commissions waiting.'})}
+ </section>`:''}
+ <section id="fzExp" class="card fzSec"><div class="fzSH"><h3>Exports for your accountant</h3><span class="note">CSV files that open in Excel · period: ${esc(R.l)}</span></div>
+  <div class="fzExps">${[['ar','A/R aging detail','Every open invoice with its age, as of today'],['inv','Invoices','Invoices sent in this period'],['pay','Payments received','Every payment in this period, with reference'],['wip','Work-in-progress schedule','Contract, billed, cost, % done, over/under billed'],['profit','Job profit','Revenue, estimated vs actual cost, profit per job'],['month','Billed & collected by month','Monthly totals for this period']].map(([k,l,h])=>`<button type="button" class="fzExp" data-fzx="${k}"><b>${l}</b><span>${h}</span></button>`).join('')}</div>
+  <p class="note">The older yearly summary download is still here: <a href="#" class="fzL" data-fzold="1">Yearly summary (CSV)</a>.</p>
+ </section>`;
+ if(ev){try{const b=$('fzPfBox');if(b&&typeof epfHTML==='function'){epfOpen=true;b.innerHTML=epfHTML().replace('<details class="epf"','<details class="epf" open');b.querySelectorAll('select[data-epf]').forEach(s=>s.onchange=()=>{epfF[s.dataset.epf]=s.value;renderFin()})}}catch(e){}}
+ const fr=$('fzFrom'),to=$('fzTo');if(fr)fr.onchange=()=>{fzS.from=fr.value;renderFin()};if(to)to.onchange=()=>{fzS.to=to.value;renderFin()};
+ const es=$('fzEst');if(es)es.onchange=()=>{fzS.pfEst=es.value;renderFin()}}
+renderFin=(f=>function(){if(!fzOn())return f.apply(this,arguments);const ev=typeof evActive==='function'&&evActive(),sv=projects;
+ try{if(ev){const o={};for(const [k,p] of Object.entries(sv||{}))if(bsVis(p))o[k]=p;projects=o}fzRender()}catch(e){console.warn('finx',e);projects=sv;return f.apply(this,arguments)}finally{projects=sv}})(renderFin);
+function fzGo(id){const s=$(id);if(!s)return;const top=s.getBoundingClientRect().top+scrollY-(document.querySelector('.fzNav')?document.querySelector('.fzNav').offsetHeight+8:8);scrollTo({top,behavior:'smooth'})}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#finBody [data-fzj],#finBody [data-fzc],#finBody [data-fzgo],#finBody [data-fzar],#finBody [data-fzp],#finBody [data-fzs],#finBody [data-fzv],#finBody [data-fzx],#finBody [data-fzf],#finBody [data-fzjobs],#finBody [data-fzall],#finBody [data-fztab],#finBody [data-fzold],#finBody [data-fzprint]');if(!b)return;e.preventDefault();const d=b.dataset;
+ if(d.fzj){const id=d.fzj,t=d.tab||'bill';await openProject(id);if(P&&P.id===id){try{setTab(roleCan(t)?t:'job')}catch(x){setTab(t)}}return}
+ if(d.fzc){cuSel=d.fzc;setTab('cust');try{renderCust()}catch(x){}scrollTo(0,0);return}
+ if(d.fztab){setTab(d.fztab);return}
+ if(d.fzold){try{fzOldCsv()}catch(x){}return}
+ if(d.fzx){fzExport(d.fzx);return}
+ if(d.fzprint){fzPrint();return}
+ if(d.fzp){fzS.per=d.fzp;renderFin();return}
+ if(d.fzs){const c=fzS.sort[d.fzs]||{};fzS.sort[d.fzs]=c.k===d.k?{k:d.k,d:!c.d}:{k:d.k,d:false};renderFin();return}
+ if(d.fzv){fzS.arView=d.fzv;renderFin();return}
+ if(d.fzf!==undefined&&b.matches('[data-fzf]')){fzS.pfType=d.fzf;renderFin();return}
+ if(d.fzjobs){fzS.jobs=d.fzjobs;renderFin();return}
+ if(d.fzall){fzS['all_'+d.fzall]=!fzS['all_'+d.fzall];renderFin();return}
+ if(d.fzar){fzS.ar=fzS.ar===d.fzar&&!d.fzgo?'all':d.fzar;if(fzS.ar!=='all')fzS.arView='inv';renderFin();if(d.fzgo)fzGo(d.fzgo);return}
+ if(d.fzgo)fzGo(d.fzgo)});
+/* the old page's yearly summary CSV, kept for anyone who used it */
+function fzOldCsv(){const sv=fzOn;fzOn=()=>false;try{renderFin();const b=$('finCsv');if(b)b.click()}finally{fzOn=sv}renderFin()}
+
+/* Print / save as PDF: the owners share this page with their CFO and accountant. Print mode shows every row, opens the folded
+   lists, hides the app around the page, and prints a plain report (finx.css @media print). Ctrl+P on this tab does the same. */
+function fzPrintOn(){if(fzS.print)return;fzS.print=true;const el=$('finBody');if(!el)return;try{renderFin()}catch(e){}
+ for(let a=el;a&&a!==document.body;a=a.parentElement){a.classList.add('fzKeep');for(const sib of a.parentElement?a.parentElement.children:[])if(sib!==a&&!sib.classList.contains('fzKeep'))sib.classList.add('fzPHide')}
+ document.body.classList.add('fzPrinting')}
+function fzPrintOff(){if(!fzS.print)return;fzS.print=false;document.body.classList.remove('fzPrinting');document.querySelectorAll('.fzPHide,.fzKeep').forEach(x=>x.classList.remove('fzPHide','fzKeep'));try{renderFin()}catch(e){}}
+function fzPrint(){fzPrintOn();setTimeout(()=>{try{window.print()}catch(e){}if(!('onafterprint' in window))setTimeout(fzPrintOff,1500)},60)}
+document.addEventListener('click',e=>{if(fzS.print&&!e.target.closest('[data-fzprint]'))fzPrintOff()},true);
+addEventListener('beforeprint',()=>{try{if(typeof tab!=='undefined'&&tab==='fin'&&fzOn()&&$('finBody'))fzPrintOn()}catch(e){}});
+addEventListener('afterprint',()=>{try{fzPrintOff()}catch(e){}});
+
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
@@ -6484,7 +6909,7 @@ async function renderPlan(){
  const seq=++renderSeq;let c;
  try{if(!cache[plan.id])stageMsg('Loading plan…');c=await ensurePlan(plan)}catch(e){stageMsg('This plan could not be loaded.');return}
  if(seq!==renderSeq)return;
- if(!c){stageMsg(`“${esc(plan.name)}” was opened on another device without uploading.<br>Open the same file again here, or keep working from the list.`);return}
+ if(!c){stageMsg(pfxMsg(plan));return}
  pageNo=Math.min(Math.max(1,pageNo),c.pages);fillPages(c.pages);
  const cv=$('cv'),dpr=Math.min(window.devicePixelRatio||1,2);
  if(c.doc){const page=await c.doc.getPage(pageNo);if(seq!==renderSeq)return;const v1=page.getViewport({scale:1});W=v1.width;H=v1.height;if(!zoom)zoom=fitZoom();
