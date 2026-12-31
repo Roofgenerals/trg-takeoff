@@ -659,7 +659,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.55.0</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.55.1</div><div hidden></div>
 </section>
 
 <style>
@@ -6387,6 +6387,22 @@ renderJob=(f=>function(){const r=f.apply(this,arguments);try{fxChips()}catch(e){
 renderTrk=(f=>function(){const r=f.apply(this,arguments);try{document.querySelectorAll('#trkBox .trkR').forEach(row=>{const p=projects[row.dataset.tp];if(!p||flowStage(p)!=='won'||row.querySelector('.fxChip'))return;
  const hold=fxSched(p).st==='On hold',t=hold?'On hold':fxJobSt(p);const n=row.querySelector('.trkN');if(n)n.insertAdjacentHTML('beforeend',`<button type="button" class="fxChip sm ${fxCls(t)}" data-fxopen="${esc(p.id)}" title="Change status"><span class="fxD"></span>${esc(t)} ▾</button>`);
  row.querySelectorAll('.trkF span').forEach(s=>{if(/set the Jobsite status/.test(s.textContent)){s.innerHTML=esc(s.textContent.replace(/: set the Jobsite status.*$/,'.'))+` <button type="button" class="fxSet" data-fxopen="${esc(p.id)}">Update status</button>`}})})}catch(e){console.warn('status chips',e)}return r})(renderTrk);
+
+// ---- v2.55.1 Job stage in the Bids list status menu (Joe, Dec 30 2026: "Should there be a complete/closed status?" ... "I don't want it
+// to mess with the analytics though"). A won job's menu reads Bidding, Submitted, Won (not scheduled), Scheduled, In progress, On hold, Complete, Lost, and
+// "Closed (paid)" once pcClosed says so. Picking a job stage keeps p.status = 'Won' (so win rate, won totals, Finances, commissions and the
+// bid log count it exactly as before) and writes only p.site.sched.st, the same field as the status sheet. Closed is never set by hand.
+const JS_OPTS=[['job:Not scheduled','Won (not scheduled)'],['job:Scheduled','Scheduled'],['job:In progress','In progress'],['job:On hold','On hold'],['job:Complete','Complete']];
+function jsCur(p){try{if(pcClosed(p))return'closed'}catch(e){}const s=fxSched(p);if(s.st==='On hold')return'job:On hold';const t=fxJobSt(p);return'job:'+t}
+function jsMenu(){document.querySelectorAll('#plist .pc[data-id] select[data-a=status]').forEach(sel=>{const p=projects[sel.closest('.pc').dataset.id];if(!p||p.status!=='Won'||flowStage(p)!=='won')return;
+ const cur=jsCur(p);sel.innerHTML=['Bidding','Submitted'].map(s=>`<option value="${s}">${s}</option>`).join('')+`<optgroup label="Won job">${JS_OPTS.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}${cur==='closed'?'<option value="closed">Closed (paid)</option>':''}</optgroup><option value="Lost">Lost</option>`;
+ sel.value=cur;sel.dataset.js=cur;sel.title='Bid result and job stage';sel.setAttribute('aria-label','Bid result and job stage')})}
+document.addEventListener('change',e=>{const sel=e.target.closest&&e.target.closest('#plist select[data-a=status]');if(!sel)return;const v=sel.value;if(!/^job:|^closed$/.test(v))return;
+ e.stopPropagation();const id=sel.closest('.pc').dataset.id,p=projects[id];if(!p)return;if(v==='closed'){renderProjects();return}
+ const st=v.slice(4),s=fxSched(p);p.status='Won';s.st=st;if(st!=='Complete'&&p.jcost&&p.jcost.done)p.jcost.done=false;
+ if(P&&P.id===id){changed();flush()}else{p.updatedAt=Date.now();if(meId)p.lastBy=meId;writeDoc('projects/'+id,clone(p))}
+ toast(`${p.name}: ${st}`);renderProjects()},true);
+renderProjects=(f=>function(){const r=f.apply(this,arguments);try{jsMenu()}catch(e){console.warn('job stage menu',e)}return r})(renderProjects);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
