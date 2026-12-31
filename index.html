@@ -260,7 +260,7 @@ window.trgFS={
  write:t=>{mainT=t;mainM=now();enqueue(MAIN,{t});return true},
  offline:()=>offline,
  readText:rel=>{if(known(rel))return C.t[rel];if(C.id[rel])fetchLater(rel);return''},
- writeText:(rel,t)=>{if(!/^(projects|revs|locks|backups)\/[^\/]+$/.test(rel))return -1;C.t[rel]=t;C.m[rel]=now();enqueue(rel,{t});if(rel.startsWith('locks/')){clearTimeout(lkT);lkT=setTimeout(refresh,300)}return C.m[rel]},
+ writeText:(rel,t)=>{if(!/^(projects|revs|locks|backups|hist)\/[^\/]+$/.test(rel))return -1;C.t[rel]=t;C.m[rel]=now();enqueue(rel,{t});if(rel.startsWith('locks/')){clearTimeout(lkT);lkT=setTimeout(refresh,300)}return C.m[rel]},
  list:sub=>{const out=[];const pre=sub+'/';const names=new Set();for(const rel of Object.keys(C.t))if(rel.startsWith(pre)&&rel.indexOf('/',pre.length)<0){names.add(rel);out.push({n:rel.slice(pre.length),m:C.m[rel]||1})}for(const rel of Object.keys(C.id))if(rel.startsWith(pre)&&!names.has(rel)&&rel.indexOf('/',pre.length)<0){out.push({n:rel.slice(pre.length),m:C.m[rel]||1});fetchLater(rel)}return JSON.stringify(out)},
  remove:rel=>{delete C.t[rel];delete C.m[rel];enqueue(rel,{del:1});return true},
  trash:rel=>{if(!known(rel))return'';const d=new Date(),p=n=>String(n).padStart(2,'0'),n=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_`+rel.slice(rel.lastIndexOf('/')+1);C.t['deleted/'+n]=C.t[rel];C.m['deleted/'+n]=now();const txt=C.t[rel];delete C.t[rel];delete C.m[rel];Q.delete(rel);enqueue(rel,{trash:n,t:txt});return n},
@@ -660,7 +660,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.56.3</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.57.0</div><div hidden></div>
 </section>
 
 <style>
@@ -1325,6 +1325,32 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 #dlgB{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;display:block!important}
 #dlgB>*+*{margin-top:10px}
 .dlg h3{font-size:24px}
+/* v2.57.0 safety net: Undo / Redo / History dock, view-only bar, History list */
+#sfDock{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;gap:2px;background:var(--ink);padding:4px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.28)}
+#sfDock[hidden]{display:none}
+#sfDock button{background:transparent;color:var(--bg);border:0;padding:8px 12px;font-size:15px;font-weight:600;border-radius:9px;min-height:40px;cursor:pointer;line-height:1}
+#sfDock button[hidden]{display:none}
+#sfDock button:disabled{opacity:.35;cursor:default}
+#sfDock button:not(:disabled):hover{background:color-mix(in srgb,var(--bg) 14%,transparent)}
+#sfDock #sfH{color:var(--gold)}
+body.sfDk{padding-bottom:64px}
+@media (max-width:760px){#sfDock{right:auto;left:10px;bottom:calc(72px + env(safe-area-inset-bottom))}#sfDock.sfTk{bottom:calc(134px + env(safe-area-inset-bottom))}#sfDock span{display:none}#sfDock button{font-size:21px;padding:6px 13px;min-height:42px}body.sfDk{padding-bottom:56px}}
+#sfBar{background:var(--ink);color:var(--bg);border-left:6px solid var(--gold);padding:10px 16px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:15px;line-height:1.35}
+#sfBar[hidden]{display:none}
+#sfBar b{color:var(--gold)}
+#sfBar .sfBt{margin-left:auto;display:flex;gap:8px}
+#sfBar button{background:transparent;color:var(--bg);border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer}
+#sfBar button.pri{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+#sfBar button:disabled{opacity:.5}
+@media (max-width:760px){#sfBar{font-size:14px;padding:9px 12px}#sfBar .sfBt{margin-left:0;width:100%}#sfBar .sfBt button{flex:1;min-height:42px}}
+.sfHl{display:grid;gap:0;max-height:min(60vh,460px);overflow:auto;border-top:1px solid var(--line)}
+.sfHr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line)}
+.sfHr>div{min-width:0}
+.sfHr .note{font-size:13px}
+.sfHr button{flex:0 0 auto}
+.sfCur{background:color-mix(in srgb,var(--gold) 10%,transparent);padding-left:8px}
+.sfUp{color:var(--gold)}.sfDn{color:var(--red)}
+
 .bvNo{color:var(--mute);font-style:italic}
 .bvSmNote{margin:0 0 12px}.bvHint{margin:6px 0 0;color:var(--mute)}
 .smprice #smToProp:disabled{opacity:.45;cursor:not-allowed}
@@ -7069,6 +7095,123 @@ function tmLock(c,p){try{if(!c||c.mode!=='tm'||c.st==='Approved')return;const pr
 document.addEventListener('input',e=>{const f=e.target;if(!P||!f.matches||!f.matches('#coList select[data-c="st"],#coList select[data-c="mode"]'))return;const el=f.closest('.co');if(!el)return;const c=ensureJob().cos[+el.dataset.i];if(!c)return;
  if(f.dataset.c==='st'&&f.value==='Approved'&&c.st!=='Approved')tmLock(c);
  else if(f.dataset.c==='mode'&&f.value==='tm'&&c.st==='Approved'&&c.mode!=='tm'){const m=c.mode,s=c.st;c.mode='tm';c.st='';tmLock(c);c.mode=m;c.st=s}},true);
+
+const sfFS=()=>typeof FS2!=='undefined'&&FS2;
+/* ---- v2.57.0 safety net (Joe, Dec 31 2026, picked "Full safety net"): autosave stays, plus
+   1. Undo / Redo (and History) always in view while a bid is open, PC and phone (#sfDock).
+   2. History: each bid keeps its earlier saved versions in hist/<id>.json (who, when, bid total) with one-click Restore.
+      Read only when History is opened (the phone app never downloads it at start-up); written in the background:
+      the version as it was before this session's first change, then at most every 10 minutes of editing, and when leaving the bid.
+      Restore saves the current version first ("Before restore"), and Undo puts it back.
+   3. One editor at a time: if someone else has the bid open (fresh lock in locks/<id>.json), it opens view only with a bar,
+      "Take over" and "Check again". A lock with no heartbeat for 3 minutes (crash, closed laptop) is ignored, and so is your own
+      lock from this same device. Whoever is taken over switches to view only on their next check and can't save over the new editor. */
+const SF_JOBT=['takeoff','estimate','summary','proposal','insp','job','notes','photos','docs','bill','site'];
+const SF_STALE=180000,SF_EVERY=600000,SF_HMAX=30;
+const SF_DEV=(()=>{try{let d=localStorage.getItem('trg-dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('trg-dev',d)}return d}catch(e){return 'nodev'}})();
+let sfVO=null,sfBypass=0,sfSavedAt=0,sfRev=0,sfLkAt=0;const sfHeld={},sfSince={},sfSess={},sfHist={},sfHistP={};
+const sfS=id=>sfSess[id]||(sfSess[id]={});
+const sfIsVO=()=>!!(sfVO&&P&&sfVO.id===P.id);
+function sfTime(t){try{return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
+function sfAgo(t){const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' hr ago';const d=Math.round(s/86400);return d+(d===1?' day ago':' days ago')}
+function sfWhen(t){const d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5);const day=d.toDateString()===n.toDateString()?'Today':d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString([],{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'});return day+' '+sfTime(t)}
+function sfMe(){try{return roleMe()||''}catch(e){return ''}}
+function sfPName(email,who){try{const pp=(BRAND.people||{})[email]||Object.entries(BRAND.people||{}).find(([k])=>k.toLowerCase()===String(email||'').toLowerCase());const n=pp&&(pp.name||(pp[1]&&pp[1].name));if(n)return n}catch(e){}return String(who||'').replace(/ \(app\)$/,'')||'Someone'}
+function sfMeName(){return sfPName(sfMe(),typeof fsMe!=='undefined'?fsMe:'')}
+function sfName(o){return sfPName(o&&o.email,o&&o.who)}
+function sfMine(o){return !o||!o.who||(o.who===fsMe&&(!o.dev||o.dev===SF_DEV))}
+function sfFresh(o){return !!o&&Date.now()-(+o.at||0)<SF_STALE}
+const sfLRel=id=>'locks/'+fsSafe(id)+'.json',sfPRel=id=>'projects/'+fsSafe(id)+'.json',sfHRel=id=>'hist/'+fsSafe(id)+'.json';
+function sfReadLock(id){try{return JSON.parse(window.trgFS.readText(sfLRel(id))||'null')}catch(e){return null}}
+const sfFresh2=rel=>(window.trgOD&&window.trgOD.fresh?window.trgOD.fresh(rel).catch(()=>{}):Promise.resolve());
+
+/* ---------- one editor at a time ---------- */
+function sfClaim(id){if(!sfFS()||flockId!==id)return;if(!sfHeld[id])sfHistStale[id]=1;sfHeld[id]=1;if(!sfSince[id])sfSince[id]=Date.now();window.trgFS.writeText(sfLRel(id),JSON.stringify({who:fsMe,dev:SF_DEV,email:sfMe(),at:Date.now(),since:sfSince[id]}))}
+function sfGoVO(id,o){const took=!!sfHeld[id];sfHeld[id]=0;delete sfSince[id];sfVO={id,o,took,saved:sfSavedAt};
+ try{if(typeof tool!=='undefined'&&tool!=='pan'&&typeof setTool==='function')setTool('pan')}catch(e){}dirty=false;clearTimeout(saveT);
+ try{roMark()}catch(e){}sfBar();try{renderAll();if(tab==='takeoff')renderPlan()}catch(e){}setStatus('View only')}
+function sfTick(id){if(flockId!==id||!sfFS())return;const rel=sfLRel(id);return sfFresh2(rel).then(()=>{if(flockId!==id)return;const o=sfReadLock(id);
+ if(o&&!sfMine(o)&&sfFresh(o)){if(!sfIsVO()||sfVO.id!==id)sfGoVO(id,o);else{sfVO.o=o;sfBar()}return}
+ if(sfVO&&sfVO.id===id){const who=sfName(sfVO.o);sfVO=null;return sfReloadP(id).then(()=>{sfClaim(id);try{roMark()}catch(e){}sfBar();try{renderAll();if(tab==='takeoff')renderPlan()}catch(e){}toast(who+' closed the bid. You can edit it now.')})}
+ sfClaim(id)})}
+fileLock=function(id){fileUnlock();if(!sfFS())return;flockId=id;sfTick(id);flockT=setInterval(()=>sfTick(id),45000)};
+fileUnlock=function(){clearInterval(flockT);flockT=null;const was=sfVO;sfVO=null;if(!sfFS()||!flockId){if(was){try{roMark()}catch(e){}sfBar()}return}
+ try{const o=sfReadLock(flockId);if(o&&o.who===fsMe&&(!o.dev||o.dev===SF_DEV))window.trgFS.remove(sfLRel(flockId))}catch(e){}sfHeld[flockId]=0;delete sfSince[flockId];flockId=null;$('lockBar').hidden=true;if(was){try{roMark()}catch(e){}}sfBar()};
+/* load the newest saved copy of the bid before editing it (after a take-over or when the other person closes it) */
+function sfReloadP(id){if(!sfFS())return Promise.resolve();const rel=sfPRel(id);return sfFresh2(rel).then(()=>{if(!P||P.id!==id)return;let d=null;try{d=JSON.parse(window.trgFS.readText(rel)||'null')}catch(e){}
+ if(!d||d.id!==id||(d.updatedAt||0)<(P.updatedAt||0))return;projects[id]=d;const pid=planId;P=migrate(clone(d));shadow=JSON.stringify(P);undo=[];redo=[];temp=[];dirty=false;
+ if(!P.plans.find(x=>x.id===pid)){planId=P.plans[0]?.id||null;pageNo=1}})}
+function sfTakeOver(){if(!sfVO)return;const id=sfVO.id,who=sfName(sfVO.o);
+ dialog('Take over editing?',`<p style="margin:0 0 8px"><b>${esc(who)}</b> has this bid open. If you take over, their screen switches to view only within a minute.</p><p class="note" style="margin:0">Their saved work is kept. Anything they change after you take over won’t be saved.</p>`,()=>{
+  sfVO=null;sfReloadP(id).then(()=>{sfSince[id]=Date.now();sfClaim(id);try{roMark()}catch(e){}sfBar();try{renderAll();if(tab==='takeoff')renderPlan()}catch(e){}setStatus('Saved');toast('You’re editing this bid now')})},'Take over')}
+function sfBar(){let b=$('sfBar');if(!b){const lb=$('lockBar');if(!lb)return;b=document.createElement('div');b.id='sfBar';b.hidden=true;lb.after(b);
+  b.addEventListener('click',e=>{const t=e.target.closest('[data-sf]');if(!t)return;if(t.dataset.sf==='take')sfTakeOver();else if(t.dataset.sf==='check'&&sfVO){t.disabled=true;Promise.resolve(sfTick(sfVO.id)).then(()=>{t.disabled=false;if(sfVO)toast(sfName(sfVO.o)+' still has it open')})}})}
+ document.body.classList.toggle('sfro',sfIsVO());
+ if(!sfIsVO()){b.hidden=true;b.innerHTML='';sfDockUpd();return}const o=sfVO.o||{},who=esc(sfName(o));
+ const msg=sfVO.took?`<b>${who}</b> took over editing at ${esc(sfTime(o.since||o.at))}. Your changes${sfVO.saved?' up to '+esc(sfTime(sfVO.saved)):''} are saved. You’re viewing only.`:`<b>${who}</b> has this bid open (since ${esc(sfTime(o.since||o.at))}). You’re viewing only.`;
+ b.innerHTML=`<span class="sfMsg">🔒 ${msg}</span><span class="sfBt"><button data-sf="check">Check again</button><button class="pri" data-sf="take">Take over</button></span>`;b.hidden=false;sfDockUpd()}
+/* view only: no edits stick and nothing is saved */
+roRO=(f=>function(){return sfIsVO()||f.apply(this,arguments)})(roRO);
+let sfRevT=0,sfRevB=0;
+function sfToastVO(){if(Date.now()-sfRevT<2500)return;sfRevT=Date.now();toast('View only: '+sfName(sfVO&&sfVO.o)+' is editing. Tap Take over to edit.')}
+document.addEventListener('focusin',e=>{if(!sfIsVO())return;const t=e.target;if(!t||!t.matches||!t.matches('input,textarea,select,[contenteditable="true"]'))return;
+ if(!t.closest('section[id^="v-"]')||!SF_JOBT.some(x=>t.closest('#v-'+x)))return;if(t.closest('#sfBar,#dlg')||/^(pgSel|planSel)$/.test(t.id)||t.type==='search')return;t.blur();sfToastVO()},true);
+changed=(f=>function(push=true){if(P&&sfIsVO()){if(sfRevB)return;sfRevB=1;try{P=JSON.parse(shadow)}catch(e){}if(push!==false){sfToastVO();try{renderAll();if(tab==='takeoff'&&typeof drawOverlay==='function')drawOverlay()}catch(e){}}sfRevB=0;return}
+ if(P){const s=sfS(P.id);if(!s.pre&&shadow){s.pre=1;try{const d=JSON.parse(shadow);sfSnap(P.id,d,'Before editing',d.updatedAt||Date.now(),d.sfBy||'',d.sfByE||'')}catch(e){}}if(!s.t0)s.t0=Date.now();s.dirty=1}
+ return f.apply(this,arguments)})(changed);
+flush=(f=>function(){if(P&&sfIsVO()&&!sfBypass){dirty=false;setStatus('View only');return}
+ if(P){try{P.sfBy=sfMeName();P.sfByE=sfMe()}catch(e){}}const r=f.apply(this,arguments);
+ if(P){const s=sfS(P.id),now=Date.now();if(s.dirty&&now-(s.snapAt||s.t0||now)>=SF_EVERY){s.snapAt=now;s.dirty=0;const id=P.id,d=clone(P);setTimeout(()=>sfSnap(id,d,'Autosave',now),0)}}return r})(flush);
+/* every save of the open bid checks the lock first: someone who took over is never saved over */
+if(typeof fsWrite==='function')fsWrite=(f=>function(path,data){if(P&&path==='projects/'+P.id&&!sfBypass&&sfFS()){
+  if(sfIsVO()){setStatus('View only');return}
+  if(flockId===P.id){const o=sfReadLock(P.id);if(o&&!sfMine(o)&&sfFresh(o)){sfGoVO(P.id,o);return}}}
+ const r=f.apply(this,arguments);if(P&&path==='projects/'+P.id){sfSavedAt=Date.now();
+  /* phone app: look at the lock again soon after a save (at most every 15 s), so a take-over is noticed quickly */
+  if(window.trgOD&&window.trgOD.fresh&&Date.now()-sfLkAt>15000){sfLkAt=Date.now();const id=P.id;sfFresh2(sfLRel(id)).then(()=>{if(P&&P.id===id&&flockId===id){const o=sfReadLock(id);if(o&&!sfMine(o)&&sfFresh(o)&&!sfIsVO())sfGoVO(id,o)}})}}
+ return r})(fsWrite);
+
+/* ---------- history ---------- */
+function sfHash(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+s.length}
+const sfHistOld={},sfHistStale={};
+/* force: read the file again and merge (someone else may have added versions while this device was view only) */
+function sfHistLoad(id,force){if(force&&sfHist[id]){sfHistOld[id]=sfHist[id];delete sfHist[id]}if(sfHist[id])return Promise.resolve(sfHist[id]);if(sfHistP[id])return sfHistP[id];
+ sfHistP[id]=(async()=>{let a=[];if(sfFS()){const rel=sfHRel(id);await sfFresh2(rel);try{a=JSON.parse(window.trgFS.readText(rel)||'[]')}catch(e){a=[]}}else{try{a=JSON.parse(localStorage.getItem(LS+'-hist-'+id)||'[]')}catch(e){a=[]}}
+  if(!Array.isArray(a))a=[];for(const mem of [sfHist[id],sfHistOld[id]]){if(!mem)continue;const at=new Set(a.map(x=>x.h+x.at));for(const x of mem)if(!at.has(x.h+x.at))a.push(x)}delete sfHistOld[id];a.sort((x,y)=>x.at-y.at);sfHist[id]=a;delete sfHistP[id];return a})();return sfHistP[id]}
+function sfHistSave(id){const a=sfHist[id];if(!a)return;while(a.length>SF_HMAX)a.shift();
+ if(sfFS()){if(!(window.trgFS.writeText(sfHRel(id),JSON.stringify(a))>0))console.warn('history not saved (update the PC program)')}else{try{localStorage.setItem(LS+'-hist-'+id,JSON.stringify(a.slice(-8)))}catch(e){}}}
+function sfVal(d){try{if(typeof bidVal==='function')return Math.round(bidVal(d)||0)}catch(e){}return Math.round(+d.total||0)}
+function sfSnap(id,data,note,at,by,byE){let s;try{s=JSON.stringify(data)}catch(e){return Promise.resolve()}const h=sfHash(s);
+ const add=a=>{if(a.some(x=>x.h===h))return;a.push({at:at||Date.now(),by:by===undefined?sfMeName():by,byE:byE===undefined?sfMe():byE,note,total:sfVal(data),sf:Math.round(+data.sf||0),h,data:JSON.parse(s)});a.sort((x,y)=>x.at-y.at);sfHistSave(id)};
+ if(sfHist[id]&&!sfHistStale[id]){add(sfHist[id]);return Promise.resolve()}const f=!!sfHistStale[id];sfHistStale[id]=0;return sfHistLoad(id,f).then(add)}
+function sfLeave(){if(!P||sfIsVO())return;const s=sfS(P.id);if(!s.dirty)return;if(dirty)flush();s.dirty=0;s.snapAt=Date.now();sfSnap(P.id,clone(P),'Autosave',Date.now())}
+openProject=(f=>function(id){if(P&&P.id!==id)sfLeave();const r=f.apply(this,arguments);sfDockUpd();return r})(openProject);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sfLeave()});window.addEventListener('pagehide',sfLeave);
+dialog=(f=>function(){const n=$('dlgNo');if(n)n.style.display='';return f.apply(this,arguments)})(dialog);
+async function sfHistory(){if(!P)return;const id=P.id;dialog('History · '+(P.name||'this bid'),'<p class="note" style="margin:0">Loading earlier versions…</p>',null,'Close');$('dlgNo').style.display='none';$('dlgB').onclick=null;
+ const [h,rv]=await Promise.all([sfHistLoad(id,true),(typeof listRevs==='function'?listRevs(id):Promise.resolve([])).catch(()=>[])]);if(!P||P.id!==id||$('dlg').hidden)return;
+ const L=[...h.map(x=>({...x,src:'h'})),...(rv||[]).filter(r=>r&&r.data).map(r=>({at:r.at,by:r.by?(names&&names[r.by])||'':'',note:r.note||'Saved revision',total:r.total,sf:r.sf,data:r.data,src:'r'}))].sort((a,b)=>b.at-a.at).slice(0,40);
+ window.__sfL=L;const me=sfMe(),vo=sfIsVO();
+ const who=x=>x.byE&&me&&x.byE===me?'You':(x.by||'');
+ const lab=n=>({'Before editing':'Before changes','Autosave':'Saved','Before restore':'Before a restore'}[n]||n);
+ const cur=`<div class="sfHr sfCur"><div><b>Current version</b><div class="note">${esc(sfWhen(P.updatedAt||Date.now()))}${P.sfBy?' · '+esc(P.sfByE&&P.sfByE===me?'You':P.sfBy):''} · ${money(sfVal(P))}</div></div></div>`;
+ const rows=L.map((x,i)=>{const prev=L[i+1],d=prev?x.total-prev.total:0;return `<div class="sfHr"><div><b>${esc(sfWhen(x.at))}</b> <span class="note">${esc(sfAgo(x.at))}</span><div class="note">${esc(lab(x.note))}${who(x)?' · '+esc(who(x)):''} · Bid total ${money(x.total||0)}${d?` <span class="${d>0?'sfUp':'sfDn'}">(${d>0?'+':'−'}${money(Math.abs(d))})</span>`:''}</div></div><button data-sfr="${i}"${vo?' disabled title="View only"':''}>Restore</button></div>`}).join('');
+ $('dlgB').innerHTML=`<p class="note" style="margin:0 0 8px">Earlier saved versions of this bid. Restore puts one back; the current version is kept here first, and Undo reverses it.</p><div class="sfHl">${cur}${rows||'<p class="note" style="margin:8px 0 0">No earlier versions yet. They appear here as the bid is edited.</p>'}</div>`;
+ $('dlgB').onclick=e=>{const b=e.target.closest('[data-sfr]');if(!b||b.disabled)return;const x=L[+b.dataset.sfr];if(x){$('dlg').hidden=true;sfRestore(x)}}}
+function sfRestore(x){if(!P||!x||!x.data)return;if(sfIsVO()){sfToastVO();return}const id=P.id;if(dirty)flush();sfSnap(id,clone(P),'Before restore',Date.now());
+ const pid=planId,pg=pageNo;P=migrate(clone(x.data));P.id=id;if(!P.plans.find(p=>p.id===pid)){planId=P.plans[0]?.id||null;pageNo=1}temp=[];changed();flush();renderAll();if(tab==='takeoff'&&(planId!==pid||pageNo!==pg||!W))renderPlan();
+ toast('Restored the version from '+sfWhen(x.at),'Undo',()=>doUndo(false))}
+
+/* ---------- Undo / Redo / History dock ---------- */
+function sfDock(){let d=$('sfDock');if(d)return d;d=document.createElement('div');d.id='sfDock';d.hidden=true;
+ d.innerHTML='<button id="sfU" title="Undo (Ctrl+Z)" aria-label="Undo">↶<span> Undo</span></button><button id="sfR" title="Redo (Ctrl+Y)" aria-label="Redo">↷<span> Redo</span></button><button id="sfH" title="History: earlier saved versions" aria-label="History">🕘<span> History</span></button>';
+ document.body.appendChild(d);d.querySelector('#sfU').onclick=()=>doUndo(false);d.querySelector('#sfR').onclick=()=>doUndo(true);d.querySelector('#sfH').onclick=()=>sfHistory();return d}
+function sfDockUpd(){let flat=false;try{flat=flowTestFlat()}catch(e){}const show=!!P&&SF_JOBT.includes(tab)&&!flat&&!(document.body.classList.contains('tkfull'));
+ const d=show?sfDock():$('sfDock');document.body.classList.toggle('sfDk',show);if(!d)return;d.hidden=!show;if(!show)return;d.classList.toggle('sfTk',tab==='takeoff');const vo=sfIsVO();
+ d.querySelector('#sfU').hidden=vo;d.querySelector('#sfR').hidden=vo;d.querySelector('#sfU').disabled=!undo.length;d.querySelector('#sfR').disabled=!redo.length}
+updUndo=(f=>function(){const r=f.apply(this,arguments);try{sfDockUpd()}catch(e){}return r})(updUndo);
+renderAll=(f=>function(){const r=f.apply(this,arguments);try{sfDockUpd()}catch(e){}return r})(renderAll);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='y'&&P&&$('dlg').hidden&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')&&!sfIsVO()){e.preventDefault();doUndo(true)}});
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
