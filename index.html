@@ -659,7 +659,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.53.1</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.54.0</div><div hidden></div>
 </section>
 
 <style>
@@ -1324,6 +1324,46 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 #dlgB{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;display:block!important}
 #dlgB>*+*{margin-top:10px}
 .dlg h3{font-size:24px}
+#scB{margin-bottom:8px}
+#scB .sbTop{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:2px 0 8px}
+#scB .sbTop button,#scB .sbHand button,#scB .scOld button{min-height:32px;padding:2px 10px}
+#scB .sbHand{border:1px solid var(--gold);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px}
+#scB .sbH{margin:14px 0 4px;font-weight:700;font-size:16px;border-bottom:1px solid var(--line);padding-bottom:3px}
+#scB .sbH.off{color:var(--mute);text-decoration:line-through}
+#scB .sbO{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 2px;padding:5px 8px;border-left:4px solid var(--line);background:var(--panel);border-radius:6px;font-size:14px}
+#scB .sbO.on{border-left-color:var(--gold)}
+#scB .sbO:not(.on){color:var(--mute)}
+#scB .sbTag{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--gold);color:#111;font-weight:700}
+#scB .sbTag.pick{background:transparent;border:1px solid var(--gold);color:var(--gold)}
+#scB .sbN{font-size:13px;color:var(--mute);margin:6px 0 0 4px}
+#scB .sbL{display:flex;gap:8px;align-items:flex-start;padding:4px 2px 4px 6px;font-size:14px;line-height:1.4}
+#scB .sbL input[type=checkbox],#scB label input{width:18px;height:18px;min-height:0;margin:2px 0 0;flex:0 0 auto}
+#scB .sbL.off .sbT{color:var(--mute);opacity:.8}
+#scB .sbL.bl{background:color-mix(in srgb,var(--gold) 10%,transparent);border-radius:6px}
+#scB .sbT{flex:1;min-width:0;cursor:text;overflow-wrap:anywhere}
+#scB .sbT:hover{outline:1px dashed var(--line);outline-offset:2px}
+#scB mark.scBk{background:var(--gold);color:#111;border-radius:3px;padding:0 2px}
+#scB .sbL.off mark.scBk{background:transparent;color:inherit;outline:1px solid var(--line)}
+#scB textarea.sbE{flex:1;width:100%;min-width:0;box-sizing:border-box;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--gold);border-radius:6px;padding:4px 6px}
+#scRaw{margin-top:6px}#scRaw summary{cursor:pointer;color:var(--mute);font-size:13px;margin-bottom:6px}
+#scB .sbChk{border:1px solid var(--gold);border-radius:10px;padding:8px 10px;margin:4px 0 10px;display:flex;flex-direction:column;gap:4px}
+#scB .sbChk .sbI{text-align:left;background:transparent;border:0;padding:4px 2px;min-height:0;color:var(--ink);font-size:14px;line-height:1.35;cursor:pointer}
+#scB .sbI-conflict{color:var(--red)!important}
+#scB .sbOk{color:var(--gold);font-size:14px;margin:4px 0 8px}
+#scB .sbChg{border:2px solid var(--gold);border-radius:10px;padding:8px 10px;margin:4px 0 10px;font-size:14px}
+#scB .sbChg button{min-height:34px;margin:6px 0 2px}
+#scB .sbFlash{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+.scPdfL{margin:0;padding-left:18px;font-size:14px;line-height:1.45}.scPdfL .sc-conflict{color:var(--red)}
+#scB .sbH{display:flex;gap:8px;align-items:flex-start}
+#scB .sbH.off .sbT{text-decoration:line-through}
+#scB .sbAdd{min-height:30px;padding:2px 10px;margin:2px 0 4px 32px;font-size:13px;border:1px dashed var(--gold);background:transparent;color:var(--gold)}
+#scB .sbFoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}#scB .sbFoot .sbAdd{margin-left:0}
+#scB .sbDel,#scB .sbRev{min-height:28px;padding:0 8px;flex:0 0 auto;font-size:13px}
+#scB .sbT:empty::before{content:"Tap to type…";color:var(--mute);font-style:italic}
+#scB .sbFold{min-height:26px;padding:0 8px;font-size:12px;margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--mute)}
+#scB input[type=checkbox]{width:18px!important;height:18px!important;min-width:18px;min-height:0!important;flex:0 0 18px;margin:3px 0 0;accent-color:var(--gold)}
+#scB .sbO label{display:flex;gap:8px;align-items:flex-start;flex:1 1 220px;min-width:0}
+
 .cuPpl .cpR{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
 .cuPpl .cpR:first-of-type{border-top:0}
 .cuPpl .cpI{min-width:0;overflow-wrap:anywhere}
@@ -5760,9 +5800,11 @@ function scBlankUI(){const ta=$('pr-scope');if(!ta)return;let box=$('prBlanks');
  const h=L.length?`<b>${L.length} blank${L.length>1?'s':''} to fill</b> <span class="mute">(from your ${esc(tn)} template; tap one to jump to it)</span><div class="scChips">${L.map((b,i)=>`<button type="button" data-bl="${i}">${esc(b.t.length>48?b.t.slice(0,46)+'…]':b.t)}</button>`).join('')}</div>`:`<span class="ok">✓ No blanks left</span> <span class="mute">· ${esc(tn)} template</span>`;
  if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h}}
 renderProposal=(f=>function(){const r=f.apply(this,arguments);try{scBlankUI();scTplUI()}catch(e){console.error(e)}return r})(renderProposal);
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#prPdf');if(!b||!P||scBlankUI.go)return;const L=scopeBlanks(String((P.prop&&P.prop.scope)||''));if(!L.length)return;
- e.preventDefault();e.stopImmediatePropagation();
- dialog('Blanks left in the scope',`<p style="margin:0 0 8px">The Scope of Work still has ${L.length} [BRACKET] blank${L.length>1?'s':''}:</p><p class="mute" style="margin:0">${L.slice(0,8).map(b=>esc(b.t)).join('<br>')}${L.length>8?'<br>…':''}</p>`,()=>{scBlankUI.go=1;try{b.click()}finally{scBlankUI.go=0}},'Create PDF anyway')},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#prPdf');if(!b||!P||scBlankUI.go)return;const pr=P.prop||{};
+ const I=typeof scIssues==='function'?scIssues(pr,true).filter(i=>i.c!=='changed'||1):[];if(typeof scIssues!=='function'){const n=scopeBlanks(String(pr.scope||'')).length;if(n)I.push({c:'blank',t:n+' blank'+(n>1?'s':'')+' still in [BRACKETS]'})}
+ if(!I.length)return;e.preventDefault();e.stopImmediatePropagation();
+ const L=scopeBlanks(String(pr.scope||''));
+ dialog('Check the scope before the PDF',`<p style="margin:0 0 8px">The Scope of Work has ${I.length} thing${I.length>1?'s':''} to look at:</p><ul class="scPdfL">${I.map(i=>`<li class="sc-${i.c}">${esc(i.t)}</li>`).join('')}</ul>${L.length?`<p class="mute" style="margin:6px 0 0;font-size:13px">${L.slice(0,6).map(b=>esc(b.t)).join('<br>')}${L.length>6?'<br>…':''}</p>`:''}`,()=>{scBlankUI.go=1;try{b.click()}finally{scBlankUI.go=0}},'Create PDF anyway')},true);
 function scCanEdit(){try{return['owner','office'].includes(roleCur())}catch(e){return true}}
 function scTplUI(){const ta=$('pr-scope');if(!ta)return;const card=ta.closest('.card');if(!card)return;let el=$('scTpl');
  {const g=$('prGen');if(g&&g.textContent!=='Rebuild from my template'){g.textContent='Rebuild from my template';g.title='Fill your proposal template for this type with what the job knows'}}
@@ -5819,6 +5861,171 @@ gsIndex=(f=>function(){const out=f.apply(this,arguments);try{if(roleCan&&!roleCa
  for(const c of cuList()){const r=out.find(x=>x.k==='Customer'&&x.t===c.name&&!x._pp);if(r){r._pp=1;r.h+=' '+[c.note,...cuPeople(c).flatMap(x=>[x.name,x.title,x.phone,x.email])].join(' ')}
   for(const x of cuPeople(c))if(x.name)out.push({k:'Contact',t:x.name,s:[x.title,c.name,x.phone].filter(Boolean).join(' · '),h:[x.name,x.title,x.phone,x.email,c.name].join(' '),go:()=>{cuSel=c.id;setTab('cust')}})}
  return out})(gsIndex);
+
+/* v2.54.0 scope checklist (Joe, Dec 31 2026: "I want to make it easier for my estimators to see the areas they need to edit. The master templates had options
+   for many roof scopes so they could delete the ones they didn't need. It was a type of fail safe."). Every section, option and line of the master template
+   stays on screen; the ones matching the job are pre-checked; only checked lines print. pr.sb={t,it:[{k,kind:'h'|'opt'|'b'|'p'|'note',txt,raw,on,m}]}, pr.sbHand = text edited by hand. */
+function scopeModel(tpl,cx){
+ const it=[],add=o=>{o.k=it.length;it.push(o);return o},gt=cx.type,rep=gt==='repair';
+ const V=s=>{try{return scopeVals(s,cx)}catch(e){return s}};
+ const line=(raw,on)=>{const isB=/^[-•]\s/.test(raw);let ok=on;let t=raw;if(ok){const f=scFam(raw,cx);if(f===false)ok=false;else t=f}const v=V(t);if(ok&&!v.trim())ok=false;return add({kind:isB?'b':'p',raw,txt:ok?v:V(t)||raw,on:!!ok})};
+ const secs=[];let cur={h:null,L:[]};for(const ln of String(tpl).replace(/\r/g,'').split('\n')){if(/^#\s/.test(ln)){secs.push(cur);cur={h:ln,L:[]}}else if(ln.trim())cur.L.push(ln)}secs.push(cur);
+ const fixes=rep?(()=>{const F=cx.find.filter(f=>f.fd&&(f.fd.fix||f.fd.tn||f.title));const ok=F.filter(f=>f.fd.ok);return ok.length?ok:F})():[];
+ for(const S of secs){let son=true;
+  if(S.h){let ht=S.h.replace(/^#\s*/,'');
+   if(/\(Ballasted Systems Only\)/i.test(ht)){son=!(cx.info.length&&!cx.bal);ht=ht.replace(/\s*\(Ballasted Systems Only\)/i,'')}
+   if(/^Vapor Retarder/i.test(ht)&&cx.info.length&&!cx.anyVB)son=false;
+   if(/\[SYSTEM NAME\]/.test(ht)&&cx.info.length){const ss=[...new Set(cx.info.map(x=>cx.w.mfr==='none'?(x.f||'').toUpperCase():cx.M[x.f]).filter(Boolean))];if(ss.length)ht=ht.replace(/\[SYSTEM NAME\]/,ss.join(' / '))}
+   add({kind:'h',raw:S.h,txt:'# '+ht,on:son})}
+  const blocks=[];let b={opt:null,L:[]};
+  for(const ln of S.L){if(/^\?\?\s/.test(ln)){blocks.push(b);b={opt:ln.replace(/^\?\?\s*/,''),L:[]}}else if(b.opt&&!/^[-•]\s/.test(ln)){blocks.push(b);b={opt:null,L:[],lab:ln}}else b.L.push(ln)}blocks.push(b);
+  let i=0,repDone=false;
+  while(i<blocks.length){const B=blocks[i];if(!B.opt){if(B.lab)add({kind:'note',raw:B.lab,txt:B.lab,on:true});for(const l of B.L)line(l,son);i++;continue}
+   const G=[];while(i<blocks.length&&blocks[i].opt)G.push(blocks[i++]);
+   if(rep){const has=fixes.length||cx.L.length||cx.C.length||cx.info.length;
+    if(has&&!repDone){repDone=true;const out=[];for(const f of fixes)out.push(`- ${inTitle(f)}: ${String(f.fd.fix||f.fd.tn||'Repair as needed').trim().replace(/\.?$/,'.')}`);for(const x of cx.info)out.push(`- ${x.a.name} (approx. ${num(x.sf)} SF): ${x.c.desc||x.c.name}.`);for(const x of cx.L)out.push(`- ${condOf('line',x.l).name}: approx. ${num(x.lf)} LF.`);for(const x of cx.C)out.push(`- ${condOf('count',x.c).name}: (${num(x.q)}).`);
+     add({kind:'opt',raw:'FROM THIS JOB',txt:'From this job (findings and takeoff)',on:true,m:1});for(const l of out)add({kind:'b',raw:l,txt:l,on:true})}
+    for(const g of G){const on=!has&&son;add({kind:'opt',raw:'?? '+g.opt,txt:g.opt,on});for(const l of g.L)line(l,on)}continue}
+   const pick=G.map(g=>({g,m:scOptMatch(g.opt,cx)}));const known=pick.some(p=>p.m!==null)&&cx.info.length;
+   const chosen=new Set(known?pick.filter(p=>p.m&&p.m.length).map(p=>p.g):[]);
+   const multi=chosen.size>1&&![...chosen].every(g=>/^ATTACHMENT/i.test(g.opt));
+   for(const p of pick){const on=son&&chosen.has(p.g);const oi=add({kind:'opt',raw:'?? '+p.g.opt,txt:p.g.opt,on,m:on?1:0,pick:!chosen.size?1:0});
+    let LL=p.g.L.slice(),keep=LL.map(()=>true);
+    if(on){
+     if(/keep one line/i.test(p.g.opt)){const mech=p.m.some(x=>x.insMech),adh=p.m.some(x=>!x.insMech);keep=LL.map(s=>!/^-/.test(s)||(mech&&/mechanically fastened/i.test(s))||(adh&&/adhered with/i.test(s)))}
+     if(/^OPTION\s+D\b/i.test(p.g.opt)){const ma=p.m.filter(x=>x.at!=='ad'),ad=p.m.filter(x=>x.at==='ad'),maL='- [MANUFACTURER] [60]-mil EPDM membrane, mechanically attached with seam plates and fasteners in the laps at the spacing required by the approved wind-uplift fastening schedule.',i0=LL.findIndex(s=>/^-/.test(s));
+      if(ma.length&&!ad.length){LL[i0]=maL;oi.txt=oi.txt.replace(/Fully Adhered/i,'Mechanically Attached (your EPDM wording, adjusted)')}else if(ma.length){LL.splice(i0+1,0,maL.replace('- ','- ('+ma.map(x=>x.a.name).join(', ')+') '));keep.splice(i0+1,0,true)}}
+     if(/^OPTION\s+C\b/i.test(p.g.opt)){const ad=p.m.some(x=>x.at==='ad'),ma=p.m.some(x=>x.at!=='ad');if(ad!==ma)LL=LL.map(s=>s.replace(/\[mechanically attached with ([^\/\]]*) \/ fully adhered with ([^\]]*)\]/,(z,a,b)=>ad?'fully adhered with '+b:'mechanically attached with '+a))}
+     {const sat=p.m.filter(x=>x.c.comps.some(k=>/^mem_.*_sat$/.test(k.k)));if(sat.length&&/^OPTION\s+[BD]\b/i.test(p.g.opt)){const fam=/^OPTION\s+B/i.test(p.g.opt)?'TPO':'EPDM',satL=`- [MANUFACTURER] [60]-mil${fam==='TPO'?' [WHITE]':''} self-adhered ${fam} membrane (factory-applied adhesive), installed per manufacturer requirements and rolled to ensure full contact; no bonding adhesive.`,i0=LL.findIndex(s=>/^-/.test(s));
+      if(sat.length===p.m.length)LL[i0]=satL;else{LL.splice(i0+1,0,satL.replace('- ','- ('+sat.map(x=>x.a.name).join(', ')+') '));keep.splice(i0+1,0,true)}}}
+     if(multi&&cx.info.length>1)add({kind:'p',raw:'',txt:p.m.map(x=>x.a.name).join(', ')+':',on:true})}
+    LL.forEach((l,j)=>line(l,on&&keep[j]))}
+  }
+ }
+ for(const x of it){x.a=x.txt;x.d=x.on}return it}
+function scOptMatch(h,cx){const I=cx.info,gt=cx.type;
+ if(/^ATTACHMENT\s*[—-]\s*Mechanically/i.test(h))return I.filter(x=>!x.bal);
+ if(/^ATTACHMENT\s*[—-]\s*Ballasted/i.test(h))return I.filter(x=>x.bal);
+ if(/^OPTION\s+A\b.*TPO/i.test(h))return I.filter(x=>x.f==='tpo'&&!x.bal&&x.at!=='ad');
+ if(/^OPTION\s+B\b.*TPO/i.test(h))return I.filter(x=>x.f==='tpo'&&x.at==='ad');
+ if(/^OPTION\s+C\b.*PVC/i.test(h))return I.filter(x=>x.f==='pvc');
+ if(/^OPTION\s+D\b.*EPDM/i.test(h))return I.filter(x=>x.f==='epdm'&&!x.bal);
+ if(/^OPTION\s+E\b.*EPDM/i.test(h))return I.filter(x=>x.f==='epdm'&&x.bal);
+ if(/^OPTION\s+F\b.*Mod/i.test(h))return I.filter(x=>x.f==='mb');
+ if(/^OPTION\s+1\b.*Tear/i.test(h))return cx.tear||(!cx.rec&&gt==='owner'&&I.length)?I.filter(x=>!(+x.a.exIns>0||x.a.exRoof)):[];
+ if(/^OPTION\s+2\b.*Recover/i.test(h))return I.filter(x=>+x.a.exIns>0||x.a.exRoof);
+ return null}
+function scFam(s,cx){const F=cx.fams,I=cx.info;const m=s.match(/^- \((TPO\/PVC|EPDM|Mod Bit|Mechanically attached|Ballasted)\)\s*/i);if(!m)return s;const k=m[1].toLowerCase();let ok=null;
+ if(k==='tpo/pvc')ok=F.length?F.some(f=>f==='tpo'||f==='pvc'):null;else if(k==='epdm')ok=F.length?F.includes('epdm'):null;else if(k==='mod bit')ok=F.length?F.includes('mb'):null;
+ else if(k==='mechanically attached')ok=I.length?I.some(x=>!x.bal&&x.at!=='ad'):null;else if(k==='ballasted')ok=I.length?cx.bal:null;
+ if(ok===null)return s;return ok?'- '+s.slice(m[0].length).replace(/^./,c=>c.toUpperCase()):false}
+function sbText(sb){const it=(sb&&sb.it)||[],out=[];let h=null,hon=true,hp=false;
+ for(const x of it){if(x.kind==='h'){h=x;hon=!!x.on;hp=false;continue}
+  if(x.kind==='opt'||x.kind==='note'||!x.on||!hon||!String(x.txt||'').replace(/^[-•]\s*/,'').trim())continue;
+  if(h&&!hp){if(out.length)out.push('');out.push(h.txt);hp=true}out.push(x.txt)}
+ let t=out.join('\n').trim();try{const w=W_(P);if(w.mfr==='gaf')t=gafTxt(t,w)}catch(e){}return t}
+function scSig(cx){return JSON.stringify([cx.fams.slice().sort(),[...new Set(cx.info.map(x=>x.f+':'+x.at+(x.insMech?'m':'a')))].sort(),cx.bal,cx.tear,cx.rec,cx.anyVB,cx.anyTB,cx.tap,cx.metal.slice().sort(),cx.ply,cx.info.map(x=>+x.a.layers+'x'+insT(x.a)+'@'+(+x.a.mil||0)).sort(),cx.w.mfr,+cx.w.term||0,cx.L.some(l=>/^walkway/.test(l.id)),cx.L.some(l=>/^(gutter|downspout)/.test(l.id))])}
+const SC_SIGN=['membrane systems','attachment','ballast','tear-off','recover','vapor retarder','thermal barrier','tapered insulation','sheet metal','nailer courses','insulation layers / mils','manufacturer','warranty','walkway pads','gutters'];
+function scSigDiff(a,b){try{const A=JSON.parse(a),B=JSON.parse(b);return A.map((v,i)=>JSON.stringify(v)!==JSON.stringify(B[i])?SC_SIGN[i]:null).filter(Boolean)}catch(e){return['the takeoff']}}
+function sbBuild(t){t=SCOPE_TPL_DEF[t]?t:'owner';const cx=scopeCtx(t);return{t,it:scopeModel(scopeTplOf(t),cx),sig:scSig(cx)}}
+/* keep the estimator's own edits and checkbox changes when the takeoff changes */
+function sbMerge(old,nb){const own=[];{let prev=null,occ={};for(const o of old.it||[]){if(o.own){own.push({o,after:prev});continue}const key=o.kind+'|'+o.raw;occ[key]=(occ[key]||0)+1;prev=key+'#'+occ[key]}}old={...old,it:(old.it||[]).filter(o=>!o.own)};const pool={};for(const o of old.it||[]){const key=o.kind+'|'+o.raw;(pool[key]=pool[key]||[]).push(o)}const lost=[];
+ for(const n of nb.it){const L=pool[n.kind+'|'+n.raw];const o=L&&L.length?L.shift():null;if(!o||!n.raw)continue;if(o.e){n.txt=o.txt;n.e=1}if(o.u&&o.on!==o.d){n.on=o.on;n.u=1}}
+ for(const L of Object.values(pool))for(const o of L)if(o.e&&o.on)lost.push(o.txt);
+ if(lost.length){nb.it.push({kind:'h',raw:'',txt:'# Your edited lines (no longer in the template for this job)',on:true,k:nb.it.length});for(const t of lost)nb.it.push({kind:'b',raw:'',txt:t,on:true,e:1,u:1,k:nb.it.length})}
+ if(own.length){const occ={},pos={};nb.it.forEach((n,i)=>{const key=n.kind+'|'+n.raw;occ[key]=(occ[key]||0)+1;pos[key+'#'+occ[key]]=n});
+  for(let i=own.length-1;i>=0;i--){const {o,after}=own[i];const at=after&&pos[after]?nb.it.indexOf(pos[after])+1:nb.it.length;nb.it.splice(at,0,o)}}
+ nb.it.forEach((x,i)=>x.k=i);return nb}
+/* fail-safe check: blanks, empty sections, options to pick, contradictions, scope vs takeoff */
+function scIssues(pr,withBlanks){const out=[],sb=pr&&pr.sb;if(withBlanks){const n=scopeBlanks(pr.scope||'').length;if(n)out.push({c:'blank',t:`${n} blank${n>1?'s':''} still in [BRACKETS]`})}
+ if(!sb||!Array.isArray(sb.it)||pr.sbHand)return out;let cx;try{cx=scopeCtx(sb.t)}catch(e){return out}const it=sb.it,add=(c,t,k)=>out.push({c,t,k});
+ const secs=[];let cur=null;for(const x of it){if(x.kind==='h'){cur={h:x,L:[],G:[]};secs.push(cur);continue}if(!cur)continue;if(x.kind==='opt'){cur.G.push({o:x,L:[]})}else if((x.kind==='b'||x.kind==='p')&&x.raw){(cur.G.length&&!x._free?cur.G[cur.G.length-1].L:cur.L).push(x)}cur.L.push(x)}
+ const has=re=>it.some(x=>x.on&&(x.kind==='b'||x.kind==='p')&&re.test(x.txt)&&secOn(x));
+ function secOn(x){let h=null;for(const y of it){if(y.kind==='h')h=y;if(y===x)return !h||h.on}return true}
+ const know=cx.info.length>0;
+ for(const S of secs){const nm=S.h.txt.replace(/^#\s*/,'');const any=S.L.some(x=>(x.kind==='b'||x.kind==='p')&&x.on);
+  if(S.h.on&&!any&&S.L.length)add('empty',`"${nm}" is checked but none of its lines are`,S.h.k);
+  if(!S.h.on)continue;
+  const opts=S.G.map(g=>g.o).filter(o=>/^(OPTION|ATTACHMENT)/i.test(o.txt));
+  const mem=opts.filter(o=>/^OPTION\s+[A-F]\b/i.test(o.txt)),rem=opts.filter(o=>/^OPTION\s+[12]\b/i.test(o.txt));
+  if(mem.length){const on=mem.filter(o=>o.on);const sys=know?mem.filter(o=>(scOptMatch(o.txt,cx)||[]).length).length:1;
+   if(!on.length)add('pick',`${nm}: no membrane option is checked`,mem[0].k);else if(on.length>Math.max(1,sys))add('conflict',`${nm}: ${on.length} membrane options are checked, but the takeoff has ${sys>1?sys+' systems':'one system'}`,on[1].k)}
+  if(rem.length){const on=rem.filter(o=>o.on);if(!on.length)add('pick',`${nm}: pick full tear-off or recover`,rem[0].k);else if(on.length>1&&!(cx.tear&&cx.rec))add('conflict',`${nm}: both tear-off and recover are checked`,on[1].k)}
+  for(const g of S.G){const o=g.o;if(/keep one line/i.test(o.txt)&&o.on&&g.L.filter(x=>x.kind==='b'&&x.on).length>1)add('conflict','Insulation attachment: keep one line (mechanically fastened or adhered), both are checked',o.k);
+   if(know&&/^(OPTION|ATTACHMENT)/i.test(o.txt)){const m=scOptMatch(o.txt,cx);if(m){if(o.on&&!m.length)add('takeoff',`"${o.txt}" is checked but nothing in the takeoff uses it`,o.k);if(!o.on&&m.length)add('takeoff',`"${o.txt}" matches ${m.map(x=>x.a.name).join(', ')} in the takeoff but is unchecked`,o.k)}}}
+  if(know){const chk=(re,flag,label)=>{if(!re.test(nm))return;if(!flag)add('takeoff',`"${nm}" is checked but the takeoff has no ${label}`,S.h.k)};
+   chk(/^Ballast|^Structural Loading/i,cx.bal,'ballasted area');chk(/^Vapor Retarder/i,cx.anyVB,'vapor retarder');chk(/^(Sheet Metal|Edge Metal)/i,cx.metal.length,'coping or edge metal');chk(/Wood (Blocking|Nailers)/i,cx.ply>0,'nailer / blocking')}}
+ if(know){const offSec=re=>secs.some(S=>re.test(S.h.txt)&&!S.h.on),noSec=re=>!secs.some(S=>re.test(S.h.txt));
+  if(cx.bal&&(offSec(/Ballast/i)))add('takeoff','The takeoff has a ballasted area but the Ballast section is unchecked');
+  if(cx.anyVB&&offSec(/Vapor Retarder/i))add('takeoff','The takeoff has a vapor retarder but that section is unchecked');
+  if(cx.metal.length&&offSec(/^# (Sheet Metal|Edge Metal)/i))add('takeoff',`The takeoff has ${cx.metal.join(' / ')} but the metal section is unchecked`);
+  if(cx.ply>0&&offSec(/Wood (Blocking|Nailers)/i))add('takeoff','The takeoff has nailers / blocking but that section is unchecked');
+  if(cx.tap&&!has(/taper/i))add('takeoff','The takeoff has tapered insulation but no checked line mentions it');
+  if(!cx.tap&&has(/^- Tapered polyisocyanurate system/i))add('takeoff','A tapered insulation line is checked but the takeoff has no taper');
+  const wk=cx.L.some(l=>/^walkway/.test(l.id));if(wk&&!has(/walkway/i))add('takeoff','The takeoff has walkway pads but no checked line mentions them');if(!wk&&has(/^- Walkway pads/i))add('takeoff','Walkway pads are in the scope but not in the takeoff');
+  const gd=cx.L.some(l=>/^(gutter|downspout)/.test(l.id));if(gd&&has(/Gutters and downspouts: by others/i))add('takeoff','The takeoff has gutters / downspouts but the scope says by others');if(!gd&&has(/Gutters and downspouts: included/i))add('takeoff','The scope says gutters are included but the takeoff has none')}
+ try{if(sb.sig&&sb.sig!==scSig(cx))add('changed','The takeoff changed since this scope was built ('+scSigDiff(sb.sig,scSig(cx)).join(', ')+')')}catch(e){}
+ return out}
+scopeFill=function(tpl,cx){return sbText({it:scopeModel(tpl,cx)})};
+scopeText0=function(){const pr=P.prop||{},t=SCOPE_TPL_DEF[pr.type]?pr.type:'owner';try{return sbText(sbBuild(t))}catch(e){console.error('scope template',e);return scopeTplOf(t)}};
+scopeText=function(){return scopeText0()};
+ensureProp=(f=>function(){const had=!!(P&&P.prop);const r=f.apply(this,arguments);try{if(!had&&r&&!r.sb){r.sb=sbBuild(r.type);r.scope=sbText(r.sb)}}catch(e){console.error(e)}return r})(ensureProp);
+/* Proposal tab checklist */
+function sbSync(pr){pr.scope=sbText(pr.sb);const ta=$('pr-scope');if(ta)ta.value=pr.scope;changed()}
+const scMark=s=>esc(s).replace(/\[[^\[\]\n]*(?:\[[^\[\]\n]*\][^\[\]\n]*)*\]/g,m=>`<mark class="scBk">${m}</mark>`);
+function sbUI(){const ta=$('pr-scope');if(!ta||!P)return;const pr=ensureProp();let box=$('scB');
+ if(!box){box=document.createElement('div');box.id='scB';ta.before(box);const d=document.createElement('details');d.id='scRaw';d.innerHTML='<summary>Edit as plain text</summary>';ta.before(d);d.appendChild(ta);
+  ta.addEventListener('input',()=>{const p=ensureProp();if(p.sb&&!p.sbHand){p.sbHand=1;sbUI()}});
+  box.addEventListener('change',e=>{const c=e.target.closest('input[data-sk]');if(!c)return;const p=ensureProp(),x=p.sb&&p.sb.it[+c.dataset.sk];if(!x||p.sbHand)return;x.on=c.checked;x.u=1;
+   if(x.kind==='opt'){for(let j=x.k+1;j<p.sb.it.length&&!['opt','h','note'].includes(p.sb.it[j].kind);j++){p.sb.it[j].on=c.checked;p.sb.it[j].u=1}}sbSync(p);sbUI();try{scBlankUI()}catch(e){}});
+  box.addEventListener('click',e=>{const p=ensureProp();
+   if(e.target.closest('#sbHide')){localStorage.setItem('trg-sb-hide',localStorage.getItem('trg-sb-hide')==='1'?'0':'1');sbUI();return}
+   if(e.target.closest('#sbBack')){p.sbHand=0;sbSync(p);sbUI();try{scBlankUI()}catch(e){}return}
+   if(e.target.closest('#sbUpd')){p.sb=sbMerge(p.sb,sbBuild(p.sb.t||p.type));sbSync(p);box.dataset.h='';sbUI();try{scBlankUI()}catch(e){}toast('Scope updated for the new takeoff; your own edits kept');return}
+   {const gi=e.target.closest('[data-go]');if(gi){const k=gi.dataset.go;if(localStorage.getItem('trg-sb-hide')==='1'){localStorage.setItem('trg-sb-hide','0');sbUI()}const r=document.querySelector(`#scB [data-sk="${k}"]`);if(r){const row=r.closest('.sbL,.sbO,.sbH')||r;row.scrollIntoView({block:'center'});row.classList.add('sbFlash');setTimeout(()=>row.classList.remove('sbFlash'),1600)}return}}
+   if(e.target.closest('#sbGen')){$('prGen')&&$('prGen').click();return}
+   {const fo=e.target.closest('[data-fold]');if(fo){const k=+fo.dataset.fold;scOpen.has(k)?scOpen.delete(k):scOpen.add(k);sbUI();return}}
+   if(p.sb&&!p.sbHand){const ad=e.target.closest('[data-addl]'),as=e.target.closest('[data-adds]'),dl=e.target.closest('[data-del]'),rv=e.target.closest('[data-rev]');
+    if(ad){const hk=+ad.dataset.addl;let j=hk+1;while(j<p.sb.it.length&&p.sb.it[j].kind!=='h')j++;p.sb.it.splice(j,0,{kind:'b',raw:'',txt:'- ',a:'',on:true,u:1,e:1,own:1});p.sb.it.forEach((y,i)=>y.k=i);box.dataset.h='';sbUI();sbEdit(j);return}
+    if(as){const j=p.sb.it.length;p.sb.it.push({kind:'h',raw:'',txt:'# New section',a:'',on:true,u:1,e:1,own:1},{kind:'b',raw:'',txt:'- ',a:'',on:true,u:1,e:1,own:1});p.sb.it.forEach((y,i)=>y.k=i);box.dataset.h='';sbUI();sbEdit(j);return}
+    if(dl){const k=+dl.dataset.del,x=p.sb.it[k];if(!x)return;let n=1;if(x.kind==='h'){while(k+n<p.sb.it.length&&p.sb.it[k+n].kind!=='h'&&p.sb.it[k+n].own)n++}p.sb.it.splice(k,n);p.sb.it.forEach((y,i)=>y.k=i);sbSync(p);box.dataset.h='';sbUI();try{scBlankUI()}catch(e){}return}
+    if(rv){const x=p.sb.it[+rv.dataset.rev];if(x&&x.a){x.txt=x.a;x.e=0;sbSync(p);box.dataset.h='';sbUI();try{scBlankUI()}catch(e){}}return}}
+   const t=e.target.closest('[data-se]');if(t&&!p.sbHand)sbEdit(+t.dataset.se)})}
+ const sb=pr.sb;let h='';
+ if(!sb||!Array.isArray(sb.it)){h=`<p class="note scOld">This proposal's scope was written before the checklist. <button type="button" id="sbGen">Rebuild from my template</button> to get the checklist, or edit the text below.</p>`;$('scRaw').open=true}
+ else{const hide=localStorage.getItem('trg-sb-hide')==='1',off=sb.it.filter(x=>(x.kind==='b'||x.kind==='p')&&!x.on).length;
+  h+=`<div class="sbTop"><span class="note">${esc(SCOPE_TPL_NAME[sb.t]||'')} template · checked lines print on the proposal${off?` · ${off} unchecked`:''}</span><button type="button" id="sbHide">${hide?'Show unchecked':'Hide unchecked'}</button></div>`;
+  const iss=scIssues(pr,false),chg=iss.find(i=>i.c==='changed'),rest=iss.filter(i=>i.c!=='changed');
+  if(chg&&!pr.sbHand)h+=`<div class="sbChg"><b>${esc(chg.t)}.</b> <button type="button" id="sbUpd" class="pri">Update the scope</button><div class="note">Re-checks the options for the new takeoff and keeps the lines you edited or checked yourself.</div></div>`;
+  if(rest.length)h+=`<div class="sbChk"><b>Scope check · ${rest.length} to look at</b>${rest.map(i=>`<button type="button" class="sbI sbI-${i.c}"${i.k!=null?` data-go="${i.k}"`:''}>${i.c==='conflict'?'⚠':i.c==='takeoff'?'≠':i.c==='pick'?'?':'•'} ${esc(i.t)}</button>`).join('')}</div>`;
+  else h+=`<div class="sbOk">✓ Scope matches the takeoff: no conflicts, nothing left to pick</div>`;
+  if(pr.sbHand)h+=`<div class="sbHand">The text below was edited by hand, so the checklist is paused. <button type="button" id="sbBack">Use the checklist again</button> <span class="note">(drops the hand edits)</span></div>`;
+  let hon=true,sec=null,col=false;window.scOpen=window.scOpen||new Set();
+  for(const x of sb.it){const dis=pr.sbHand?' disabled':'';
+   if(x.kind==='h'){hon=x.on;col=false;if(sec!=null&&!pr.sbHand)h+=`<button type="button" class="sbAdd" data-addl="${sec}">+ Add a line</button>`;sec=x.k;h+=`<div class="sbH${x.on?'':' off'}" data-sl="${x.k}"><input type="checkbox" data-sk="${x.k}"${x.on?' checked':''}${dis} aria-label="Include this section"><div class="sbT" data-se="${x.k}" title="Click to rename">${scMark(x.txt.replace(/^#\s*/,''))}</div>${x.own&&!pr.sbHand?`<button type="button" class="sbDel" data-del="${x.k}" title="Remove">✕</button>`:''}</div>`;continue}
+   if(hide&&(!x.on||!hon)&&x.kind!=='h')continue;
+   if(x.kind==='note'){col=false;h+=`<div class="sbN">${esc(x.txt)}</div>`;continue}
+   if(x.kind==='opt'){let n=0;for(let j=x.k+1;j<sb.it.length&&!['opt','h','note'].includes(sb.it[j].kind);j++)n++;col=!x.on&&!scOpen.has(x.k);
+    h+=`<div class="sbO${x.on?' on':''}"><label><input type="checkbox" data-sk="${x.k}"${x.on?' checked':''}${dis}> <b>${esc(x.txt)}</b></label>${x.m?'<span class="sbTag">matches this job</span>':x.pick?'<span class="sbTag pick">choose one</span>':''}${!x.on&&n?`<button type="button" class="sbFold" data-fold="${x.k}">${col?'▸ Show':'▾ Hide'} ${n} line${n>1?'s':''}</button>`:''}</div>`;continue}
+   if(x.kind==='note')col=false;
+   if(col)continue;
+   const bl=/\[[^\]]*\]/.test(x.txt);h+=`<div class="sbL${x.on&&hon?'':' off'}${bl&&x.on&&hon?' bl':''}" data-sl="${x.k}"><input type="checkbox" data-sk="${x.k}"${x.on?' checked':''}${dis} aria-label="Include this line"><div class="sbT" data-se="${x.k}" title="Click to edit">${scMark(x.txt.replace(/^[-•]\s*/,''))}</div>${x.own&&!pr.sbHand?`<button type="button" class="sbDel" data-del="${x.k}" title="Remove">✕</button>`:x.e&&!pr.sbHand?`<button type="button" class="sbRev" data-rev="${x.k}" title="Back to the template wording">↺</button>`:''}</div>`}
+  if(!pr.sbHand){if(sec!=null)h+=`<button type="button" class="sbAdd" data-addl="${sec}">+ Add a line</button>`;h+=`<div class="sbFoot"><button type="button" class="sbAdd" data-adds="1">+ Add a section</button><span class="note">Lines you add here are just for this proposal. Tap any line or section name to reword it.</span></div>`}}
+ if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h}}
+function sbEdit(k,sel){const pr=ensureProp(),x=pr.sb&&pr.sb.it[k];if(!x)return;const row=document.querySelector(`#scB [data-sl="${k}"]`);if(!row)return;const tx=row.querySelector('.sbT');
+ const pre=x.kind==='b'?'- ':x.kind==='h'?'# ':'',strip=t=>t.replace(x.kind==='h'?/^#\s*/:/^[-•]\s*/,''),ta=document.createElement('textarea');ta.className='sbE';ta.value=strip(x.txt);ta.placeholder=x.own?(x.kind==='h'?'Section name':'Type the one-off line for this job'):'';ta.rows=Math.max(2,Math.ceil(ta.value.length/70));tx.replaceWith(ta);ta.focus();
+ if(sel){const i=ta.value.indexOf(sel);if(i>=0)ta.setSelectionRange(i,i+sel.length)}
+ const done=()=>{const v=ta.value.trim();if(!v&&x.own){const k2=x.k;pr.sb.it.splice(k2,1);pr.sb.it.forEach((y,i)=>y.k=i);sbSync(pr);const b=$('scB');if(b)b.dataset.h='';sbUI();return}const nt=v?pre+v:x.txt;if(nt!==x.txt){x.txt=nt;x.e=nt!==x.a?1:0;if(!x.on){x.on=true;x.u=1}}sbSync(pr);const b=$('scB');if(b)b.dataset.h='';sbUI();try{scBlankUI()}catch(e){}};
+ ta.addEventListener('blur',done,{once:true});ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ta.blur()}if(e.key==='Escape'){ta.value=strip(x.txt);ta.blur()}})}
+/* blanks chips: jump to the line in the checklist */
+scBlankUI=(f=>function(){const r=f.apply(this,arguments);try{const box=$('prBlanks'),pr=P&&P.prop;if(box&&pr&&pr.sb&&!pr.sbHand&&!box.dataset.sb){box.dataset.sb=1;box.addEventListener('click',e=>{const b=e.target.closest('[data-bl]');if(!b)return;const p=P.prop;if(!p.sb||p.sbHand)return;e.stopImmediatePropagation();
+  const L=scopeBlanks(p.scope),it=L[+b.dataset.bl];if(!it)return;const before=p.scope.slice(0,it.i).split('\n').length-1;const lines=p.scope.split('\n');const txt=lines[before];const x=p.sb.it.find(y=>y.on&&(y.kind==='b'||y.kind==='p')&&y.txt===txt);
+  if(x){if(localStorage.getItem('trg-sb-hide')==='1'){}const row=document.querySelector(`#scB [data-sl="${x.k}"]`);if(row){row.scrollIntoView({block:'center'});sbEdit(x.k,it.t)}}else{const d=$('scRaw');if(d)d.open=true}},true)}}catch(e){}return r})(scBlankUI);
+renderProposal=(f=>function(){const r=f.apply(this,arguments);try{sbUI()}catch(e){console.error('scope checklist',e)}return r})(renderProposal);
+/* Rebuild: fresh checklist from the template and the job */
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#prGen');if(!g||!P)return;e.preventDefault();e.stopImmediatePropagation();const pr=ensureProp();
+ const go=()=>{pr.sb=sbBuild(pr.type);pr.sbHand=0;sbSync(pr);const b=$('scB');if(b)b.dataset.h='';sbUI();try{scBlankUI()}catch(e){}toast('Scope rebuilt from your '+(SCOPE_TPL_NAME[pr.sb.t]||'')+' template')};
+ if(pr.scope&&(pr.sbHand||!pr.sb||pr.scope!==sbText(sbBuild(pr.type))))dialog('Rebuild scope?','<p style="margin:0">Start the scope over from your template and this job? Checkbox changes and edits on this proposal will be lost.</p>',go,'Rebuild');else go()},true);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
