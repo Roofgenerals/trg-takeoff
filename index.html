@@ -660,7 +660,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.57.0</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.57.1</div><div hidden></div>
 </section>
 
 <style>
@@ -1326,20 +1326,20 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 #dlgB>*+*{margin-top:10px}
 .dlg h3{font-size:24px}
 /* v2.57.0 safety net: Undo / Redo / History dock, view-only bar, History list */
-#sfDock{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;gap:2px;background:var(--ink);padding:4px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.28)}
+#sfDock{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;gap:2px;background:var(--panel);border:1px solid var(--gold);padding:4px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.28)}
 #sfDock[hidden]{display:none}
-#sfDock button{background:transparent;color:var(--bg);border:0;padding:8px 12px;font-size:15px;font-weight:600;border-radius:9px;min-height:40px;cursor:pointer;line-height:1}
+#sfDock button{background:transparent;color:var(--ink);border:0;padding:8px 12px;font-size:15px;font-weight:600;border-radius:9px;min-height:40px;cursor:pointer;line-height:1}
 #sfDock button[hidden]{display:none}
 #sfDock button:disabled{opacity:.35;cursor:default}
-#sfDock button:not(:disabled):hover{background:color-mix(in srgb,var(--bg) 14%,transparent)}
+#sfDock button:not(:disabled):hover{background:color-mix(in srgb,var(--gold) 16%,transparent)}
 #sfDock #sfH{color:var(--gold)}
 body.sfDk{padding-bottom:64px}
 @media (max-width:760px){#sfDock{right:auto;left:10px;bottom:calc(72px + env(safe-area-inset-bottom))}#sfDock.sfTk{bottom:calc(134px + env(safe-area-inset-bottom))}#sfDock span{display:none}#sfDock button{font-size:21px;padding:6px 13px;min-height:42px}body.sfDk{padding-bottom:56px}}
-#sfBar{background:var(--ink);color:var(--bg);border-left:6px solid var(--gold);padding:10px 16px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:15px;line-height:1.35}
+#sfBar{background:var(--panel);color:var(--ink);border-left:6px solid var(--gold);padding:10px 16px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:15px;line-height:1.35}
 #sfBar[hidden]{display:none}
 #sfBar b{color:var(--gold)}
 #sfBar .sfBt{margin-left:auto;display:flex;gap:8px}
-#sfBar button{background:transparent;color:var(--bg);border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer}
+#sfBar button{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer}
 #sfBar button.pri{background:var(--gold);color:var(--ink);border-color:var(--gold)}
 #sfBar button:disabled{opacity:.5}
 @media (max-width:760px){#sfBar{font-size:14px;padding:9px 12px}#sfBar .sfBt{margin-left:0;width:100%}#sfBar .sfBt button{flex:1;min-height:42px}}
@@ -1350,6 +1350,9 @@ body.sfDk{padding-bottom:64px}
 .sfHr button{flex:0 0 auto}
 .sfCur{background:color-mix(in srgb,var(--gold) 10%,transparent);padding-left:8px}
 .sfUp{color:var(--gold)}.sfDn{color:var(--red)}
+
+/* v2.57.1: the touch drawing bar has its own Undo point; keep the dock out of its way */
+body:has(#tchBar:not([hidden])) #sfDock{display:none}
 
 .bvNo{color:var(--mute);font-style:italic}
 .bvSmNote{margin:0 0 12px}.bvHint{margin:6px 0 0;color:var(--mute)}
@@ -7213,6 +7216,10 @@ updUndo=(f=>function(){const r=f.apply(this,arguments);try{sfDockUpd()}catch(e){
 renderAll=(f=>function(){const r=f.apply(this,arguments);try{sfDockUpd()}catch(e){}return r})(renderAll);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='y'&&P&&$('dlg').hidden&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')&&!sfIsVO()){e.preventDefault();doUndo(true)}});
 
+/* v2.57.1 more drawing scales (Joe: "We need more scale options. We don't have this one." — a 3"=1'-0" detail). Full architectural + engineering list, in feet per inch. */
+(()=>{const L=[['1/32″ = 1′-0″',32],['1/16″ = 1′-0″',16],['3/32″ = 1′-0″',32/3],['1/8″ = 1′-0″',8],['3/16″ = 1′-0″',16/3],['1/4″ = 1′-0″',4],['3/8″ = 1′-0″',8/3],['1/2″ = 1′-0″',2],['3/4″ = 1′-0″',4/3],['1″ = 1′-0″',1],['1½″ = 1′-0″',2/3],['3″ = 1′-0″',1/3],
+ ['1″ = 10′',10],['1″ = 20′',20],['1″ = 30′',30],['1″ = 40′',40],['1″ = 50′',50],['1″ = 60′',60],['1″ = 80′',80],['1″ = 100′',100],['1″ = 200′',200]];PRE.splice(0,PRE.length,...L)})();
+
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
  $('pstats').innerHTML=all.length?`<div>Open bids<b>${open.length} · ${money(open.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Due in the next 7 days<b>${due.length}</b></div><div>Won<b>${won.length} · ${money(won.reduce((s,p)=>s+(+p.total||0),0))}</b></div><div>Win rate<b>${won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'–'}</b></div>${warrStat(all)}`:'';
@@ -7331,7 +7338,7 @@ $('vpClear').onclick=()=>{if(!P)return;delete(P.vps||{})[planId+':'+pageNo];chan
 function scaleDialog(dist){const plan=curPlan();if(!plan)return;const pdf=plan.kind==='pdf';
  dialog('Set scale',`<p class="note" style="margin:0">${dist?'Enter the real length of the line you drew. Use a long, known dimension (overall building width or a column line) for best accuracy.':'Pick the drawing scale printed on the sheet, then check it against a known dimension. Or close this and click two ends of a known dimension.'}</p>
  ${dist?`<div class="g2"><label class="fld">Feet<input id="sFt" type="number" min="0" step="1"></label><label class="fld">Inches<input id="sIn" type="number" min="0" step="0.25" value="0"></label></div>`:''}
- ${pdf&&!dist?(()=>{const d=pdat[planId+':'+pageNo]||{},di=d.fpi?PRE.findIndex(p=>Math.abs(p[1]-d.fpi)/p[1]<.004):-1;return`<label class="fld">Drawing scale${d.fpi?' (read from sheet: '+esc(scaleLabel(d.fpi/72,plan))+')':''}<select id="sPre">${PRE.map((p,i)=>`<option value="${i}"${i===(di>=0?di:2)?' selected':''}>${p[0]}</option>`).join('')}</select></label>`})():''}
+ ${pdf&&!dist?(()=>{const d=pdat[planId+':'+pageNo]||{},di=d.fpi?PRE.findIndex(p=>Math.abs(p[1]-d.fpi)/p[1]<.004):-1;return`<label class="fld">Drawing scale${d.fpi?' (read from sheet: '+esc(scaleLabel(d.fpi/72,plan))+')':''}<select id="sPre">${PRE.map((p,i)=>`<option value="${i}"${i===(di>=0?di:PRE.findIndex(p=>p[1]===8))?' selected':''}>${p[0]}</option>`).join('')}</select></label>`})():''}
  ${plan.pages>1?`<label class="fld" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="sAll" type="checkbox" style="width:20px;min-height:20px"> Apply to every page of this file</label>`:''}`,
  ()=>{let s=0;if(dist){const ft=(+$('sFt').value||0)+(+$('sIn').value||0)/12;if(!ft){toast('Enter a length');temp=[];drawOverlay();return}s=ft/dist}else if($('sPre'))s=PRE[+$('sPre').value][1]/72;else return;
   const all=$('sAll')&&$('sAll').checked;if(all)for(let i=1;i<=(plan.pages||1);i++)P.scales[planId+':'+i]=s;else P.scales[planId+':'+pageNo]=s;
@@ -7370,7 +7377,7 @@ $('undoPt').onclick=()=>{if(temp.length){temp=temp.slice(0,-2);drawOverlay()}els
 let drag=null,vdrag=null,lastDown=0,pressT=null;
 function nearestEdge(p,tol){let best=null,bd=tol;for(const a of P.areas){if(a.plan!==planId||a.page!==pageNo||a.pts.length<6)continue;const pp=pairs(a.pts);pp.forEach((v,i)=>{const w=pp[(i+1)%pp.length],d=segDist(p[0],p[1],v[0],v[1],w[0],w[1]);if(d<bd){bd=d;best=[v,w]}})}return best}
 function makeCutout(pts){const c=centroid(pairs(pts));const host=P.areas.find(a=>!a.deduct&&a.plan===planId&&a.page===pageNo&&a.pts.length>=6&&pip(c[0],c[1],pairs(a.pts)));const n=newArea(pts);n.deduct=true;n.name='Cutout'+(host?' in '+host.name:'');if(host){n.cond=host.cond;n.layers=host.layers;n.insT=host.insT;n.tearType=host.tearType;n.cover=host.cover;n.tb=host.tb;n.tear=host.tear;n.mil=host.mil}P.areas.push(n);sel={col:'areas',id:n.id};changed();renderSide();toast(host?`Cutout deducted from ${host.name}`:'Cutout added (not inside a traced area)')}
-function vpDialog(box){dialog('Viewport scale',`<p class="note" style="margin:0">Measurements whose first point is inside this box use this scale instead of the sheet scale.</p><label class="fld">Scale<select id="vpPre">${PRE.map((p,i)=>`<option value="${i}"${i===4?' selected':''}>${p[0]}</option>`).join('')}<option value="c">Custom: 1 inch = … feet</option></select></label><label class="fld">Custom feet per inch<input id="vpCus" type="number" step="any" min="0" placeholder="e.g. 16"></label>`,
+function vpDialog(box){dialog('Viewport scale',`<p class="note" style="margin:0">Measurements whose first point is inside this box use this scale instead of the sheet scale.</p><label class="fld">Scale<select id="vpPre">${PRE.map((p,i)=>`<option value="${i}"${p[1]===4?' selected':''}>${p[0]}</option>`).join('')}<option value="c">Custom: 1 inch = … feet</option></select></label><label class="fld">Custom feet per inch<input id="vpCus" type="number" step="any" min="0" placeholder="e.g. 16"></label>`,
  ()=>{const v=$('vpPre').value,fpi=v==='c'?(+$('vpCus').value||0):PRE[+v][1];if(!fpi){toast('Enter a scale');return}P.vps=P.vps||{};const key=planId+':'+pageNo;(P.vps[key]=P.vps[key]||[]).push({x0:box[0],y0:box[1],x1:box[2],y1:box[3],s:fpi/72});changed();setTool('pan');updateScaleLbl();drawOverlay();renderSide()},'Set viewport scale')}
 /* dynamic fill: flood the clicked space on the rendered sheet, trace its outline, simplify, snap corners to the drawing */
 const rasterCache={};
