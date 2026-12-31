@@ -659,7 +659,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.54.0</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.55.0</div><div hidden></div>
 </section>
 
 <style>
@@ -1324,6 +1324,176 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 #dlgB{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;display:block!important}
 #dlgB>*+*{margin-top:10px}
 .dlg h3{font-size:24px}
+/* v2.55.0 project status chip + sheet */
+.fxChip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 10px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.fxChip:hover{border-color:var(--gold)}.fxChip .fxCar{opacity:.6;font-size:11px}
+.fxChip.sm{min-height:26px;font-size:12px;padding:1px 8px;margin-left:6px}
+.fxD{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.fx-scheduled .fxD,.fx-submitted .fxD{background:#6aa9ff}.fx-inprogress .fxD,.fx-bidding .fxD{background:var(--gold)}.fx-complete .fxD,.fx-won .fxD{background:#3fae5a}.fx-onhold .fxD,.fx-lost .fxD{background:var(--red)}
+#flowJob #fxChipD{margin:0 10px 0 -2px}
+#fxChipM{display:none}
+@media(max-width:760px){#fxChipM{display:inline-flex;min-height:26px;font-size:12px;padding:1px 8px;margin:2px 0 0;align-self:flex-end}.hcur:has(#fxChipM){display:flex;flex-direction:column;align-items:flex-end}}
+#jbStatus.fxJb{cursor:pointer;border-color:var(--gold)}
+.fxSet{min-height:28px!important;padding:2px 10px!important;font-size:12px!important;margin-left:6px}
+.fxDlg .dlgB,.fxDlg #dlgB{max-width:560px}
+#fxS .fxSec{margin:0 0 14px}
+#fxS .fxL{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+#fxS .fxSteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#fxS .fxStep{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;text-align:center}
+#fxS .fxDot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);font-size:13px;font-weight:800}
+#fxS .fxStep.past{color:var(--mute)}#fxS .fxStep.past .fxDot{background:var(--panel);border-color:var(--gold);color:var(--gold)}
+#fxS .fxStep.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}#fxS .fxStep.on .fxDot{background:var(--gold);border-color:var(--gold);color:#111}
+#fxS .fxSteps.hold .fxStep.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+#fxS .fxHold{margin-top:8px;min-height:34px;font-size:13px;padding:4px 12px}#fxS .fxHold.on{border-color:var(--red);color:var(--red)}
+#fxS .fxSeg{display:flex;flex-wrap:wrap;gap:6px}#fxS .fxSeg button{flex:1 1 0;min-height:40px;font-weight:700}
+#fxS .fxSeg button.on{background:var(--gold);color:#111;border-color:var(--gold)}
+#fxS .fxHint{border:1px solid var(--gold);border-radius:10px;padding:10px 12px;margin:0 0 14px;background:var(--panel)}
+#fxS .fxHB{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#fxS .fxG{display:grid;grid-template-columns:1fr 110px 1fr;gap:8px}#fxS .fxG .fld{margin:0}
+#fxS .fxDone{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 12px;cursor:pointer}
+#fxS .fxDone input{width:20px;height:20px;min-height:20px;margin-top:2px;accent-color:var(--gold)}
+#fxS .fxBid{margin:0 0 12px}#fxS .fxBid>summary{cursor:pointer;padding:6px 0}#fxS .fxBid .fxSec{margin-top:8px}
+#fxS .fxLinks{display:flex;flex-wrap:wrap;gap:8px}#fxS .fxLinks button{font-size:13px;min-height:36px}
+@media(max-width:760px){#fxS .fxG{grid-template-columns:1fr 1fr}#fxS .fxG .fld:last-child{grid-column:1/-1}#fxS .fxStep{font-size:12px;min-height:60px}}
+.fxDlg #dlgNo{display:none}
+@media(max-width:760px){#fxS .fxSeg{display:grid;grid-template-columns:1fr 1fr}#fxS .fxSeg button{min-width:0;padding:4px 6px;font-size:15px}}
+
+/* v2.55.0 Notes tab + Customers page */
+.nxAct{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink)!important;text-decoration:none!important;font-size:13px;font-weight:600;white-space:nowrap}
+.nxAct:hover{border-color:var(--gold)}
+.nxActs{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nxSm{font-size:13px!important;padding:4px 10px!important;min-height:34px!important}
+.nxAv{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:var(--panel);border:1px solid var(--gold);color:var(--gold)}
+.nxAv.sm{width:32px;height:32px;font-size:12px}
+/* top customer card */
+#cuLine.nxTop h3.nxTopH{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#cuLine.nxTop .nxWho{font-size:14px;font-weight:600;color:var(--mute)}
+#cuLine.nxTop .nxGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 12px;margin-top:10px;align-items:end}
+#cuLine.nxTop .nxGrid .fld{margin:0;min-width:0}
+#cuLine.nxTop .nxGrid select{max-width:none!important;width:100%}
+#cuLine.nxTop>div:first-of-type select{display:none}
+#bsAsg.nxAsg{display:block;margin:0;padding:0;border:0;background:none;box-shadow:none}
+#bsAsg.nxAsg .fld{min-width:0;margin:0}#bsAsg.nxAsg>.note{display:block;font-size:12px;margin-top:3px}
+/* composer */
+.nxTypes{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.nxT{min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;cursor:pointer}
+.nxT.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+.ntnew.nxNew{grid-template-columns:170px minmax(0,1fr)}
+.ntnew.nxNew .nxHideT{display:none}
+.ntnew.nxNew textarea{min-height:84px;resize:vertical;font-size:15px;line-height:1.45}
+.nxHint{margin-left:10px;font-size:12px}
+.nxQw{margin:16px 0 0}.nxQw input{width:100%;max-width:420px}
+.nxNotes #ntChips{margin-top:10px!important}
+/* timeline */
+.nxMon{margin-top:14px}
+.nxMonH{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--mute);padding:0 0 4px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ntn.nxN{display:flex;gap:10px;border-left:0;padding:10px 0;margin:0;border-bottom:1px solid var(--line)}
+.ntn.nxN:last-child{border-bottom:0}
+.nxIc{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--panel);border:1px solid var(--line)}
+.ntn.nxN.t-Call .nxIc,.ntn.nxN.t-Email .nxIc,.ntn.nxN.t-Meeting .nxIc{border-color:var(--gold)}
+.ntn.nxN.t-Change .nxIc{border-color:var(--red)}.ntn.nxN.t-Followup .nxIc{border-color:#1e8e3e}
+.nxBd{flex:1;min-width:0}
+.ntn.nxN .ntnh .nxSm{opacity:.75}.ntn.nxN:hover .ntnh .nxSm{opacity:1}
+.ntn.nxN .ntnt{font-size:15px;line-height:1.45}
+.nxClamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.nxMore{border:0;background:none;color:var(--gold);padding:2px 0;min-height:28px;font-weight:700;cursor:pointer}
+.nxEmpty{border:1px dashed var(--line);border-radius:10px;padding:14px;margin-top:12px;color:var(--mute);line-height:1.5}
+/* follow-up */
+.nxFol .nxQuick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.nxFol.nxLate{border-color:var(--red)!important;box-shadow:inset 4px 0 0 var(--red)}
+/* contacts */
+.ntc.nxC{justify-content:flex-start;gap:10px;padding:10px 0}
+.nxCI{flex:1;min-width:0;overflow-wrap:anywhere}
+.nxCA{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.nxOnP{font-size:11px;padding:1px 7px;border-radius:8px;background:var(--gold);color:#111;font-weight:700}
+/* layout */
+@media(max-width:1000px){
+ body.nxNotesOn .ntg.nxG{display:flex;flex-direction:column;gap:0}
+ body.nxNotesOn .ntg.nxG>div{display:contents}
+ body.nxNotesOn .ntg.nxG .nxFol{order:1}body.nxNotesOn .ntg.nxG .nxNotes{order:2}body.nxNotesOn .ntg.nxG .nxCts{order:3}body.nxNotesOn .ntg.nxG .nxAdd{order:4}body.nxNotesOn .ntg.nxG .nxJob{order:5}
+ body.nxNotesOn .ntg.nxG .nxFol.nxNone .g2{display:none}
+ body.nxNotesOn .ntg.nxG .nxFol.nxNone>p.note{display:none}
+}
+@media(max-width:760px){
+ .ntnew.nxNew{grid-template-columns:1fr}
+ .ntnew.nxNew .fld:has(#ntDate){max-width:200px}
+ .nxTypes{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ .nxTypes::-webkit-scrollbar{display:none}.nxT{flex:0 0 auto}
+ .nxHint{display:none}
+ [data-nt=nadd]{width:100%}
+ .nxAct span{display:none}.nxAct{padding:0 12px;min-height:40px;font-size:16px}
+ #cuLine.nxTop .nxGrid{grid-template-columns:1fr}
+ .ntn.nxN .nxIc{width:28px;height:28px;font-size:13px}
+}
+
+/* ---- Customers list ---- */
+#cuBody.cxOn #cuQ{max-width:340px!important;flex:1 1 220px}
+.cxBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:0 0 10px}
+.cxChips{display:flex;flex-wrap:wrap;gap:6px}
+.cxSortL{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.cxSortL select{min-height:36px;width:auto}
+.cxAv{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.cxAv.t-gc{border-color:var(--gold);color:var(--gold)}.cxAv.t-owner{border-color:#6aa9ff;color:#6aa9ff}.cxAv.t-pm{border-color:#1e8e3e;color:#3fae5a}
+.cxAv.big{width:52px;height:52px;font-size:18px}
+#cuBody.cxOn tr.curow td.cxN{position:relative;padding-left:52px!important}
+#cuBody.cxOn td.cxN>.cxAv{position:absolute;left:8px;top:50%;transform:translateY(-50%)}
+#cuBody.cxOn .cxQ{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+#cuBody.cxOn .cxQ .nxAct{min-height:28px;padding:0 7px;font-size:12px}
+#cuBody.cxOn tr.curow{cursor:pointer}#cuBody.cxOn tr.curow:hover td{background:var(--panel)}
+#cuBody.cxOn tr.curow td.cxZ{color:var(--mute)}
+/* customer page */
+.cxBack{margin-bottom:8px}
+.cxHero{padding:16px 18px}
+.cxHT{display:flex;gap:12px;align-items:center}
+.cxHN h2{margin:0!important;line-height:1.1}
+.cxHM{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}
+.cxTag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;border:1px solid var(--line)}.cxTag.t-gc{border-color:var(--gold);color:var(--gold)}
+.cxAddr{margin-top:8px}
+.cxMain{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.cxMain>div{flex:1;min-width:160px}
+.cxBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cxBtns:empty{display:none}
+.cxStats{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cxStats .st{min-width:0}
+.cxP,.cxRN{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.cxP:first-of-type,.cxRN:first-of-type{border-top:0}
+.cxPI,.cxRB{flex:1;min-width:0;overflow-wrap:anywhere}
+.cxRT{margin-top:2px;white-space:pre-wrap;font-size:14px}
+@media(max-width:760px){
+ .cxBar{flex-direction:column;align-items:stretch}
+ .cxChips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.cxChips::-webkit-scrollbar{display:none}.cxChips .dchip{flex:0 0 auto}
+ #cuBody.cxOn #cuQ{max-width:none!important;width:100%}
+ #cuBody.cxOn table.cut,#cuBody.cxOn table.cut tbody{display:block;width:100%;min-width:0!important}
+ #cuBody.cxOn table.cut td:first-child{min-width:0}
+ #cuBody.cxOn table.cut tr:first-child{display:none}
+ #cuBody.cxOn table.cut tr{display:flex;flex-wrap:wrap;gap:2px 14px;padding:10px 4px;border-bottom:1px solid var(--line)}
+ #cuBody.cxOn table.cut tr[hidden]{display:none}
+ #cuBody.cxOn table.cut td{display:block;border:0;padding:0!important;text-align:left!important;font-size:13px}
+ #cuBody.cxOn table.cut td.cxN{flex:1 1 100%;font-size:15px}
+ #cuBody.cxOn table.cut tr.curow td.cxN{padding-left:46px!important;min-height:38px}
+ #cuBody.cxOn table.cut td.cxN>.cxAv{left:0}
+ #cuBody.cxOn table.cut td[data-l]:not(.cxN)::before{content:attr(data-l) " ";color:var(--mute);font-size:12px}
+ #cuBody.cxOn table.cut td.cxZ{display:none}
+ #cuBody.cxOn table.cut tr.curow td:not(.cxN){padding-left:0!important}
+ #cuBody.cxOn table.cut tr.curow{padding-left:50px}
+ #cuBody.cxOn table.cut tr.curow td.cxN{margin-left:-46px}
+ #cuBody.cxOn table.cut td.cxType::before{content:none!important}
+ #cuBody.cxOn tr.curow .linkb{text-align:left}
+ #cuBody.cxOn table.cut td:last-child:has(button[data-cuun]){margin-left:auto}
+ #cuBody.cxOn .cxQ{position:absolute;right:0;top:0}
+ #cuBody.cxOn .cxQ .nxAct{min-height:36px;padding:0 10px;font-size:15px}
+ #cuBody.cxOn td.cxN:has(.cxQ){padding-right:96px!important}
+ .cxHero{padding:14px}
+ .cxStats{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cxStats .st{padding:8px!important}.cxStats .st span{font-size:11px}.cxStats .st b{font-size:16px!important}
+ .cxP,.cxRN{flex-wrap:wrap}.cxP .nxActs{flex-basis:100%;padding-left:42px}
+ .cxBtns button{flex:1 1 auto}
+ #cuBody.cxOn .finT{overflow:visible}
+}
+@media(min-width:761px){#cuBody.cxOn .cxQ{display:none}}
+.nxNB{display:inline-flex;gap:4px;white-space:nowrap}
+body.nxNotesOn .ntg.nxG .card{align-self:stretch;max-width:none;box-sizing:border-box}
+@media(max-width:1000px){body.nxNotesOn .ntg.nxG .card{width:100%}}
+
 #scB{margin-bottom:8px}
 #scB .sbTop{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:2px 0 8px}
 #scB .sbTop button,#scB .sbHand button,#scB .scOld button{min-height:32px;padding:2px 10px}
@@ -6026,6 +6196,197 @@ renderProposal=(f=>function(){const r=f.apply(this,arguments);try{sbUI()}catch(e
 document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#prGen');if(!g||!P)return;e.preventDefault();e.stopImmediatePropagation();const pr=ensureProp();
  const go=()=>{pr.sb=sbBuild(pr.type);pr.sbHand=0;sbSync(pr);const b=$('scB');if(b)b.dataset.h='';sbUI();try{scBlankUI()}catch(e){}toast('Scope rebuilt from your '+(SCOPE_TPL_NAME[pr.sb.t]||'')+' template')};
  if(pr.scope&&(pr.sbHand||!pr.sb||pr.scope!==sbText(sbBuild(pr.type))))dialog('Rebuild scope?','<p style="margin:0">Start the scope over from your template and this job? Checkbox changes and edits on this proposal will be lost.</p>',go,'Rebuild');else go()},true);
+
+// ---- v2.55.0 Notes tab and Customers page, cleaner on PC and phone (Joe, Dec 30 2026: "Can you make the Notes interface page better?
+// Focus on it for a bit and improve. Both PC and Phone" ... "And the customer page too").
+// Layout only: every id, data-nt action and saved field stays the same. The old flat layout (tests without trg-flowreal) is left alone.
+const NX_IC={'Note':'📝','Call':'📞','Email':'✉️','Meeting':'🤝','Site visit':'📍','Change':'⚠️','Follow-up':'⏰'};
+const NX_PH={'Note':'What happened? e.g. Sent the revised number, they want an R-30 option…','Call':'Who did you talk to, and what was said?','Email':'What was sent or received?','Meeting':'Who was there, what was decided?','Site visit':'What did you see on the roof?','Change':'What changed on the job or the bid?','Follow-up':'What was followed up, and what is next?'};
+let nxQ='',nxOpen={};
+function nxOn(){try{return !(typeof flowTestFlat==='function'&&flowTestFlat())}catch(e){return true}}
+function nxIni(n){const w=String(n||'?').trim().split(/\s+/).filter(Boolean);return esc(((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase())}
+function nxAgo(d){const n=daysTo(d);if(n===null||isNaN(n))return'';if(n===0)return'today';if(n===-1)return'yesterday';if(n===1)return'tomorrow';if(n<0){const a=-n;return a<14?a+' days ago':a<60?Math.round(a/7)+' weeks ago':Math.round(a/30)+' months ago'}return'in '+n+' days'}
+function nxAddDays(n){const t=new Date();t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+function nxLinks(ph,em,cls){const t=ntTel(ph);return(t?`<a class="nxAct" href="tel:${esc(t)}" title="Call ${esc(ph)}">📞<span>Call</span></a><a class="nxAct" href="sms:${esc(t)}" title="Text ${esc(ph)}">💬<span>Text</span></a>`:'')+(em?`<a class="nxAct" href="mailto:${esc(em)}" title="Email ${esc(em)}">✉️<span>Email</span></a>`:'')}
+function nxMonth(d){if(!d)return'No date';const x=new Date(d+'T12:00:00');return isNaN(x)?'No date':x.toLocaleDateString(undefined,{month:'long',year:'numeric'})}
+
+// ---------- Notes tab ----------
+function nxCust(){try{return P&&P.custId?cuList().find(x=>x.id===P.custId):null}catch(e){return null}}
+function nxBidPerson(){if(!P)return null;const c=nxCust(),pr=P.prop||{};const L=c?cuPeople(c):[];let x=P.custPerson&&L.find(y=>y.id===P.custPerson);
+ if(!x&&pr.attn)x=L.find(y=>cuN(y.name)===cuN(pr.attn))||(P.contacts||[]).find(y=>cuN(y.name||'')===cuN(pr.attn));if(!x&&L.length)x=L[0];return x||null}
+function nxTop(){const el=$('cuLine');if(!el||!P||!nxOn())return;el.classList.add('nxTop');
+ const h=el.querySelector('h3');const x=nxBidPerson();
+ if(h){h.classList.add('nxTopH');h.innerHTML=`<span>Customer</span><span style="flex:1"></span>${x&&(x.phone||x.email)?`<span class="nxWho">${esc(x.name||'')}</span><span class="nxActs">${nxLinks(x.phone,x.email)}</span>`:''}`}
+ // the pickers and the estimator go in one tidy grid
+ let g=el.querySelector('.nxGrid');if(!g){g=document.createElement('div');g.className='nxGrid';el.appendChild(g)}
+ const lab=(t,sel)=>{if(!sel)return null;let l=sel.closest('label');if(l&&l.parentNode!==g){l.classList.add('fld');g.appendChild(l);return l}if(!l){l=document.createElement('label');l.className='fld';l.textContent=t;sel.before(l);l.appendChild(sel);g.appendChild(l)}return l};
+ lab('Customer',$('cuPick'));lab('Building owner (if not the customer)',$('cuPickO'));
+ const cp=$('cpPick');if(cp){const l=cp.closest('label');if(l){l.style.marginTop='0';g.appendChild(l)}const r=el.querySelector('.cpPick');if(r&&!r.children.length)r.remove()}
+ const a=$('bsAsg');if(a){a.classList.remove('card');a.classList.add('nxAsg');g.appendChild(a)}}
+cuNoteLine=(f=>function(){const a=$('bsAsg'),el=$('cuLine');if(a&&el&&el.contains(a))el.after(a);const r=f.apply(this,arguments);try{nxTop()}catch(e){console.warn('notes top',e)}return r})(cuNoteLine);
+bsAsgRow=(f=>function(){const r=f.apply(this,arguments);try{const a=$('bsAsg'),el=$('cuLine');if(a&&el&&nxOn()&&!el.contains(a))nxTop();else if(a&&!el&&nxOn()){const t=$('ntTitle');const ad=t&&t.parentNode.querySelector('.addrRow');(ad||t)&&(ad||t).after(a)}}catch(e){}return r})(bsAsgRow);
+
+function nxComposer(){const nw=document.querySelector('#ntBody .ntnew');if(!nw)return;const card=nw.closest('.card');card.classList.add('nxNotes');
+ const ty=$('ntType');let ch=$('nxTypes');if(!ch){ch=document.createElement('div');ch.id='nxTypes';ch.className='nxTypes';ch.setAttribute('role','radiogroup');ch.setAttribute('aria-label','Kind of note');nw.before(ch);
+  ch.addEventListener('click',e=>{const b=e.target.closest('[data-nxt]');if(!b)return;ty.value=b.dataset.nxt;nxTypeSync();$('ntText').focus()})}
+ ch.innerHTML=NTYPES.map(t=>`<button type="button" role="radio" data-nxt="${esc(t)}" aria-checked="${ty.value===t}" class="nxT${ty.value===t?' on':''}">${NX_IC[t]||''} ${esc(t)}</button>`).join('');
+ nw.classList.add('nxNew');const tl=ty.closest('label');if(tl)tl.classList.add('nxHideT');
+ const tx=$('ntText');if(!tx.dataset.nx){tx.dataset.nx=1;tx.rows=3;const fit=()=>{tx.style.height='auto';tx.style.height=Math.min(320,Math.max(84,tx.scrollHeight+2))+'px'};tx.addEventListener('input',fit);
+  const sv=document.querySelector('[data-nt=nadd]');if(sv){sv.textContent='Save note';const hint=document.createElement('span');hint.className='note nxHint';hint.textContent='Ctrl+Enter saves';sv.after(hint)}}
+ nxTypeSync()}
+function nxTypeSync(){const ty=$('ntType');if(!ty)return;document.querySelectorAll('#nxTypes [data-nxt]').forEach(b=>{const on=b.dataset.nxt===ty.value;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});const tx=$('ntText');if(tx)tx.placeholder=NX_PH[ty.value]||NX_PH.Note}
+
+function nxLog(){const log=$('ntLog');if(!log||!P)return;const all=(P.notes||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.ts||0)-(a.ts||0));
+ let q=$('nxQ');const chips=$('ntChips');
+ if(all.length>=4){if(!q){const w=document.createElement('div');w.className='nxQw';w.innerHTML='<input id="nxQ" type="search" placeholder="Search notes" aria-label="Search notes">';chips.before(w);q=$('nxQ');q.value=nxQ;q.addEventListener('input',()=>{nxQ=q.value;nxLog()})}}
+ else if(q){q.parentNode.remove();nxQ=''}
+ const w=gsN(nxQ).split(/\s+/).filter(Boolean);
+ const rows=all.filter(n=>(ntFilter==='All'||n.type===ntFilter)&&(!w.length||w.every(t=>gsN([n.text,n.type,n.by,ntDate(n.date)].join(' ')).includes(t))));
+ if(!rows.length){log.innerHTML=`<div class="nxEmpty">${all.length?(w.length?'No notes match “'+esc(nxQ)+'”.':'No notes of this kind.'):'<b>No notes yet.</b><br>Log calls, emails, site visits, bid follow-ups and changes here. Everyone on the team sees them.'}</div>`;return}
+ let cur='',h='';for(const n of rows){const m=nxMonth(n.date);if(m!==cur){if(cur)h+='</div>';cur=m;h+=`<div class="nxMon"><div class="nxMonH">${esc(m)}</div>`}
+  const t=n.type||'Note',long=String(n.text||'').length>420||String(n.text||'').split('\n').length>7,open=nxOpen[n.id];
+  h+=`<div class="ntn nxN t-${esc(t.replace(/\W/g,''))}" data-id="${esc(n.id)}"><div class="nxIc" aria-hidden="true">${NX_IC[t]||'📝'}</div><div class="nxBd"><div class="ntnh"><span class="ntty">${esc(t)}</span><b>${esc(ntDate(n.date))}</b><span class="note">${esc(nxAgo(n.date))}${n.by?' · '+esc(n.by):''}</span><span style="flex:1"></span><span class="nxNB"><button data-nt="nedit" class="nxSm" title="Edit note">Edit</button><button data-nt="ndel" class="dcdel nxSm" title="Delete note" aria-label="Delete note">✕</button></span></div><div class="ntnt${long&&!open?' nxClamp':''}">${esc(n.text||'')}</div>${long?`<button class="nxMore" data-nxmore="${esc(n.id)}">${open?'Show less':'Show more'}</button>`:''}</div></div>`}
+ log.innerHTML=h+'</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nxmore]');if(!b)return;nxOpen[b.dataset.nxmore]=!nxOpen[b.dataset.nxmore];nxLog()});
+
+function nxFollow(){const inp=document.querySelector('#ntBody [data-nf="follow.next"]');if(!inp||!P)return;const card=inp.closest('.card');card.classList.add('nxFol');
+ const fd=daysTo(P.follow&&P.follow.next);card.classList.toggle('nxLate',!!(P.follow&&P.follow.next)&&fd!==null&&fd<0);card.classList.toggle('nxNone',!(P.follow&&P.follow.next));
+ let q=card.querySelector('.nxQuick');if(!q){q=document.createElement('div');q.className='nxQuick';const g=card.querySelector('.g2');g.after(q);
+  q.addEventListener('click',e=>{const b=e.target.closest('[data-nxf]');if(!b||!P)return;ntEns();const v=b.dataset.nxf;if(v==='clear'){P.follow={next:'',what:''};changed();renderNotes();try{renderDue()}catch(x){}return}
+   const d=nxAddDays(+v);ntSet('follow.next',d);try{renderDue()}catch(x){}toast('Follow-up set for '+ntDate(d))})}
+ q.innerHTML=`<span class="note">Set for:</span>${[['1','Tomorrow'],['3','3 days'],['7','1 week'],['14','2 weeks'],['30','1 month']].map(([d,t])=>`<button type="button" data-nxf="${d}" class="nxSm">${t}</button>`).join('')}${P.follow&&P.follow.next?'<button type="button" data-nxf="clear" class="nxSm">Clear</button>':''}`;
+ const dn=card.querySelector('[data-nt=fdone]');if(dn)dn.hidden=!(P.follow&&(P.follow.next||P.follow.what));}
+
+function nxContacts(){const box=$('ntContacts');if(!box||!P)return;const card=box.closest('.card');card.classList.add('nxCts');const pr=P.prop||{},c=nxCust(),known=c?cuPeople(c).map(x=>cuN(x.name)):[];
+ if(!(P.contacts||[]).length){box.innerHTML=`<p class="note" style="margin:4px 0">No contacts on this job yet.${c?' Pick one under “Contact for this bid” above, or add one.':''}</p>`;return}
+ box.innerHTML=P.contacts.map((x,i)=>{const onP=pr.attn&&cuN(pr.attn)===cuN(x.name||''),save=c&&x.name&&!known.includes(cuN(x.name));
+  return`<div class="ntc nxC" data-i="${i}"><div class="nxAv" aria-hidden="true">${nxIni(x.name)}</div><div class="nxCI"><div><b>${esc(x.name||'(no name)')}</b>${onP?' <span class="nxOnP">On proposal</span>':''}</div>${x.role||x.company?`<div class="note">${esc([x.role,x.company].filter(Boolean).join(' · '))}</div>`:''}${x.phone||x.email?`<div class="note nxCV">${esc([x.phone,x.email].filter(Boolean).join(' · '))}</div>`:''}
+  <div class="nxCA">${nxLinks(x.phone,x.email)}${onP?'':'<button data-nt="cprop" class="nxSm" title="Put this person on the proposal as Attention">Use on proposal</button>'}${save?`<button data-nxsave="${i}" class="nxSm" title="Add to ${esc(c.name)}'s contacts on the Customers page">Save to ${esc(c.name)}</button>`:''}<button data-nt="cedit" class="nxSm">Edit</button><button data-nt="cdel" class="dcdel nxSm" title="Remove from this job" aria-label="Remove contact">✕</button></div></div></div>`}).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nxsave]');if(!b||!P)return;const x=(P.contacts||[])[+b.dataset.nxsave],c=nxCust();if(!x||!c)return;
+ if(!Array.isArray(c.people))c.people=[];if(!cuPeople(c).some(y=>cuN(y.name)===cuN(x.name))){if(!c.contact&&!c.phone&&!c.email){c.contact=x.name;c.title=x.role||'';c.phone=x.phone||'';c.email=x.email||''}else c.people.push({id:uid(),name:x.name,title:x.role||'',phone:x.phone||'',email:x.email||''});cuSave()}
+ toast(x.name+' saved to '+c.name);renderNotes()});
+
+function nxLayout(){const g=document.querySelector('#ntBody .ntg');if(!g)return;g.classList.add('nxG');
+ const tag=(sel,cls)=>{const el=document.querySelector(sel);const cd=el&&el.closest('.card');if(cd)cd.classList.add(cls)};
+ tag('#ntAdd','nxAdd');tag('#ntBody .ntJobDet [data-nf]','nxJob');const jd=document.querySelector('#ntBody [data-nf="ci.src"]');if(jd)jd.closest('.card').classList.add('nxJob');
+ // right column order on PC: follow-up, contacts, job details
+ const fol=g.querySelector('.nxFol'),cts=g.querySelector('.nxCts'),job=g.querySelector('.nxJob');if(fol&&cts&&fol.nextElementSibling!==cts)fol.after(cts);if(cts&&job&&cts.nextElementSibling!==job)cts.after(job)}
+renderNotes=(f=>function(){const r=f.apply(this,arguments);try{if(P&&nxOn()&&$('ntBody')&&!$('ntBody').hidden){document.body.classList.add('nxNotesOn');nxLayout();nxComposer();nxLog();nxFollow();nxContacts();nxTop()}}catch(e){console.error('notes layout',e)}return r})(renderNotes);
+
+// ---------- Customers list ----------
+let cxType='all',cxSort='act',cxBids=false;
+function cxList(){const el=$('cuBody');if(!el||cuSel||!nxOn())return;const tb=el.querySelector('table.cut');if(!tb)return;el.classList.add('cxOn');
+ const L=cuList(),rows=[...tb.querySelectorAll('tr.curow')],D=(()=>{try{return finData()}catch(e){return null}})();
+ const st={};for(const tr of rows){const c=L.find(x=>x.id===tr.dataset.cuid);if(c)try{st[c.id]={c,s:cuStats(c,D)}}catch(e){st[c.id]={c,s:{n:0}}}}
+ const cnt={all:rows.length};for(const k of Object.keys(CUT))cnt[k]=Object.values(st).filter(x=>x.c.type===k).length;
+ const A=cuAR(),M=cuMoney();
+ // the bar: type chips, with-bids toggle, sort
+ let bar=$('cxBar');if(!bar){bar=document.createElement('div');bar.id='cxBar';bar.className='cxBar';tb.closest('.card').before(bar);
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-cxt]');if(b){cxType=b.dataset.cxt;cxList();return}if(e.target.closest('#cxBids')){cxBids=!cxBids;cxList()}});
+  bar.addEventListener('change',e=>{if(e.target.id==='cxSort'){cxSort=e.target.value;cxList()}})}
+ const withB=Object.values(st).filter(x=>x.s.n>0).length;
+ bar.innerHTML=`<div class="cxChips">${[['all','All'],['gc','GCs'],['owner','Owners'],['pm','Property mgrs'],['other','Other']].filter(([k])=>k==='all'||cnt[k]).map(([k,t])=>`<button type="button" class="dchip${cxType===k?' on':''}" data-cxt="${k}">${t}<b>${cnt[k]}</b></button>`).join('')}<button type="button" id="cxBids" class="dchip${cxBids?' on':''}" aria-pressed="${cxBids}">With bids<b>${withB}</b></button></div>
+ <label class="cxSortL">Sort<select id="cxSort"><option value="act"${cxSort==='act'?' selected':''}>Most activity</option><option value="name"${cxSort==='name'?' selected':''}>Name A–Z</option><option value="bids"${cxSort==='bids'?' selected':''}>Most bids</option>${M?`<option value="won"${cxSort==='won'?' selected':''}>Won contracts</option>`:''}${A?`<option value="ar"${cxSort==='ar'?' selected':''}>Open A/R</option>`:''}</select></label>`;
+ // header labels for the phone cards
+ const hd=[...tb.querySelectorAll('tr:first-child th')].map(th=>th.textContent.trim());
+ const key={act:(a,b)=>0,name:(a,b)=>a.c.name.localeCompare(b.c.name),bids:(a,b)=>(b.s.n-a.s.n)||a.c.name.localeCompare(b.c.name),won:(a,b)=>((b.s.contract||0)-(a.s.contract||0))||a.c.name.localeCompare(b.c.name),ar:(a,b)=>((b.s.ar||0)-(a.s.ar||0))||a.c.name.localeCompare(b.c.name)}[cxSort]||((a,b)=>0);
+ const ord=rows.map((tr,i)=>({tr,i,...(st[tr.dataset.cuid]||{c:{name:''},s:{n:0}})})).sort((a,b)=>key(a,b)||a.i-b.i);
+ const body=rows[0]&&rows[0].parentNode;let shown=0;
+ for(const o of ord){const tr=o.tr,c=o.c;body.appendChild(tr);const vis=(cxType==='all'||c.type===cxType)&&(!cxBids||o.s.n>0);tr.hidden=!vis;if(vis)shown++;
+  [...tr.children].forEach((td,i)=>{if(i>0){td.dataset.l=hd[i]||'';td.classList.toggle('cxZ',/^[–-]?$|^0$/.test(td.textContent.trim()))}});
+  const td0=tr.children[0];if(td0&&!td0.querySelector('.cxAv')){td0.classList.add('cxN');td0.insertAdjacentHTML('afterbegin',`<span class="cxAv t-${esc(c.type||'other')}" aria-hidden="true">${nxIni(c.name)}</span>`);
+   const ph=ntTel(c.phone);if(ph||c.email)td0.insertAdjacentHTML('beforeend',`<span class="cxQ">${ph?`<a href="tel:${esc(ph)}" class="nxAct" title="Call ${esc(c.contact||c.name)}">📞</a>`:''}${c.email?`<a href="mailto:${esc(c.email)}" class="nxAct" title="Email ${esc(c.contact||c.name)}">✉️</a>`:''}</span>`)}
+  if(tr.children[1])tr.children[1].classList.add('cxType')}
+ tb.querySelectorAll('.cxQ a').forEach(a=>a.onclick=e=>e.stopPropagation());
+ let em=$('cxNone');if(!shown&&rows.length){if(!em){em=document.createElement('p');em.id='cxNone';em.className='note';tb.after(em)}em.textContent='No customers match this filter.'}else if(em)em.remove()}
+renderCust=(f=>function(){const r=f.apply(this,arguments);try{if(!cuSel)cxList();else cxDetail()}catch(e){console.error('customers layout',e)}return r})(renderCust);
+
+// ---------- Customer page ----------
+function cxDetail(){const el=$('cuBody'),c=cuList().find(x=>x.id===cuSel);if(!el||!c||!nxOn()||el.querySelector('.cxHero'))return;el.classList.add('cxOn');
+ const back=$('cuBack'),h2=el.querySelector('h2.finh'),meta=h2&&h2.nextElementSibling;if(!back||!h2)return;const bar=back.parentNode;
+ const hero=document.createElement('div');hero.className='card cxHero';const m=cuPeople(c)[0];
+ hero.innerHTML=`<div class="cxHT"><span class="cxAv big t-${esc(c.type||'other')}" aria-hidden="true">${nxIni(c.name)}</span><div class="cxHN"></div></div>
+  <div class="cxHM">${CUT[c.type]?`<span class="cxTag t-${esc(c.type)}">${esc(CUT[c.type])}</span>`:''}${(c.aka||[]).length?`<span class="note">Also: ${esc(c.aka.join(', '))}</span>`:''}</div>
+  ${c.addr?`<div class="cxAddr">📍 ${addrA(c.addr)}</div>`:''}
+  ${m&&(m.name||m.phone||m.email)?`<div class="cxMain"><span class="nxAv sm" aria-hidden="true">${nxIni(m.name||c.name)}</span><div><b>${esc(m.name||'Main contact')}</b>${m.title?` <span class="note">${esc(m.title)}</span>`:''}<div class="note">${esc([m.phone,m.email].filter(Boolean).join(' · '))}</div></div><span class="nxActs">${nxLinks(m.phone,m.email)}</span></div>`:''}
+  <div class="cxBtns"></div>`;
+ bar.after(hero);hero.querySelector('.cxHN').appendChild(h2);if(meta&&meta.tagName==='P')meta.remove();
+ const btns=hero.querySelector('.cxBtns');[...bar.children].forEach(b=>{if(b!==back&&b.tagName==='BUTTON')btns.appendChild(b)});bar.classList.add('cxBack');[...bar.children].forEach(x=>{if(x!==back)x.remove()});
+ // stats: drop empty tiles
+ const st=el.querySelector('.stats');if(st){st.classList.add('cxStats');st.querySelectorAll('.st').forEach(t=>{const v=(t.querySelector('b')||{}).textContent||'';if(/^[–-]$/.test(v.trim()))t.remove()})}
+ // labels for phone cards in tables
+ el.querySelectorAll('table.cut').forEach(tb=>{const hd=[...tb.querySelectorAll('tr:first-child th')].map(th=>th.textContent.trim());tb.querySelectorAll('tr').forEach((tr,ri)=>{if(!ri)return;[...tr.children].forEach((td,i)=>{if(i>0){td.dataset.l=hd[i]||'';td.classList.toggle('cxZ',/^[–-]?$/.test(td.textContent.trim()))}else td.classList.add('cxN')})})});
+ // contacts on their bids: show who isn't saved yet, with a save button, right under Contacts
+ const cards=[...el.querySelectorAll('.card')];const onb=cards.find(x=>(x.querySelector('h3')||{}).textContent==='Contacts on their bids');const ppl=$('cuPpl');
+ if(onb){const known=cuPeople(c).map(x=>cuN(x.name));const L=[];for(const p of Object.values(projects||{}))if(p&&cuRole(c,p))for(const x of p.contacts||[])if(x.name&&!known.includes(cuN(x.name))&&!L.some(y=>cuN(y.name)===cuN(x.name)))L.push({...x,job:p.name});
+  if(!L.length)onb.remove();else{onb.querySelector('h3').innerHTML=`On their bids, not saved here <span class="note" style="font-weight:400">${L.length}</span>`;onb.classList.add('cxOnb');
+   onb.querySelectorAll(':scope>div').forEach(d=>d.remove());onb.insertAdjacentHTML('beforeend',L.map((x,i)=>`<div class="cxP"><span class="nxAv sm" aria-hidden="true">${nxIni(x.name)}</span><div class="cxPI"><b>${esc(x.name)}</b>${x.role?` <span class="note">${esc(x.role)}</span>`:''}<div class="note">${esc([x.phone,x.email].filter(Boolean).join(' · '))}${x.job?' · on '+esc(x.job):''}</div></div><span class="nxActs">${nxLinks(x.phone,x.email)}<button class="nxSm" data-cxsave="${i}">Save to contacts</button></span></div>`).join(''));
+   onb.querySelectorAll('[data-cxsave]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.cxsave];if(!Array.isArray(c.people))c.people=[];if(!c.contact&&!c.phone&&!c.email){c.contact=x.name;c.title=x.role||'';c.phone=x.phone||'';c.email=x.email||''}else c.people.push({id:uid(),name:x.name,title:x.role||'',phone:x.phone||'',email:x.email||''});cuSave();toast(x.name+' saved to '+c.name);renderCust()});
+   if(ppl)ppl.after(onb)}}
+ // the customer's note moves up under the contacts
+ const nt=cards.find(x=>(x.querySelector('h3')||{}).textContent==='Notes');if(nt&&ppl){nt.classList.add('cxNote');(el.querySelector('.cxOnb')||ppl).after(nt)}
+ // recent notes across their jobs
+ const N=[];for(const p of Object.values(projects||{}))if(p&&cuRole(c,p))for(const n of p.notes||[])N.push({n,p});
+ N.sort((a,b)=>String(b.n.date||'').localeCompare(String(a.n.date||''))||(b.n.ts||0)-(a.n.ts||0));
+ if(N.length){const pc=cards.find(x=>x.querySelector('#cuLinkS'));const box=document.createElement('div');box.className='card cxRec';
+  box.innerHTML=`<h3>Recent notes on their jobs <span class="note" style="font-weight:400">${N.length}</span></h3>${N.slice(0,5).map(({n,p})=>`<div class="cxRN"><div class="nxIc" aria-hidden="true">${NX_IC[n.type]||'📝'}</div><div class="cxRB"><div><button class="linkb" data-cxnote="${esc(p.id)}"><b>${esc(p.name)}</b></button> <span class="note">${esc(n.type||'Note')} · ${esc(ntDate(n.date))}${n.by?' · '+esc(n.by):''}</span></div><div class="cxRT">${esc(String(n.text||'').slice(0,260))}${String(n.text||'').length>260?'…':''}</div></div></div>`).join('')}`;
+  (pc||el.lastElementChild).after(box);box.querySelectorAll('[data-cxnote]').forEach(b=>b.onclick=()=>{openProject(b.dataset.cxnote);setTimeout(()=>{try{setTab('notes')}catch(e){}},50)})}}
+
+// ---- v2.55.0 Project status in one place (Joe, Dec 30 2026: "The project status on a won project seems hard to navigate to/find.
+// Can we simplify this?" ... "Can the functionality of it be improved?").
+// A status chip sits next to the job name on every tab (PC job bar, phone header). Tapping it opens one sheet with the job's steps
+// (Not scheduled, Scheduled, In progress, Complete, plus On hold), start date, work days and crew, "all costs are in", and the bid result.
+// It writes the same fields as before: P.site.sched.st/start/days/lead, P.jcost.done (Job complete) and P.status.
+const FX_JOB=['Not scheduled','Scheduled','In progress','Complete'],FX_BID=['Bidding','Submitted','Won','Lost'];
+function fxSched(p){try{return ensureSite(p).sched}catch(e){return{}}}
+function fxJobSt(p){const s=fxSched(p),j=p.jcost||{};if(j.done||s.st==='Complete')return'Complete';return s.st||(s.start?'Scheduled':'Not scheduled')}
+function fxLabel(p){const g=flowStage(p);if(g==='won')return{t:fxJobSt(p),k:'won'};if(g==='bid')return{t:p.status||'Bidding',k:'bid'};return null}
+function fxCls(t){return'fx-'+String(t).toLowerCase().replace(/\W+/g,'')}
+function fxHint(p){if(flowStage(p)!=='won')return null;const s=fxSched(p),t0=todayStr(),st=fxJobSt(p);let end='';try{end=schDates(p).end||''}catch(e){}
+ const logs=(ensureSite(p).logs||[]).filter(l=>l.date&&l.date<=t0).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ if(st==='Complete'&&!(p.jcost||{}).done)return{t:'The crew is done. Tick “All costs are in” once the last bills are entered, so commission and profit become final.'};
+ if(st!=='Complete'&&s.st!=='On hold'&&end&&end<t0)return{t:`The schedule ended ${ntDate(end)}. Is the job finished?`,b:[['Complete','Yes, it’s complete'],['In progress','Still working']]};
+ if((st==='Not scheduled'||st==='Scheduled')&&logs.length)return{t:`A crew log was entered for ${ntDate(logs[0].date)}.`,b:[['In progress','Mark In progress']]};
+ if(st==='Scheduled'&&s.start&&s.start<=t0)return{t:`The start date (${ntDate(s.start)}) has arrived.`,b:[['In progress','Mark In progress']]};
+ if(st==='Not scheduled')return{t:'Set a start date to put this job on the crew calendar.'};return null}
+function fxSave(){changed();try{renderAll()}catch(e){}try{flowSync()}catch(e){}fxChips();if(!$('dlg').hidden&&$('fxS'))fxBody()}
+function fxSetJob(v){if(!P)return;const s=fxSched(P),j=ensureJob();if(v==='On hold'){s.st=s.st==='On hold'?(s.start?'Scheduled':'Not scheduled'):'On hold'}else{s.st=v;if(v!=='Complete'&&j.done)j.done=false}
+ fxSave();toast('Job status: '+fxJobSt(P)+(s.st==='On hold'?' (on hold)':''))}
+function fxBody(){const el=$('fxS');if(!el||!P)return;const g=flowStage(P),s=fxSched(P),j=ensureJob(),st=fxJobSt(P),h=fxHint(P),hold=s.st==='On hold';let sd={};try{sd=schDates(P)}catch(e){}
+ const bid=`<div class="fxSec"><div class="fxL">Bid result</div><div class="fxSeg" role="radiogroup" aria-label="Bid result">${FX_BID.map(x=>`<button type="button" role="radio" aria-checked="${(P.status||'Bidding')===x}" data-fxb="${x}" class="${(P.status||'Bidding')===x?'on ':''}${fxCls(x)}">${x}</button>`).join('')}</div></div>`;
+ if(g!=='won'){el.innerHTML=bid+`<p class="note" style="margin:8px 0 0">${g==='bid'?'Mark it Won when you get the job: the job steps (schedule, in progress, complete) show up here then.':'This job has its own status on its main tab.'}</p>`;return}
+ const idx=FX_JOB.indexOf(st);
+ el.innerHTML=`${h?`<div class="fxHint">${esc(h.t)}${h.b?`<div class="fxHB">${h.b.map(([v,t])=>`<button type="button" class="pri" data-fxj="${v}">${esc(t)}</button>`).join('')}</div>`:''}</div>`:''}
+ <div class="fxSec"><div class="fxL">Job</div><div class="fxSteps${hold?' hold':''}">${FX_JOB.map((x,i)=>`<button type="button" data-fxj="${x}" class="fxStep${i<idx?' past':''}${i===idx?' on':''}" aria-pressed="${i===idx}"><span class="fxDot">${i<idx||(i===idx&&x==='Complete')?'✓':i+1}</span><span>${x}</span></button>`).join('')}</div>
+  <button type="button" data-fxj="On hold" class="fxHold${hold?' on':''}" aria-pressed="${hold}">${hold?'⏸ On hold (tap to resume)':'⏸ Put on hold'}</button></div>
+ <div class="fxSec fxG"><label class="fld">Start date<input type="date" id="fxStart" value="${esc(s.start||'')}"></label><label class="fld">Work days<input type="number" min="0" step="1" id="fxDays" value="${+s.days>0?esc(s.days):''}" placeholder="${(()=>{try{return siteDays(P)||''}catch(e){return''}})()} (estimate)"></label><label class="fld">Crew / foreman<input id="fxLead" value="${esc(s.lead||'')}" placeholder="e.g. Crew 1 – Mike"></label></div>
+ ${s.start&&sd.end?`<p class="note" style="margin:-2px 0 8px">${esc(ntDate(s.start))} → ${esc(ntDate(sd.end))}</p>`:''}
+ <label class="fxDone"><input type="checkbox" id="fxDone"${j.done?' checked':''}${P.past&&pcClosed(P)?' disabled':''}> <span><b>All costs are in</b> (Job complete)<br><span class="note">Makes profit and commission final. Ticking it also marks the job Complete.</span></span></label>
+ <details class="fxBid"><summary>Bid result: <b>${esc(P.status||'Bidding')}</b></summary>${bid}</details>
+ <div class="fxLinks"><button type="button" data-fxgo="site">Jobsite: schedule and crew logs ›</button><button type="button" data-fxgo="job">Job &amp; changes ›</button></div>`;
+ const sv=(k,v)=>{s[k]=v;if(k==='start'&&v&&(!s.st||s.st==='Not scheduled'))s.st='Scheduled';fxSave()};
+ $('fxStart').onchange=e=>sv('start',e.target.value);$('fxDays').onchange=e=>sv('days',e.target.value===''?'':+e.target.value);$('fxLead').onchange=e=>sv('lead',e.target.value.trim());
+ $('fxDone').onchange=e=>{j.done=e.target.checked;if(j.done)s.st='Complete';fxSave();toast(j.done?'Job complete: costs are final':'Job reopened for costs')}}
+function fxOpen(){if(!P)return;dialog('Project status — '+(P.name||''),'<div id="fxS"></div>',()=>{},'Done');const d=$('dlg');d.classList.add('fxDlg');fxBody();setTimeout(()=>{try{$('dlgOk').focus()}catch(e){}},60);
+ const off=new MutationObserver(()=>{if(d.hidden){d.classList.remove('fxDlg');off.disconnect()}});off.observe(d,{attributes:true,attributeFilter:['hidden']})}
+document.addEventListener('click',e=>{const t=e.target;
+ const o=t.closest('[data-fxopen]');if(o){e.preventDefault();e.stopPropagation();const id=o.dataset.fxopen;if(id&&(!P||P.id!==id)){Promise.resolve(openProject(id)).then(()=>setTimeout(fxOpen,150))}else fxOpen();return}
+ if(!t.closest('#fxS'))return;const a=t.closest('[data-fxj]');if(a){fxSetJob(a.dataset.fxj);return}
+ const b=t.closest('[data-fxb]');if(b&&P){P.status=b.dataset.fxb;fxSave();toast('Bid marked '+P.status);return}
+ const go=t.closest('[data-fxgo]');if(go){$('dlg').hidden=true;setTab(go.dataset.fxgo);return}},true);
+function fxChips(){const p=typeof P!=='undefined'?P:null,L=p&&fxLabel(p);
+ const put=(host,id,after)=>{let c=$(id);if(!host)return;if(!L){if(c)c.remove();return}if(!c){c=document.createElement('button');c.type='button';c.id=id;c.className='fxChip';c.dataset.fxopen='';after?host.after(c):host.appendChild(c)}
+  const hold=L.k==='won'&&fxSched(p).st==='On hold';c.className='fxChip '+fxCls(hold?'On hold':L.t);c.innerHTML=`<span class="fxD"></span>${esc(hold?'On hold':L.t)} <span class="fxCar">▾</span>`;c.title='Project status: tap to change';c.setAttribute('aria-label','Project status: '+(hold?'On hold':L.t)+'. Change')};
+ const nm=document.querySelector('#flowJob .fname');if(nm){put(nm,'fxChipD',true);const sm=nm.querySelector('small');if(sm)sm.hidden=!!L}
+ put($('curName'),'fxChipM',true);
+ const jb=$('jbStatus');if(jb&&p&&flowStage(p)==='won'){jb.dataset.fxopen='';jb.classList.add('fxJb');jb.title='Project status: tap to change';jb.textContent='Won · '+(fxSched(p).st==='On hold'?'On hold':fxJobSt(p))+' ▾'}}
+if(typeof flowSync==='function')flowSync=(f=>function(){const r=f.apply(this,arguments);try{fxChips()}catch(e){}return r})(flowSync);
+renderAll=(f=>function(){const r=f.apply(this,arguments);try{fxChips()}catch(e){}return r})(renderAll);
+renderJob=(f=>function(){const r=f.apply(this,arguments);try{fxChips()}catch(e){}return r})(renderJob);
+// Bids page "Approved work": each job gets its status button, and the "set the Jobsite status" line becomes one tap
+renderTrk=(f=>function(){const r=f.apply(this,arguments);try{document.querySelectorAll('#trkBox .trkR').forEach(row=>{const p=projects[row.dataset.tp];if(!p||flowStage(p)!=='won'||row.querySelector('.fxChip'))return;
+ const hold=fxSched(p).st==='On hold',t=hold?'On hold':fxJobSt(p);const n=row.querySelector('.trkN');if(n)n.insertAdjacentHTML('beforeend',`<button type="button" class="fxChip sm ${fxCls(t)}" data-fxopen="${esc(p.id)}" title="Change status"><span class="fxD"></span>${esc(t)} ▾</button>`);
+ row.querySelectorAll('.trkF span').forEach(s=>{if(/set the Jobsite status/.test(s.textContent)){s.innerHTML=esc(s.textContent.replace(/: set the Jobsite status.*$/,'.'))+` <button type="button" class="fxSet" data-fxopen="${esc(p.id)}">Update status</button>`}})})}catch(e){console.warn('status chips',e)}return r})(renderTrk);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
