@@ -660,7 +660,7 @@ body.nomny .trkM{display:none}.svcTag{display:inline-block;font-size:11px;font-w
 /* v2.50.2: phone step bar: 6-step job bars become 2 rows of 3 so labels like "Scheduled" and "Billed 50%" fit */
 @media (max-width:760px){.trkS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.trkS:has(span:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}.trkS span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.57.1</div><div hidden></div>
+<div id="schBox" hidden></div><div id="arBox" hidden></div><div id="plist" class="plist"></div><div class="note" id="acctLine" style="text-align:center;margin:14px 0 0" hidden></div><div class="note" id="appVer" style="text-align:center;margin:6px 0 4px;opacity:.7">TRG Takeoff v2.57.2</div><div hidden></div>
 </section>
 
 <style>
@@ -1325,6 +1325,19 @@ table.ord{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}table.
 #dlgB{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;display:block!important}
 #dlgB>*+*{margin-top:10px}
 .dlg h3{font-size:24px}
+/* v2.57.2 walkway path */
+.wkQ{color:var(--gold);font-weight:600;font-size:13px;margin-left:6px;white-space:nowrap}
+.wkBox{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;background:var(--panel)}
+.wkRow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end}
+.wkRow label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+.wkRow select{min-width:150px}
+.wkRow input{width:72px}
+.wkRes{margin-top:6px;font-weight:600;color:var(--ink);font-size:14px}
+.wkNote{font-size:12px;margin:4px 0 0}
+@media (max-width:760px){.wkRow label{flex:1 1 40%}.wkRow select{min-width:0;width:100%}.wkRow input{width:100%}.wkQ{display:block;margin-left:0}}
+/* v2.57.2: on phone the assembly picker in a takeoff row was squeezed to a bare chevron; give it the first row */
+@media (max-width:760px){.rt>select[data-k=cond]{flex:1 1 calc(100% - 70px);min-width:0}}
+
 /* v2.57.0 safety net: Undo / Redo / History dock, view-only bar, History list */
 #sfDock{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;gap:2px;background:var(--panel);border:1px solid var(--gold);padding:4px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.28)}
 #sfDock[hidden]{display:none}
@@ -2223,7 +2236,7 @@ function defaultConds(){
   {id:'striptape_epdm',name:'Edge metal strip-in (EPDM cover tape)',desc:'6″ pressure-sensitive EPDM cover strip over metal edge flanges, primed',color:'#6e2c00',h:null,comps:[cmp('cover_tape','lf',1.05/100),cmp('epdm_primer','lf',1/400)]},
   {id:'uncured_epdm',name:'EPDM uncured flashing (details)',desc:'uncured EPDM (Elastoform) flashing at corners, penetrations and irregular details',color:'#784212',h:null,comps:[cmp('epdm_uncured','lf',1.1/50),cmp('epdm_primer','lf',1/200),cmp('lap_sealant','lf',1/10)]},
   {id:'termbar',name:'Termination bar & counterflashing',desc:'termination bar with sealant at membrane terminations, under counterflashing',color:'#7f8c8d',h:null,comps:[cmp('term_bar','lf',1,5),cmp('lap_sealant','lf',1/20),cmp('lab_edge','lf',1)]},
-  {id:'walkway',name:'Walkway rolls',desc:'walkway rolls heat-welded to the membrane',color:'#16a085',h:null,comps:[cmp('walk_roll','lf',1/50,5),cmp('lab_edge','lf',1)]},
+  {id:'walkway',name:'Walkway path (pads or rolls)',desc:'walkway path: pads on EPDM, rolls on TPO/PVC (set on the line)',color:'#16a085',h:null,comps:[cmp('walk_roll','lf',1/50,5),cmp('lab_edge','lf',1)]},
   {id:'coping',name:'Coping only (no parapet flashing)',desc:'prefinished 24 ga coping on continuous cleat',color:'#8e44ad',h:null,comps:COP()},
   {id:'gutter',name:'Gutter',desc:'gutter and hangers',color:'#1f6fd1',h:null,comps:[cmp('gutter','lf',1,5),cmp('lab_gutter','lf',1)]},
   {id:'downspout',name:'Downspout',desc:'prefinished downspouts with straps; three elbows per run',color:'#2e86c1',h:null,comps:[cmp('downspout','lf',1,5),cmp('ds_elbow','each',3),cmp('lab_gutter','lf',1)]},
@@ -2656,7 +2669,7 @@ function compute(p){ADH_CTX='';
   if(wt>=25&&!a.deduct)add('det_2530',A/100);
   if(wt&&!a.deduct)add('warr_'+wt,A/100);
   const tr=taperCalc(a);if(tr&&!tr.err){const ai_=aiIns(c)||cAI(p,c);tapAdd(tr,a.taper,(k,n)=>{if(k==='fast_ins'||k==='plate_ins'){if(ai_)return;if(k==='fast_ins')k=swapK(p,k,1)[0]}{const e=epsConv(a,k,n);if(e){k=e[0];n=e[1]}}add(k,n)});if(isEps(a)&&f==='pvc'&&!cov&&at!=='ad')add('eps_slip',sg*A*1.1/1000);if(ai_&&!tr.manual)add('fast_adh',sg*(bpl+tapFillBoards(tr,a.taper))*0.0128*zFac(p,a));tapers.push({a,tr})}else if(tr)tapers.push({a,tr})}
- ADH_CTX=JOB(p).adhF||'';for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};const _ef=wallAccOff(p)&&c.comps.some(z=>EPF[z.k])?epField(p):null;for(const m of c.comps){let k=m.k,r=+m.r||0;if(_ef&&EPF[k]){r*=EPF[k]/_ef.W;k=_ef.k}if(k==='wall_acc'&&wallAccOff(p))continue;k=russK(p,c,k);if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);if(k==='cover_tape'&&m.b==='lf'&&c.h!=null)k='seam_tape';if(k==='walk_roll'){const bf=topFam(famA);if(bf&&bf!=='tpo')k='walk_roll_'+bf}add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
+ ADH_CTX=JOB(p).adhF||'';for(const l of p.lines){const L=lineLF(l);if(!L)continue;const c=condOf('line',l);const B={lf:L,flashSF:L*((+l.h||0)+1.5),each:1,plyLF:L*plies(p,l)};const _ef=wallAccOff(p)&&c.comps.some(z=>EPF[z.k])?epField(p):null;for(const m of c.comps){let k=m.k,r=+m.r||0;if(_ef&&EPF[k]){r*=EPF[k]/_ef.W;k=_ef.k}if(k==='wall_acc'&&wallAccOff(p))continue;k=russK(p,c,k);if(MEMFAM[k])k=MILS[MEMFAM[k].f][effMil(MEMFAM[k].f,60,w)]||k;if(MEMFAM[k]&&COV[k])r*=1000/COV[k];[k,r]=swapK(p,k,r);if(k==='cover_tape'&&m.b==='lf'&&c.h!=null)k='seam_tape';if(c.id==='walkway'){const _wq=wkQ(p,L,famA,k,m);if(_wq){_wq.forEach(x=>add(x[0],x[1]));continue}}if(k==='walk_roll'){const bf=topFam(famA);if(bf&&bf!=='tpo')k='walk_roll_'+bf}add(k,(B[m.b]||0)*r*(1+(+m.w||0)/100))}if(c.h!=null&&c.h!==undefined)wallLF+=L;else if(/^edge/.test(c.id))edgeLF+=L}
  for(const ct of p.counts){const n=countQty(ct);if(!n)continue;const c=condOf('count',ct),hf=hatchF(ct,c);for(const m of c.comps){if(m.k==='wall_acc'&&wallAccOff(p))continue;const[k0,r0]=swapK(p,russK(p,c,m.k),+m.r||0),k=bootK(ct,c,k0),r=r0*bootR(ct,c,k0);add(k,n*r*(/corner/.test(k)?1:hf)*(1+(+m.w||0)/100))}hatchAdd(ct,c,n,add)}
  {const vA=p.areas.filter(a=>a.vb&&!a.deduct).reduce((s,a)=>s+areaSF(a),0);if(w.mfr==='gaf')delete q.sat_primer;else if(q.sat_primer&&vA>0){ q.sat_primer+=vA*(1.1/2000-1/4000)}}ADH_CTX='';if(w.mfr==='gaf')gafRemap(p,q,w,famA);if(tA>0){const S=tA;add('sup_nap9',Math.max(6,Math.ceil(S/500)));add('sup_roll9',Math.max(2,Math.ceil(S/2500)));add('sup_brush4',Math.max(12,Math.ceil(S/250)));add('sup_bags',Math.max(1,Math.ceil(S/5000)))}const rows=[],cc={Material:0,Labor:0,Tools:0,Equipment:0,Subcontractor:0,Other:0};let hrs=0;
  const hrMode=p.labMode==='hr',rate=+p.labRate||0;
@@ -6233,7 +6246,7 @@ function scopeVals(s,cx){const x=cx.main,w=cx.w,M=cx.M,gt=cx.type;
  if(+w.term>0){one(/\[NUMBER\](?=-year)/g,w.term);one(/\[NDL \/ MATERIAL-ONLY\]/g,'NDL');s=s.replace(/ ?\[with WIND SPEED rider, if specified\]/g,+w.wind>90?` with ${w.wind} mph wind speed rider`:'')}
  else if(w.mfr==='none')delLine(/^- Manufacturer System Warranty:/);
  if(gt!=='repair'){const gd=cx.L.some(l=>/^(gutter|downspout)/.test(l.id));s=s.replace(/\[Gutters and downspouts: INCLUDED \/ BY OTHERS\]/g,'Gutters and downspouts: '+(gd?'included':'by others'));
-  const wk=cx.L.filter(l=>/^walkway/.test(l.id)).reduce((t,l)=>t+l.lf,0);s=s.replace(/^- \[Walkway pads: \[QUANTITY\] LF at RTU service routes \/ delete\]\.?$/gm,wk?`- Walkway pads: ${num(wk)} LF at RTU service routes.`:'\u0000');delLine(/^\u0000$/);
+  const wk=cx.L.filter(l=>/^walkway/.test(l.id)).reduce((t,l)=>t+l.lf,0);s=s.replace(/^- \[Walkway pads: \[QUANTITY\] LF at RTU service routes \/ delete\]\.?$/gm,wk?wkScope(wk):'\u0000');delLine(/^\u0000$/);
   s=s.replace(/ to GC-provided dumpster \[OR: our own dumpster, included\]/g,cx.dump?' to our own dumpster, included':' to GC-provided dumpster');
   const dr=cx.C.some(c=>/^drain/.test(c.id)),sc=cx.C.some(c=>/^scupper/.test(c.id));if(dr||sc)one(/\[DRAINS \/ SCUPPERS\]/g,dr&&sc?'drains and scuppers':dr?'drains':'scuppers')}
  if(gt==='repair'){const F=cx.find;if(F.length){s=s.replace(/^- \[DESCRIBE WHAT WAS FOUND[^\n]*\n?/m,F.map(f=>`- ${inTitle(f)}${f.text&&f.text.trim()&&f.text.trim()!==inTitle(f)?': '+f.text.trim().split('\n')[0]:''}`).join('\n')+'\n').replace(/^- \[ADDITIONAL CONDITION, or delete\]\n?/m,'')}
@@ -6423,7 +6436,7 @@ function scIssues(pr,withBlanks){const out=[],sb=pr&&pr.sb;if(withBlanks){const 
   if(cx.ply>0&&offSec(/Wood (Blocking|Nailers)/i))add('takeoff','The takeoff has nailers / blocking but that section is unchecked');
   if(cx.tap&&!has(/taper/i))add('takeoff','The takeoff has tapered insulation but no checked line mentions it');
   if(!cx.tap&&has(/^- Tapered polyisocyanurate system/i))add('takeoff','A tapered insulation line is checked but the takeoff has no taper');
-  const wk=cx.L.some(l=>/^walkway/.test(l.id));if(wk&&!has(/walkway/i))add('takeoff','The takeoff has walkway pads but no checked line mentions them');if(!wk&&has(/^- Walkway pads/i))add('takeoff','Walkway pads are in the scope but not in the takeoff');
+  const wk=cx.L.some(l=>/^walkway/.test(l.id));if(wk&&!has(/walkway/i))add('takeoff','The takeoff has walkway pads but no checked line mentions them');if(!wk&&has(/^- Walkway (pads|rolls)/i))add('takeoff','Walkway pads are in the scope but not in the takeoff');
   const gd=cx.L.some(l=>/^(gutter|downspout)/.test(l.id));if(gd&&has(/Gutters and downspouts: by others/i))add('takeoff','The takeoff has gutters / downspouts but the scope says by others');if(!gd&&has(/Gutters and downspouts: included/i))add('takeoff','The scope says gutters are included but the takeoff has none')}
  try{if(sb.sig&&sb.sig!==scSig(cx))add('changed','The takeoff changed since this scope was built ('+scSigDiff(sb.sig,scSig(cx)).join(', ')+')')}catch(e){}
  return out}
@@ -7219,6 +7232,51 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&
 /* v2.57.1 more drawing scales (Joe: "We need more scale options. We don't have this one." — a 3"=1'-0" detail). Full architectural + engineering list, in feet per inch. */
 (()=>{const L=[['1/32″ = 1′-0″',32],['1/16″ = 1′-0″',16],['3/32″ = 1′-0″',32/3],['1/8″ = 1′-0″',8],['3/16″ = 1′-0″',16/3],['1/4″ = 1′-0″',4],['3/8″ = 1′-0″',8/3],['1/2″ = 1′-0″',2],['3/4″ = 1′-0″',4/3],['1″ = 1′-0″',1],['1½″ = 1′-0″',2/3],['3″ = 1′-0″',1/3],
  ['1″ = 10′',10],['1″ = 20′',20],['1″ = 30′',30],['1″ = 40′',40],['1″ = 50′',50],['1″ = 60′',60],['1″ = 80′',80],['1″ = 100′',100],['1″ = 200′',200]];PRE.splice(0,PRE.length,...L)})();
+
+/* v2.57.2 walkway path (Joe, Jan 1 2027): "measure the LF path on the plan then it converts to how many EPDM pads and or TPO walkway rolls".
+   The walkway line (id 'walkway', kept so saved bids still work) turns its LF into pads or rolls. Per job P.walk={as:'auto'|'pads'|'rolls',gap,pad,roll}.
+   Auto: EPDM -> pads, TPO/PVC -> rolls (by the job's main membrane, same rule as the old roll swap).
+   Manufacturer defaults: Carlisle PS walkway pads 30" x 30" with a 1" gap ("Allow a 1"-wide gap between PS Walkway Pads");
+   Versico TPO walkway rolls 34" x 50', cut into pieces of 10' max with a 1" gap between pieces.
+   Pads: walk_pad / walk_pad_pvc / walk_pad_epdm at ceil(LF*12/(pad+gap)) each, plus primer 0.02/pad (EPDM only; TPO/PVC pads are welded) and labor lab_boot 0.3/pad,
+   the same as the W walkway-pad count; the per-LF roll labor (lab_edge) is dropped. Rolls: LF x 120/121 (gaps) / roll length, +5% waste.
+   Only while the bid is Bidding (wallAccOff): submitted, won and past bids keep the numbers they were priced with. */
+const WK_DEF={as:'auto',gap:1,pad:30,roll:50};
+function wkS(p){const w=(p&&p.walk)||{};return{as:['pads','rolls'].includes(w.as)?w.as:'auto',gap:+w.gap>=0&&w.gap!==''&&w.gap!=null?+w.gap:WK_DEF.gap,pad:+w.pad>0?+w.pad:WK_DEF.pad,roll:+w.roll>0?+w.roll:WK_DEF.roll}}
+function wkFam(fa){return topFam(fa)||'tpo'}
+function wkMode(p,fa){const s=wkS(p);return s.as==='auto'?(wkFam(fa)==='epdm'?'pads':'rolls'):s.as}
+function wkPads(p,L){const s=wkS(p);return L>0?Math.ceil(L*12/(s.pad+s.gap)-1e-9):0}
+function wkRolls(p,L,w){const s=wkS(p);return L*120/121/s.roll*(1+(w==null?5:+w)/100)}
+const WK_PAD={tpo:'walk_pad',pvc:'walk_pad_pvc',epdm:'walk_pad_epdm'},WK_ROLL={tpo:'walk_roll',pvc:'walk_roll_pvc',epdm:'walk_roll_epdm'};
+/* compute hook: null = leave this part as before; otherwise the [item, qty] list to add instead */
+function wkQ(p,L,fa,k,m){if(!wallAccOff(p))return null;const f=wkFam(fa),md=wkMode(p,fa);
+ if(md==='pads'){if(k==='lab_edge')return[];if(k!=='walk_roll')return null;const n=wkPads(p,L);const o=[[WK_PAD[f],n],['lab_boot',n*0.3]];if(f==='epdm')o.push(['epdm_primer',n*0.02]);return o}
+ if(k!=='walk_roll')return null;return[[WK_ROLL[f],wkRolls(p,L,m&&m.w)]]}
+function wkTxt(p,L,fa){if(!L)return'';const s=wkS(p),f=wkFam(fa);
+ if(!wallAccOff(p))return`${num(L)} LF of walkway (priced as submitted)`;
+ if(wkMode(p,fa)==='pads'){const n=wkPads(p,L);return`${num(L)} LF → ${n} ${f.toUpperCase()} pad${n===1?'':'s'} (${num(s.pad)}″ × ${num(s.pad)}″, ${num(s.gap)}″ gaps)`}
+ const r=wkRolls(p,L,5),pc=Math.ceil(L*120/121/10-1e-9);return`${num(L)} LF → ${Math.ceil(r-1e-9)} ${f.toUpperCase()} roll${Math.ceil(r-1e-9)===1?'':'s'} (${num(s.roll)}′ long, +5%), cut into ${pc} piece${pc===1?'':'s'} of 10′ or less`}
+function wkShort(p,L,fa){if(!L||!wallAccOff(p))return'';if(wkMode(p,fa)==='pads'){const n=wkPads(p,L);return`→ ${n} pad${n===1?'':'s'}`}const r=Math.ceil(wkRolls(p,L,5)-1e-9);return`→ ${r} roll${r===1?'':'s'}`}
+function wkScope(lf){try{const fa=compute(P).famA;return wkMode(P,fa)==='pads'?`- Walkway pads: ${num(lf)} LF at RTU service routes (approx. ${wkPads(P,lf)} pads, ${num(wkS(P).pad)}″ × ${num(wkS(P).pad)}″).`:`- Walkway rolls: ${num(lf)} LF at RTU service routes, heat-welded or adhered per manufacturer.`}catch(e){return`- Walkway pads: ${num(lf)} LF at RTU service routes.`}}
+const WK_NAME='Walkway path (pads or rolls)';
+function wkBox(l,fa){const s=wkS(P),f=wkFam(fa),on=wallAccOff(P),L=lineLF(l);
+ return`<div class="wkBox" data-wk="${esc(l.id)}"><div class="wkRow"><label>Walkway<select data-wkk="as"><option value="auto"${s.as==='auto'?' selected':''}>Auto (${f==='epdm'?'EPDM → pads':f.toUpperCase()+' → rolls'})</option><option value="pads"${s.as==='pads'?' selected':''}>Pads</option><option value="rolls"${s.as==='rolls'?' selected':''}>Rolls</option></select></label>
+ <label>Pad (in)<input type="number" min="1" step="1" data-wkk="pad" value="${esc(s.pad)}"></label><label>Gap (in)<input type="number" min="0" step="0.5" data-wkk="gap" value="${esc(s.gap)}"></label><label>Roll (ft)<input type="number" min="1" step="1" data-wkk="roll" value="${esc(s.roll)}"></label></div>
+ <div class="wkRes" data-wkres>${esc(wkTxt(P,L,fa))}</div>${on?'':'<div class="note wkNote">This bid is no longer Bidding, so it keeps the walkway it was priced with.</div>'}<div class="note wkNote">Job setting: applies to every walkway path on this bid.</div></div>`}
+function wkDecorate(){if(!P)return;const el=$('side');if(!el)return;let fa=null;
+ el.querySelectorAll('.row[data-col="lines"]').forEach(row=>{const l=P.lines.find(x=>x.id===row.dataset.id);if(!l)return;
+  row.querySelectorAll('select[data-k="cond"] option[value="walkway"]').forEach(o=>{if(o.textContent==='Walkway rolls')o.textContent=WK_NAME});
+  const c=condOf('line',l);if(c.id!=='walkway')return;fa=fa||compute(P).famA;
+  const v=row.querySelector('[data-v]');if(v&&!row.querySelector('.wkQ')){const s=document.createElement('span');s.className='wkQ';s.textContent=wkShort(P,lineLF(l),fa);v.after(s)}
+  if(!row.querySelector('.wkBox'))row.insertAdjacentHTML('beforeend',wkBox(l,fa))})}
+function wkRefresh(){if(!P)return;const el=$('side');if(!el)return;const fa=compute(P).famA;
+ el.querySelectorAll('.wkBox').forEach(b=>{const l=P.lines.find(x=>x.id===b.dataset.wk);if(!l)return;const r=b.querySelector('[data-wkres]');if(r)r.textContent=wkTxt(P,lineLF(l),fa);const q=b.closest('.row').querySelector('.wkQ');if(q)q.textContent=wkShort(P,lineLF(l),fa)})}
+renderSide=(f=>function(){const r=f.apply(this,arguments);try{wkDecorate()}catch(e){console.warn('walkway',e)}return r})(renderSide);
+$('side').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.wkk;if(!k||!P)return;e.stopPropagation();if(typeof sfVO!=='undefined'&&sfVO)return;
+ const w=P.walk=Object.assign({},wkS(P),P.walk||{});const v=e.target.value;if(k==='as')w.as=v;else{const n=+v;if(k==='gap'?n>=0&&v!=='':n>0)w[k]=n;else{e.target.value=wkS(P)[k];return}}
+ changed();try{$('sum').innerHTML=sumHTML()}catch(x){}renderSide()},true);
+$('side').addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.wkk){e.stopPropagation();return}if(e.target.dataset&&e.target.dataset.k==='manual')setTimeout(wkRefresh,0)},true);
+fillTypeSels=(f=>function(){const r=f.apply(this,arguments);try{const o=document.querySelector('#lineType option[value="walkway"]');if(o&&o.textContent==='Walkway rolls')o.textContent=WK_NAME}catch(e){}return r})(fillTypeSels);
 
 function renderProjects(){fillEst();liveTotals();renderDue();
  const all=bsVals(),st=p=>p.status||'Bidding',open=all.filter(p=>['Bidding','Submitted'].includes(st(p))),won=all.filter(p=>st(p)==='Won'),lost=all.filter(p=>st(p)==='Lost'),due=open.filter(p=>{const d=daysTo(p.due);return d!==null&&d>=0&&d<=7});
